@@ -85,6 +85,15 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         let land = f.heights.indices.filter { f.heights[$0] > f.seaLevel }
         let filled = land.filter { f.hydrology.filled[$0] - f.heights[$0] > 1e-4 }.count
         let maxAcc = land.map { f.hydrology.accumulation[$0] }.max() ?? 0
+        do {
+            let landIdx = f.rawHeights.indices.filter { f.rawHeights[$0] > f.seaLevel }
+            let nearRaw = landIdx.filter { f.rawHeights[$0] - f.seaLevel < 0.03 }.count
+            let nearEro = landIdx.filter { f.heights[$0] - f.seaLevel < 0.03 }.count
+            let dh = landIdx.map { f.heights[$0] - f.rawHeights[$0] }
+            print(String(format: "erosion: lowland (<0.03 above sea) raw %.1f%% eroded %.1f%%, dh min %.3f mean %.4f",
+                         Double(nearRaw) / Double(landIdx.count) * 100, Double(nearEro) / Double(landIdx.count) * 100,
+                         dh.min() ?? 0, dh.reduce(0, +) / Float(max(dh.count, 1))))
+        }
         var hist: [String: Int] = [:]
         for b in f.biomes where b != .ocean { hist[b.name, default: 0] += 1 }
         let landN = Double(max(f.biomes.filter { $0 != .ocean }.count, 1))

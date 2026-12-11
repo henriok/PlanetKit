@@ -21,7 +21,10 @@ inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Pla
         float hills = ridged(p * 5.0 + s + 5.0, 5) * 0.18 * t.continental;
         h = base + ranges + hills - rift * 0.25 + fbm(p * 3.0 + s, 4) * 0.12;
         // Global layer: valleys cut by simulated rivers (eroded minus raw height).
-        h += sampleField(p, F, P.fieldN).dh;
+        // Faded out near sea level: the field is coarse (~25 km) and would
+        // otherwise flatten and blur the fractal coastline into a flooded band.
+        float above0 = h - P.waterLevel;
+        h += sampleField(p, F, P.fieldN).dh * smoothstep(0.02, 0.12, above0);
     } else {
         h = fbm(p * 2.0 + s, 5) * 0.3;
     }
