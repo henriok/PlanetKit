@@ -39,6 +39,11 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     renderer.camera.pitch = shot.pitch
     renderer.camera.horizonTilt = shot.tilt
     renderer.spinSpeed = 0
+    // Debug: orientation guides and a free vertical drag (points) to look over a pole.
+    if ProcessInfo.processInfo.environment["GUIDES"] != nil { renderer.showGuides = true }
+    if let dy = ProcessInfo.processInfo.environment["DRAG_DY"].flatMap(Double.init) {
+        renderer.camera.drag(dx: 0, dy: dy, k: 0.004)
+    }
     let start = Date()
     if ProcessInfo.processInfo.environment["DEBUG"] != nil {
         print(renderer.debugSummary)

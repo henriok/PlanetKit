@@ -31,9 +31,15 @@ public enum RenderError: Error {
 
 /// Orbit camera. Position is kept in doubles (planet radii) so camera-relative
 /// rendering stays precise from orbit down to a few hundred metres.
+///
+/// `yaw` and `pitch` give a start view (used by scripted shots); `free` is a
+/// trackball rotation applied on top, so interactive dragging can go over the
+/// poles without gimbal lock or flipping.
 public struct OrbitCamera: Sendable {
     public var yaw: Double = 0.6
     public var pitch: Double = 0.25
+    /// Free rotation applied after yaw and pitch (identity = plain yaw/pitch view).
+    public var free = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1)
     /// Altitude above the surface in planet radii.
     public var altitude: Double = 2.0
     /// Tilts the view towards the horizon when close to the ground.
@@ -41,8 +47,33 @@ public struct OrbitCamera: Sendable {
 
     public init() {}
 
-    public var position: SIMD3<Double> {
-        let r = 1.0 + altitude
-        return SIMD3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw)) * r
+    private var baseDirection: SIMD3<Double> {
+        SIMD3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw))
     }
+
+    /// Unit direction from the planet centre to the camera.
+    public var direction: SIMD3<Double> { simd_normalize(free.act(baseDirection)) }
+
+    public var position: SIMD3<Double> { direction * (1.0 + altitude) }
+
+    /// Screen-up direction, perpendicular to `direction`.
+    public var up: SIMD3<Double> {
+        let d = baseDirection
+        let east = simd_normalize(simd_cross(SIMD3<Double>(0, 1, 0), d) + SIMD3(1e-9, 0, 0))
+        let u = free.act(simd_cross(d, east))
+        let dir = direction
+        return simd_normalize(u - dir * simd_dot(u, dir))
+    }
+
+    /// Grab-and-rotate: the surface follows the cursor. Deltas are in points,
+    /// x to the right and y downwards (AppKit drag deltas); `k` is radians per point.
+    public mutating func drag(dx: Double, dy: Double, k: Double) {
+        let dir = direction, upV = up
+        let right = simd_cross(-dir, upV)
+        let q = simd_quatd(angle: -dx * k, axis: upV) * simd_quatd(angle: -dy * k, axis: right)
+        free = simd_normalize(q * free)
+    }
+
+    /// Back to the plain yaw/pitch view with north up.
+    public mutating func resetOrientation() { free = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1) }
 }

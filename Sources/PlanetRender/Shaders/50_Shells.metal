@@ -120,6 +120,44 @@ vertex ShellOut ringVertex(device const RingVertex *verts [[buffer(0)]],
     return o;
 }
 
+// Orientation guides: equator ring and spin axis as thin line strips. Drawn
+// without depth; each vertex is hidden when the planet sphere lies between it
+// and the camera, so the far side of the ring and the axis inside the planet
+// disappear while the guide never sinks under mountains.
+struct GuideVertex { packed_float3 local; float kind; };
+
+vertex ShellOut guideVertex(device const GuideVertex *verts [[buffer(0)]],
+                            constant PlanetParams &P [[buffer(1)]],
+                            constant ShellUniforms &U [[buffer(2)]],
+                            uint vid [[vertex_id]]) {
+    GuideVertex v = verts[vid];
+    float3 p = (P.planetRot * float4(float3(v.local), 0)).xyz;
+    float3 camRel = U.camRelCentre + p;
+    ShellOut o;
+    o.position = P.viewProj * float4(camRel, 1);
+    o.pointSize = 1;
+    // Ray from the camera (origin) to the vertex against a sphere just inside the surface.
+    float tp = length(camRel);
+    float3 d = camRel / max(tp, 1e-9);
+    float b = dot(d, U.camRelCentre);
+    float r = 0.998;
+    float disc = b * b - (dot(U.camRelCentre, U.camRelCentre) - r * r);
+    float vis = 1.0;
+    if (disc > 0) {
+        float t0 = b - sqrt(disc);
+        vis = smoothstep(-0.004, 0.0, t0 - tp);
+    }
+    float3 col; float a;
+    if (v.kind == 0) { col = float3(0.85, 0.9, 1.0); a = 0.45; }
+    else if (v.kind > 0) { col = float3(1.0, 0.55, 0.45); a = 0.75; }
+    else { col = float3(0.5, 0.7, 1.0); a = 0.75; }
+    // Axis fades out towards its tips.
+    if (v.kind != 0) a *= smoothstep(1.45, 1.2, abs(float3(v.local).y));
+    a *= vis * U.radius; // radius carries the overall guide opacity
+    o.color = float4(col * a, a); // premultiplied
+    return o;
+}
+
 // Star field: points with per-vertex colour and brightness.
 struct StarVertex { packed_float3 dir; packed_float3 color; };
 

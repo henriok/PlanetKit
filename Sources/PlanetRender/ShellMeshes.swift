@@ -12,6 +12,9 @@ struct ShellMeshes {
     let ringIndexCount: Int
     let stars: MTLBuffer
     let starCount: Int
+    let guides: MTLBuffer
+    let equatorVertexCount: Int
+    let axisVertexCount: Int
 
     init(device: MTLDevice) {
         // Dense UV-free sphere: cube sphere directions, 6 faces x n x n.
@@ -73,6 +76,23 @@ struct ShellMeshes {
         }
         stars = device.makeBuffer(bytes: sv, length: sv.count * 4)!
         starCount = count
+
+        // Guides: equator circle and spin axis as line strips in the planet's
+        // local frame (x, y, z, kind). Kind 0 equator, 1 north half, -1 south half.
+        var gv: [Float] = []
+        let seg = 2048
+        for i in 0...seg {
+            let t = Double(i) / Double(seg) * 2 * .pi
+            gv += [Float(cos(t)), 0, Float(sin(t)), 0]
+        }
+        let axisSeg = 400
+        for i in 0...axisSeg {
+            let y = -1.45 + 2.9 * Double(i) / Double(axisSeg)
+            gv += [0, Float(y), 0, y >= 0 ? 1 : -1]
+        }
+        guides = device.makeBuffer(bytes: gv, length: gv.count * 4)!
+        equatorVertexCount = seg + 1
+        axisVertexCount = axisSeg + 1
     }
 }
 

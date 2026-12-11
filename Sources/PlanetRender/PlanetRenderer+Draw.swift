@@ -69,8 +69,8 @@ extension PlanetRenderer {
         // Look at the planet centre from orbit, tilt towards the horizon close up.
         let toCentre = simd_normalize(-camPos)
         let upW = simd_normalize(camPos)
-        let east = simd_normalize(simd_cross(SIMD3<Double>(0, 1, 0), upW) + SIMD3(1e-9, 0, 0))
-        let north = simd_cross(upW, east)
+        // Screen-up from the free orbit camera (north for the default view).
+        let north = camera.up
         let horizonBlend = camera.horizonTilt * max(0, 1 - altitude * 8)
         let forward = simd_normalize(toCentre * (1 - horizonBlend) + north * horizonBlend * 1.2)
         let view = lookAt(eye: .zero, target: SIMD3<Float>(forward), up: SIMD3<Float>(horizonBlend > 0.2 ? upW : north))
@@ -159,6 +159,21 @@ extension PlanetRenderer {
             enc.setVertexBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 2)
             enc.drawIndexedPrimitives(type: .triangle, indexCount: meshes.ringIndexCount, indexType: .uint32,
                                       indexBuffer: meshes.ringIndices, indexBufferOffset: 0)
+        }
+
+        // Orientation guides: equator ring and spin axis, locked to the planet frame.
+        if showGuides {
+            enc.setRenderPipelineState(pipelines.guides)
+            enc.setDepthStencilState(pipelines.noDepth)
+            enc.setCullMode(.none)
+            // `radius` carries the guide opacity; fade out in low flight where they would clutter.
+            let opacity = Float(min(1, max(0, (altitude - 0.002) / 0.02)))
+            var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: opacity, mode: 3)
+            enc.setVertexBuffer(meshes.guides, offset: 0, index: 0)
+            enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.setVertexBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 2)
+            enc.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: meshes.equatorVertexCount)
+            enc.drawPrimitives(type: .lineStrip, vertexStart: meshes.equatorVertexCount, vertexCount: meshes.axisVertexCount)
         }
         enc.endEncoding()
     }

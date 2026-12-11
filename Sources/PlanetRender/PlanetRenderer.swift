@@ -18,6 +18,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     /// GPU frame budget in ms for the adaptive detail controller (60 fps).
     public var gpuBudgetMs: Double = 14.0
     public var adaptiveDetail = true
+    /// Draws the equator ring and the spin axis.
+    public var showGuides = false
     var lastGPUms: Double = 0
     let gpuTimer = GPUTimer()
     /// Direction towards the star in world space.
