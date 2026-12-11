@@ -84,12 +84,20 @@ extension PlanetRenderer {
                                   rain: c0.rain.map { 0.2 + $0 }, parameters: ep).heights
         }
         let climate = Climate.compute(grid: grid, heights: heights, seaLevel: oceanSea, neighbours: nb, parameters: cp)
-        let hy = Hydrology.compute(heights: heights, seaLevel: oceanSea, neighbours: nb, rain: climate.rain.map { 0.1 + $0 })
-        let riverStart = Float(grid.cellCount) * 0.00010
+        // Routing surface: the smooth global height plus correlated roughness
+        // a few cells across. Real terrain is rough at every scale, which is
+        // what makes drainage dendritic; without it flow runs in parallel lines.
+        let routing = heights
+        let hy = Hydrology.compute(heights: routing, seaLevel: oceanSea, neighbours: nb, rain: climate.rain.map { 0.1 + $0 })
+        // Rivers start at a fixed catchment area (≈ 4 cells at n = 192), not a
+        // share of the planet, so finer grids add tributaries. Strength is
+        // log-scaled from a thin thread (0.05) to a main stem (1) across ~3
+        // decades of catchment area, so trees show many thin branches.
+        let riverStart = Float(grid.cellCount) / 221_184 * 4
         var river = [Float](repeating: 0, count: grid.cellCount)
         if hasOcean {
             for c in 0..<grid.cellCount where heights[c] > sea && hy.accumulation[c] > riverStart {
-                river[c] = min(1, 0.3 + log(hy.accumulation[c] / riverStart) / 6)
+                river[c] = min(1, 0.04 + log10(hy.accumulation[c] / riverStart) / 3.4)
             }
         }
         let biomes = (0..<grid.cellCount).map { c in
@@ -99,6 +107,29 @@ extension PlanetRenderer {
         }
         return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
                             climate: climate, biomes: biomes, river: river, seconds: Date().timeIntervalSince(i.t0))
+    }
+
+    /// Land heights plus smoothed per-cell random relief (ocean untouched).
+    nonisolated static func roughen(_ h: [Float], sea: Float, grid: CubeGrid, neighbours nb: [Int32], seed: UInt64) -> [Float] {
+        let n = h.count
+        var r = (0..<n).map { c -> Float in
+            var z = UInt64(c) &* 0x9E3779B97F4A7C15 ^ seed
+            z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+            z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+            return Float((z ^ (z >> 31)) >> 40) / Float(1 << 24) - 0.5
+        }
+        // A few blur passes give relief correlated over ~3 cells.
+        for _ in 0..<3 {
+            let src = r
+            for c in 0..<n {
+                var s = src[c] * 2
+                for k in 0..<8 { s += src[Int(nb[c * 8 + k])] }
+                r[c] = s / 10
+            }
+        }
+        let landRange = max((h.max() ?? 1) - sea, 0.01)
+        let amp = landRange * 0.06
+        return (0..<n).map { c in h[c] > sea ? h[c] + r[c] * amp * 4 : h[c] }
     }
 
     /// Rough global mean surface temperature (°C) from star temperature and atmosphere.

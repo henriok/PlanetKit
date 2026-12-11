@@ -36,8 +36,11 @@ public struct Hydrology: Sendable {
         }
 
         // Priority flood: each cell is reached from a lower (or equal) cell,
-        // which becomes its downstream neighbour. Filling with a tiny epsilon
-        // gives flats a slope, so every land cell drains without cycles.
+        // which becomes its downstream neighbour. Filling with a small epsilon
+        // gives flats a slope, so every land cell drains without cycles. The
+        // epsilon varies per cell (deterministic hash): on flats the flood then
+        // advances like invasion percolation and grows branching (dendritic)
+        // trees instead of straight, parallel lines radiating from the outlet.
         let eps: Float = 1e-6
         while let (h, c) = heap.pop() {
             order.append(c)
@@ -46,7 +49,7 @@ public struct Hydrology: Sendable {
                 let nb = Int(neighbours[base + k])
                 if visited[nb] { continue }
                 visited[nb] = true
-                filled[nb] = max(heights[nb], h + eps)
+                filled[nb] = max(heights[nb], h + eps * jitter(nb))
                 down[nb] = heights[nb] <= seaLevel ? -1 : c
                 heap.push(filled[nb], Int32(nb))
             }
@@ -59,6 +62,14 @@ public struct Hydrology: Sendable {
             if d >= 0 { acc[Int(d)] += acc[Int(c)] }
         }
         return Hydrology(filled: filled, downstream: down, accumulation: acc, order: order)
+    }
+
+    /// Deterministic per-cell factor in 1...41 for the flood epsilon.
+    static func jitter(_ c: Int) -> Float {
+        var z = UInt64(c) &* 0x9E3779B97F4A7C15
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        return 1 + 40 * Float((z ^ (z >> 31)) >> 40) / Float(1 << 24)
     }
 }
 

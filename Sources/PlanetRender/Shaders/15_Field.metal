@@ -156,8 +156,10 @@ inline float2 riverDistance(float3 d, device const FieldCell *F, int n, float3 s
         float t = saturate(dot(q, e) / max(dot(e, e), 1e-12));
         float dist = length(q - e * t);
         // Width grows downstream: blend strength along the segment.
+        // Thin threads for small tributaries, wide main stems (exaggerated
+        // for legibility: illustrative, not to scale).
         float s = mix(c.a.w, max(c.b.y, c.a.w), t);
-        float halfWidth = cellRad * (0.025 + 0.12 * s * s);
+        float halfWidth = cellRad * (0.010 + 0.12 * s * s);
         float rel = dist / halfWidth;
         if (rel < best) { best = rel; strength = s; }
     }

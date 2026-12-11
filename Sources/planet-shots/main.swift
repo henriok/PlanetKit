@@ -105,7 +105,20 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         do {
             let rc = f.river.indices.filter { f.river[$0] > 0 }
             let withDown = rc.filter { f.hydrology.downstream[$0] >= 0 }.count
-            print("river cells \(rc.count) of \(f.river.count), with downstream \(withDown), fieldN in renderer \(renderer.globalFields?.grid.n ?? -1)")
+            // Confluences: river cells with two or more river cells flowing in.
+            var inflow = [Int](repeating: 0, count: f.river.count)
+            for c in rc { let d = Int(f.hydrology.downstream[c]); if d >= 0 && f.river[d] > 0 { inflow[d] += 1 } }
+            let conf = inflow.filter { $0 >= 2 }.count
+            let thin = rc.filter { f.river[$0] < 0.4 }.count
+            let heads = rc.filter { inflow[$0] == 0 }.count
+            let mouths = rc.filter { let d = Int(f.hydrology.downstream[$0]); return d < 0 || f.river[d] == 0 }.count
+            // Land drainage pattern: mean number of upstream land neighbours per land cell.
+            var upN = [Int](repeating: 0, count: f.river.count)
+            for c in f.heights.indices where f.heights[c] > f.seaLevel { let d = Int(f.hydrology.downstream[c]); if d >= 0 { upN[d] += 1 } }
+            let land = f.heights.indices.filter { f.heights[$0] > f.seaLevel }
+            let multi = land.filter { upN[$0] >= 2 }.count
+            print("heads \(heads) mouths \(mouths); land cells with >=2 inflows \(multi) of \(land.count)")
+            print("river cells \(rc.count) of \(f.river.count) (\(withDown) drain), confluences \(conf), thin \(thin)")
         }
         var hist: [String: Int] = [:]
         for b in f.biomes where b != .ocean { hist[b.name, default: 0] += 1 }
