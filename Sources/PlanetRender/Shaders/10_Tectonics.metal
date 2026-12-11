@@ -27,13 +27,36 @@ inline TectonicSample tectonics(float3 p, constant Plate *plates, int count, flo
     }
     TectonicSample s;
     s.boundary = d2 - d1;
-    float3 n = normalize(plates[i2].centre.xyz - plates[i1].centre.xyz);
-    s.convergence = dot(plates[i1].motion.xyz - plates[i2].motion.xyz, n);
-    // Blend crust type across the border so shelves form instead of cliffs.
-    float t = smoothstep(0.0, 0.06, s.boundary);
-    float c1 = plates[i1].centre.w, c2 = plates[i2].centre.w;
-    s.continental = mix(0.5 * (c1 + c2), c1, t);
-    s.baseOffset = plates[i1].motion.w;
+    // Every plate property is a soft-min blend over all plates, weighted by
+    // distance relative to the nearest. Unlike nearest/second-nearest lookups,
+    // this stays continuous where the plate order changes (borders and triple
+    // junctions), so no height or colour steps appear when zooming in.
+    // k sets the shelf width: at boundary 0.06 the far plate weighs ~2%.
+    const float k = 0.015;
+    float w[64];
+    float wSum = 0, cont = 0, offset = 0;
+    for (int i = 0; i < count; i++) {
+        float d = 1.0 - dot(q, plates[i].centre.xyz);
+        w[i] = exp(-(d - d1) / k);
+        wSum += w[i];
+        cont += w[i] * plates[i].centre.w;
+        offset += w[i] * plates[i].motion.w;
+    }
+    // Convergence is a property of a plate pair and symmetric in it, so the
+    // pair-weighted mean is continuous across borders and triple junctions.
+    float conv = 0, pSum = 0;
+    for (int i = 0; i < count; i++) {
+        for (int j = i + 1; j < count; j++) {
+            float pw = w[i] * w[j];
+            float3 n = normalize(plates[j].centre.xyz - plates[i].centre.xyz);
+            conv += pw * dot(plates[i].motion.xyz - plates[j].motion.xyz, n);
+            pSum += pw;
+        }
+    }
+    s.continental = cont / wSum;
+    s.baseOffset = offset / wSum;
+    // pSum only underflows deep inside a plate, where the border term is ~0.
+    s.convergence = pSum > 1e-30 ? conv / pSum : 0.0;
     return s;
 }
 

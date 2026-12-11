@@ -169,6 +169,16 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
     out[gid.y * size.x + gid.x] = uchar4(uchar3(c * 255.0), 255);
 }
 
+// Terrain height for a list of directions (tests and tools).
+kernel void heightsAt(constant PlanetParams &P [[buffer(0)]],
+                      constant Plate *plates [[buffer(1)]],
+                      device const float4 *dirs [[buffer(2)]],
+                      device float *out [[buffer(3)]],
+                      constant int &octaves [[buffer(4)]],
+                      uint id [[thread_position_in_grid]]) {
+    out[id] = P.kind == 0 ? terrainHeight(normalize(dirs[id].xyz), P, plates, octaves) : 0.0;
+}
+
 // Terrain height under the camera, so the camera never sinks into mountains.
 kernel void heightAt(constant PlanetParams &P [[buffer(0)]],
                      constant Plate *plates [[buffer(1)]],

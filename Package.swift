@@ -21,6 +21,7 @@ let package = Package(
             resources: [.copy("Shaders")]
         ),
         .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
+        .testTarget(name: "PlanetRenderTests", dependencies: ["PlanetCore", "PlanetRender"]),
         .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetRender"])
     ]
 )

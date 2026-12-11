@@ -42,6 +42,30 @@ extension PlanetRenderer {
         return io.contents().assumingMemoryBound(to: SIMD4<Float>.self)[1].x
     }
 
+    /// Terrain heights (normalised units) for many directions in one GPU pass.
+    /// `octaves` 0 evaluates only the global layer without fractal detail.
+    public func terrainHeights(at dirs: [SIMD3<Float>], octaves: Int) -> [Float] {
+        guard !dirs.isEmpty,
+              let din = device.makeBuffer(length: dirs.count * 16, options: .storageModeShared),
+              let out = device.makeBuffer(length: dirs.count * 4, options: .storageModeShared),
+              let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "heightsAt")!),
+              let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return [] }
+        let p4 = din.contents().assumingMemoryBound(to: SIMD4<Float>.self)
+        for (i, d) in dirs.enumerated() { p4[i] = SIMD4(d, 0) }
+        var p = baseParams()
+        var oct = Int32(octaves)
+        enc.setComputePipelineState(pso)
+        enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
+        enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(din, offset: 0, index: 2)
+        enc.setBuffer(out, offset: 0, index: 3)
+        enc.setBytes(&oct, length: 4, index: 4)
+        enc.dispatchThreads(MTLSize(width: dirs.count, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        enc.endEncoding()
+        cmd.commit(); cmd.waitUntilCompleted()
+        return Array(UnsafeBufferPointer(start: out.contents().assumingMemoryBound(to: Float.self), count: dirs.count))
+    }
+
     /// Normalised mountain amplitude in planet radii.
     var mountainScale: Float {
         let km = spec.fab.isGiant ? 0 : spec.mountainHeightKm
