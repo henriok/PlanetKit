@@ -89,6 +89,40 @@ extension PlanetRenderer {
         return total / Double(frames)
     }
 
+    /// Simulates a camera move in real time: `step` is applied before each
+    /// frame and frames are not held back for patch generation, as in the app.
+    /// Returns per-frame (fallback patches, summed missing depth levels, screen-weighted stand-ins).
+    public func simulateMove(width: Int, height: Int, frames: Int,
+                             step: (inout OrbitCamera, Int) -> Void) throws -> [(Int, Int, Double)] {
+        let color = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
+        color.usage = [.renderTarget]; color.storageMode = .private
+        color.textureType = .type2DMultisample; color.sampleCount = 4
+        let depth = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: width, height: height, mipmapped: false)
+        depth.usage = [.renderTarget]; depth.storageMode = .private
+        depth.textureType = .type2DMultisample; depth.sampleCount = 4
+        guard let ct = device.makeTexture(descriptor: color), let dt = device.makeTexture(descriptor: depth) else { throw RenderError.noDevice }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = ct
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .dontCare
+        pass.depthAttachment.texture = dt
+        pass.depthAttachment.loadAction = .clear
+        pass.depthAttachment.clearDepth = 0
+        var out: [(Int, Int, Double)] = []
+        lastMoveFrameMs = []
+        for i in 0..<frames {
+            step(&camera, i)
+            guard let cmd = queue.makeCommandBuffer() else { break }
+            encode(cmd: cmd, pass: pass, size: CGSize(width: width, height: height), using: offscreen!)
+            cmd.commit(); cmd.waitUntilCompleted()
+            out.append((fallbackCount, fallbackDepthDeficit, fallbackScreenWeight))
+            lastMoveFrameMs.append((cmd.gpuEndTime - cmd.gpuStartTime) * 1000)
+            // Pace like a 60 Hz display so generation gets real time between frames.
+            usleep(16_000)
+        }
+        return out
+    }
+
     /// Creates pipelines for offscreen use without an MTKView.
     public func prepareOffscreen(sampleCount: Int = 4) throws {
         offscreen = try Pipelines(device: device, library: library, colorFormat: .bgra8Unorm_srgb, depthFormat: .depth32Float, sampleCount: sampleCount)

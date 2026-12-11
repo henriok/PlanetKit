@@ -30,7 +30,9 @@ final class PatchCache: @unchecked Sendable {
     /// Indices of the grid only (no skirts), used by the cloud layer.
     var gridIndexCount: Int { (Self.grid - 1) * (Self.grid - 1) * 6 }
     var maxEntries = 24000
-    var maxGenerationsPerFrame = 256
+    var maxGenerationsPerFrame = 256 {
+        didSet { maxGenerationsPerFrame = max(1, maxGenerationsPerFrame) }
+    }
 
     init(device: MTLDevice, library: MTLLibrary) throws {
         self.device = device
@@ -46,12 +48,22 @@ final class PatchCache: @unchecked Sendable {
         lock.lock(); entries.removeAll(); pending.removeAll(); lock.unlock()
     }
 
+    /// Requested patches drawn with a coarser ancestor in the last `resolve` call.
+    private(set) var lastFallbackCount = 0
+    /// Depth levels missing, summed over all fallbacks (how coarse the stand-ins are).
+    private(set) var lastFallbackDepthDeficit = 0
+    /// Screen-size weighted stand-ins (sum of arc size / distance), when a camera is given.
+    private(set) var lastFallbackScreenWeight = 0.0
+
     /// Returns the drawable entry for each key, falling back to the nearest
-    /// cached ancestor while a child is still being generated.
-    func resolve(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer) -> [(PatchKey, Entry)] {
+    /// cached ancestor while a child is still being generated. `camera`
+    /// (planet frame) is only used for the screen-weighted stand-in metric.
+    func resolve(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer,
+                 camera: SIMD3<Double>? = nil) -> [(PatchKey, Entry)] {
         frame += 1
         var toGenerate: [PatchKey] = []
         var out: [PatchKey: Entry] = [:]
+        var fallbacks = 0, deficit = 0, weight = 0.0
         lock.lock()
         for key in keys {
             var k = key
@@ -63,11 +75,21 @@ final class PatchCache: @unchecked Sendable {
                 k = PatchKey(face: k.face, depth: k.depth - 1, x: k.x / 2, y: k.y / 2)
                 if entries[k] == nil && !pending.contains(k) { toGenerate.append(k) }
             }
+            if k != key {
+                fallbacks += 1; deficit += key.depth - k.depth
+                if let cam = camera { weight += key.arcSize / max(simd_distance(key.centre, cam), 1e-6) }
+            }
             if let found { out[k] = found }
         }
         lock.unlock()
-        // Coarse patches first so the fallback chain fills in quickly.
-        let batch = Array(Set(toGenerate)).sorted { $0.depth < $1.depth }.prefix(maxGenerationsPerFrame)
+        lastFallbackCount = fallbacks
+        lastFallbackDepthDeficit = deficit
+        lastFallbackScreenWeight = weight
+        let unique = Array(Set(toGenerate))
+        // Coarse patches first so the fallback chain fills in quickly. Ordering
+        // by on-screen size was measured and gave more stand-ins, not fewer.
+        let ordered = unique.sorted { $0.depth < $1.depth }
+        let batch = ordered.prefix(maxGenerationsPerFrame)
         if !batch.isEmpty { generate(Array(batch), params: params, plates: plates) }
         evict()
         return out.map { ($0.key, $0.value) }

@@ -33,6 +33,19 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var grazingDetailFloor: Double = 0.4
     /// Blend each patch towards its parent's shape near the split distance (no popping).
     public var geomorph = true
+    /// Ground patches drawn with a coarser stand-in in the last frame.
+    public internal(set) var fallbackCount = 0
+    /// Sum of missing depth levels over those stand-ins.
+    public internal(set) var fallbackDepthDeficit = 0
+    /// Screen-size weighted stand-ins in the last frame (lower is better).
+    public internal(set) var fallbackScreenWeight = 0.0
+    /// Render GPU time per frame of the last `simulateMove` run.
+    public internal(set) var lastMoveFrameMs: [Double] = []
+    /// Upper bound on patches generated per frame.
+    public var maxPatchGenerationsPerFrame: Int {
+        get { cache.maxGenerationsPerFrame }
+        set { cache.maxGenerationsPerFrame = newValue }
+    }
     public var onFrame: ((PlanetRenderer) -> Void)?
 
     let device: MTLDevice

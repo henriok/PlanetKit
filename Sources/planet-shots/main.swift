@@ -75,6 +75,22 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         try renderer.writeAlbedoMap(to: outDir.appendingPathComponent("\(shot.name)-map.png"))
     }
     let url = outDir.appendingPathComponent("\(shot.name).png")
+    // Debug: fast pan in real time; reports how many patches show coarse stand-ins.
+    if let n = ProcessInfo.processInfo.environment["PAN_FRAMES"].flatMap(Int.init) {
+        if let g = ProcessInfo.processInfo.environment["GEN_PER_FRAME"].flatMap(Int.init) { renderer.maxPatchGenerationsPerFrame = g }
+        try renderer.capturePNG(to: url, width: width, height: height) // converge at the start
+        let speed = Double(ProcessInfo.processInfo.environment["PAN_SPEED"] ?? "40") ?? 40
+        let res = try renderer.simulateMove(width: width, height: height, frames: n) { cam, _ in
+            cam.drag(dx: speed, dy: 0, k: 0.004 * min(1.0, cam.altitude * 2 + 0.002))
+        }
+        let fb = res.map(\.0), def = res.map(\.1), sw = res.map(\.2)
+        let bad = fb.filter { $0 > 0 }.count
+        print(String(format: "%@ pan: frames with stand-ins %d/%d, mean stand-ins %.1f, mean missing levels %.1f, screen-weighted %.2f",
+                     shot.name, bad, n, Double(fb.reduce(0, +)) / Double(n), Double(def.reduce(0, +)) / Double(n), sw.reduce(0, +) / Double(n)))
+        let ms = renderer.lastMoveFrameMs.sorted()
+        print(String(format: "  render GPU ms: median %.1f  p95 %.1f  max %.1f", ms[ms.count / 2], ms[Int(Double(ms.count) * 0.95)], ms.last ?? 0))
+        continue
+    }
     // Debug: slow zoom sequence for popping analysis (consecutive frames are diffed).
     if let n = ProcessInfo.processInfo.environment["ZOOM_FRAMES"].flatMap(Int.init) {
         renderer.geomorph = ProcessInfo.processInfo.environment["NO_MORPH"] == nil

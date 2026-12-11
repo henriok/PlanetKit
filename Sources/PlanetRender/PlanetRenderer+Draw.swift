@@ -88,8 +88,12 @@ extension PlanetRenderer {
         // View cone in the planet frame: half the screen diagonal plus margin.
         let halfDiag = atan(tan(25.0 * .pi / 180) * (1 + Double(aspect * aspect)).squareRoot()) + 0.05
         let keys = selector.select(cameraLocal: camLocal, forward: rotD.transpose * forward, halfAngle: halfDiag)
-        let drawn = cache.resolve(keys, params: p, plates: platesBuffer)
+        let drawn = cache.resolve(keys, params: p, plates: platesBuffer,
+                                  camera: camLocal)
         patchCount = drawn.count
+        fallbackCount = cache.lastFallbackCount
+        fallbackDepthDeficit = cache.lastFallbackDepthDeficit
+        fallbackScreenWeight = cache.lastFallbackScreenWeight
 
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
         enc.setFrontFacing(.counterClockwise)
@@ -138,7 +142,8 @@ extension PlanetRenderer {
             cloudSelector.detail = selector.detail * cloudDetailFactor
             let cloudKeys = cloudSelector.select(cameraLocal: camLocal / (1 + cloudAlt),
                                                  forward: rotD.transpose * forward, halfAngle: halfDiag)
-            let cloudDrawn = cache.resolve(cloudKeys, params: p, plates: platesBuffer)
+            let cloudDrawn = cache.resolve(cloudKeys, params: p, plates: platesBuffer,
+                                           camera: camLocal / (1 + cloudAlt))
             cloudPatchCount = cloudDrawn.count
             for (key, entry) in cloudDrawn {
                 // Cloud-shell centre computed in doubles relative to the camera.
