@@ -28,6 +28,12 @@ import Testing
         #expect(decoded == spec)
     }
 
+    @Test func everyValidLetterHasADescription() {
+        for c in "ABCDEFGHIJKLMQRSTUVW" { #expect(FABCode.physicalDescriptions[c] != nil) }
+        for c in "ABCDEFGH" { #expect(FABCode.atmosphereDescriptions[c] != nil) }
+        for c in "ABCDEFG" { #expect(FABCode.biologyDescriptions[c] != nil) }
+    }
+
     @Test func presetsFollowAxes() {
         #expect(PlanetSpec.preset(FABCode("ACA")!).atmosphereDensity == 0)
         #expect(PlanetSpec.preset(FABCode("SFA")!).hasRings)
