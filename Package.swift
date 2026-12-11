@@ -13,14 +13,17 @@ let package = Package(
     ],
     targets: [
         .target(name: "PlanetCore"),
+        // Global layer: erosion, flow, climate and biomes on a coarse cube grid (CPU, no Metal).
+        .target(name: "PlanetGen", dependencies: ["PlanetCore"]),
         .target(
             name: "PlanetRender",
-            dependencies: ["PlanetCore"],
+            dependencies: ["PlanetCore", "PlanetGen"],
             // Shaders are compiled at runtime from source so the package builds
             // identically with `swift build` and Xcode.
             resources: [.copy("Shaders")]
         ),
         .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
+        .testTarget(name: "PlanetGenTests", dependencies: ["PlanetCore", "PlanetGen"]),
         .testTarget(name: "PlanetRenderTests", dependencies: ["PlanetCore", "PlanetRender"]),
         .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetRender"])
     ]
