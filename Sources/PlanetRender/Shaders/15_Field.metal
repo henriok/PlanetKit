@@ -79,7 +79,8 @@ inline FieldSample sampleField(float3 d, device const FieldCell *F, int n) {
 // Biome albedo (linear) and vegetated fraction; order and values mirror
 // PlanetGen.Biome. Classified per vertex from the smooth temperature and rain
 // fields, so borders follow noise and terrain instead of the coarse grid.
-inline float4 biomeAlbedo(float t, float r, float km, float veg) {
+inline float4 biomeAlbedo(float t, float r, float km, float veg, bool water) {
+    if (!water) return r < 0.15 ? float4(0.42, 0.33, 0.21, 0) : float4(0.28, 0.25, 0.22, 0);
     if (t < -10) return float4(0.90, 0.92, 0.95, 0);                 // ice sheet
     if (veg < 0.05) return t < 0 ? float4(0.90, 0.92, 0.95, 0)
                          : (r < 0.15 ? float4(0.42, 0.33, 0.21, 0) : float4(0.28, 0.25, 0.22, 0));
@@ -108,12 +109,13 @@ inline float4 vertexBiome(float3 dir, float h, constant PlanetParams &P, device 
     float kmPerUnit = P.mountainScale * P.radiusKm;
     float hCell = fs.cellHeight;
     float t = fs.temperature - (h - hCell) * kmPerUnit * 6.5;
-    float km = max(h - P.waterLevel, 0.0) * kmPerUnit;
+    bool water = P.waterLevel > -1.0;
+    float km = max(h - (water ? P.waterLevel : 0.0), 0.0) * kmPerUnit;
     float4 acc = 0;
     for (int k = 0; k < 4; k++) {
         float nt = fbm(dir * 60.0 + s + float(k) * 3.7, 4);
         float nr = fbm(dir * 60.0 + s + float(k) * 5.3 + 20.0, 4);
-        acc += biomeAlbedo(t + nt * 3.0, saturate(fs.rain + nr * 0.06), km, P.vegetation);
+        acc += biomeAlbedo(t + nt * 3.0, saturate(fs.rain + nr * 0.06), km, P.vegetation, water);
     }
     return acc * 0.25;
 }

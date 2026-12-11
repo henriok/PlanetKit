@@ -58,7 +58,10 @@ extension PlanetRenderer {
         cp.axialTiltDeg = spec.axialTiltDeg
         cp.kmPerUnit = mountainScale * Float(spec.radiusKm)
         cp.meanTemperature = meanTemperature
-        cp.humidity = hasOcean ? min(1, spec.atmosphereDensity) : 0
+        // Denser air carries more water (and warms; see meanTemperature).
+        cp.humidity = hasOcean ? min(1.4, spec.atmosphereDensity.squareRoot()) : 0
+        cp.recycling = 0.25 + 0.5 * (spec.fab.kind == .solid ? min(spec.vegetation * 1.5, 1) : 0)
+        if !hasOcean { cp.datum = raw.sorted()[raw.count / 2] }
         cp.seed = spec.seed &* 0x9E3779B97F4A7C15
         return GlobalInputs(grid: grid, raw: raw, sea: waterLevel, kmPerUnit: cp.kmPerUnit, climate: cp,
                             atmosphere: spec.atmosphereDensity,
@@ -91,8 +94,8 @@ extension PlanetRenderer {
         }
         let biomes = (0..<grid.cellCount).map { c in
             Biome.classify(ocean: hasOcean && heights[c] <= sea, temperature: climate.temperature[c],
-                           rain: climate.rain[c], km: max(0, (heights[c] - sea) * i.kmPerUnit),
-                           vegetation: i.vegetation)
+                           rain: climate.rain[c], km: max(0, (heights[c] - (cp.datum ?? sea)) * i.kmPerUnit),
+                           vegetation: i.vegetation, hasWater: hasOcean)
         }
         return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
                             climate: climate, biomes: biomes, river: river, seconds: Date().timeIntervalSince(i.t0))
@@ -119,7 +122,7 @@ extension PlanetRenderer {
             var b = f.biomes[c]
             if b == .ocean || b == .seaIce {
                 b = Biome.classify(ocean: false, temperature: f.climate.temperature[c], rain: f.climate.rain[c],
-                                   km: 0, vegetation: landVegetation)
+                                   km: 0, vegetation: landVegetation, hasWater: f.seaLevel > -1)
             }
             p[c * 2] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c], f.climate.rain[c], f.river[c])
             p[c * 2 + 1] = SIMD4(b.color, f.heights[c])

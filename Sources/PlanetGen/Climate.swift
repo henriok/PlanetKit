@@ -18,6 +18,12 @@ public struct Climate: Sendable {
         public var kmPerUnit: Float = 10
         /// Moisture of the atmosphere overall (0 = dry world).
         public var humidity: Float = 1
+        /// Reference height for the lapse rate on worlds without an ocean
+        /// (nil = sea level). Typically the median surface height.
+        public var datum: Float? = nil
+        /// Share of land rainfall evaporated back into the air (evapotranspiration,
+        /// mostly from plants); keeps continental interiors from drying out.
+        public var recycling: Float = 0.5
         /// Phase seed for meandering belts.
         public var seed: UInt64 = 0
         public init() {}
@@ -37,7 +43,8 @@ public struct Climate: Sendable {
         let tilt = Double(p.axialTiltDeg) * .pi / 180
         let dirs = (0..<count).map { grid.direction($0) }
         let isOcean = heights.map { $0 <= seaLevel }
-        let km = heights.map { max(0, ($0 - seaLevel) * p.kmPerUnit) }
+        let ref = p.datum ?? seaLevel
+        let km = heights.map { max(0, ($0 - ref) * p.kmPerUnit) }
 
         // Temperature: equator–pole contrast from insolation, 6.5 °C/km lapse rate.
         var temp = [Float](repeating: 0, count: count)
@@ -73,7 +80,9 @@ public struct Climate: Sendable {
                 let loss = min(0.9, 0.06 + climb * 0.5)
                 let fall = carried * loss
                 rain[c] += fall
-                next[c] = carried - fall
+                // Warm land gives back more; frozen ground almost nothing.
+                let warm = max(0, min(1, (temp[c] + 5) / 25))
+                next[c] = carried - fall * (1 - p.recycling * warm)
             }
             moisture = next
         }

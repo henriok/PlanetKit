@@ -57,8 +57,11 @@ public enum Biome: UInt8, CaseIterable, Sendable {
     }
 
     /// - Parameters: temperature °C, rain 0...1, km above sea level, vegetation 0...1 (FAB biology).
-    public static func classify(ocean: Bool, temperature t: Float, rain r: Float, km: Float, vegetation: Float) -> Biome {
+    public static func classify(ocean: Bool, temperature t: Float, rain r: Float, km: Float, vegetation: Float,
+                                hasWater: Bool = true) -> Biome {
         if ocean { return t < -2 ? .seaIce : .ocean }
+        // Ice needs water: dry worlds stay bare however cold they are.
+        if !hasWater { return r < 0.15 ? .desert : .barren }
         if t < -10 { return .iceSheet }
         if vegetation < 0.05 { return t < 0 ? .iceSheet : (r < 0.15 ? .desert : .barren) }
         if km > 3.5 && t < 2 { return .alpine }

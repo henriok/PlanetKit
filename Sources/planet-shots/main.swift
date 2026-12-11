@@ -27,6 +27,14 @@ let shots: [Shot] = [
     Shot(name: "B4-TFA-jupiter", fab: "TFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
+// Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
+if let list = ProcessInfo.processInfo.environment["REVIEW"] {
+    let n = Int(ProcessInfo.processInfo.environment["REVIEW_SEEDS"] ?? "10") ?? 10
+    try MainActor.assumeIsolated {
+        try SeedReview.run(device: device, fabs: list.split(separator: ",").map(String.init), seeds: n, outDir: outDir)
+    }
+    exit(0)
+}
 for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     var spec = PlanetSpec.preset(FABCode(shot.fab)!, seed: 0x5EED)
     if shot.fab == "SFA" { spec.axialTiltDeg = 22 }
