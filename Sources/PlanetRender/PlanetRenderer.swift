@@ -5,6 +5,7 @@ import simd
 
 /// Renders one planet in view 2. Thread model: patch selection on the render
 /// thread, patch generation on a separate GPU queue, drawing on the main queue.
+@MainActor
 public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var spec: PlanetSpec { didSet { specChanged(old: oldValue) } }
     public var camera = OrbitCamera()

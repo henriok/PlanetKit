@@ -13,6 +13,7 @@ struct Pipelines {
     let noDepth: MTLDepthStencilState
     let sampleHeights: MTLComputePipelineState
 
+    @MainActor
     init(device: MTLDevice, library: MTLLibrary, view: MTKView) throws {
         try self.init(device: device, library: library, colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat, sampleCount: view.sampleCount)
     }

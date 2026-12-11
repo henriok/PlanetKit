@@ -4,7 +4,9 @@ import simd
 
 /// Generates and caches patch geometry on the GPU. Generation runs on a
 /// separate command queue so it overlaps with rendering of the current frame.
-final class PatchCache {
+/// Unchecked Sendable: mutable state shared with GPU completion handlers
+/// (entries, pending) is only touched under `lock`.
+final class PatchCache: @unchecked Sendable {
     static let grid = 33
     static var vertexCount: Int { grid * grid + 4 * grid }
 
