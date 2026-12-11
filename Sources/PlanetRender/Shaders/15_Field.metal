@@ -119,3 +119,47 @@ inline float4 vertexBiome(float3 dir, float h, constant PlanetParams &P, device 
     }
     return acc * 0.25;
 }
+
+// Centre direction of a global cell index (inverse of the cell layout).
+inline float3 fieldCellDir(int cell, int n) {
+    int i = cell % n, j = (cell / n) % n, f = cell / (n * n);
+    float3 m, u, v; faceFrame(f, m, u, v);
+    float a = (float(i) + 0.5) / float(n) * 2 - 1, b = (float(j) + 0.5) / float(n) * 2 - 1;
+    return normalize(m + u * a + v * b);
+}
+
+// Distance (radians) from d to the nearest river segment, and that river's strength.
+// Segments join each cell centre to its downstream centre, bent by noise so
+// channels meander. Searches the 3x3 cells around d.
+inline float2 riverDistance(float3 d, device const FieldCell *F, int n, float3 seed) {
+    if (n <= 0) return float2(1e9, 0);
+    int f; float a, b;
+    fieldFace(d, f, a, b);
+    int ci = int(floor((a + 1) * 0.5 * float(n))), cj = int(floor((b + 1) * 0.5 * float(n)));
+    float cellRad = 2.0 / float(n);
+    // Meander: displace the lookup point sideways at a few scales.
+    float3 w = d + cellRad * 0.35 * float3(gnoise(d * float(n) * 1.3 + seed), gnoise(d * float(n) * 1.3 + seed + 4.1),
+                                            gnoise(d * float(n) * 1.3 + seed + 8.3));
+    w = normalize(w);
+    float best = 1e9, strength = 0;
+    for (int dj = -1; dj <= 1; dj++)
+    for (int di = -1; di <= 1; di++) {
+        FieldCell c = fieldCell(F, n, f, ci + di, cj + dj);
+        if (c.a.w <= 0.0 || c.b.x < 0.0) continue;
+        // Recover this cell's index from the neighbour lookup by its direction.
+        float3 m, u, v; faceFrame(f, m, u, v);
+        float aa = (float(ci + di) + 0.5) / float(n) * 2 - 1, bb = (float(cj + dj) + 0.5) / float(n) * 2 - 1;
+        float3 p0 = normalize(m + u * aa + v * bb);
+        float3 p1 = fieldCellDir(int(c.b.x), n);
+        // Point–segment distance on the tangent plane (small angles).
+        float3 e = p1 - p0, q = w - p0;
+        float t = saturate(dot(q, e) / max(dot(e, e), 1e-12));
+        float dist = length(q - e * t);
+        // Width grows downstream: blend strength along the segment.
+        float s = mix(c.a.w, max(c.b.y, c.a.w), t);
+        float halfWidth = cellRad * (0.025 + 0.12 * s * s);
+        float rel = dist / halfWidth;
+        if (rel < best) { best = rel; strength = s; }
+    }
+    return float2(best, strength);
+}

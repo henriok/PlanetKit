@@ -37,6 +37,17 @@ inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Pla
         // otherwise flatten and blur the fractal coastline into a flooded band.
         float above0 = h - P.waterLevel;
         h += sampleField(p, F, P.fieldN).dh * smoothstep(0.02, 0.12, above0);
+        // River channels along the simulated drainage: a carved bed that
+        // widens downstream; fades out near the coast (estuary) and on peaks.
+        if (P.fieldN > 0 && P.waterLevel > -1.0) {
+            float2 rv = riverDistance(p, F, P.fieldN, s);
+            if (rv.x < 4.0) {
+                float bed = 1.0 - smoothstep(0.0, 1.0, rv.x);
+                float bank = 1.0 - smoothstep(1.0, 4.0, rv.x);
+                float cut = (0.012 + 0.03 * rv.y) * (bed * 0.8 + bank * 0.2);
+                h = max(h - cut * smoothstep(0.0, 0.05, above0), min(h, P.waterLevel + 1e-4));
+            }
+        }
     } else {
         h = fbm(p * 2.0 + s, 5) * 0.3;
     }

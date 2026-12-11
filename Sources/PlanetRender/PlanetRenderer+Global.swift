@@ -85,11 +85,11 @@ extension PlanetRenderer {
         }
         let climate = Climate.compute(grid: grid, heights: heights, seaLevel: oceanSea, neighbours: nb, parameters: cp)
         let hy = Hydrology.compute(heights: heights, seaLevel: oceanSea, neighbours: nb, rain: climate.rain.map { 0.1 + $0 })
-        let riverStart = Float(grid.cellCount) * 0.00025
+        let riverStart = Float(grid.cellCount) * 0.00010
         var river = [Float](repeating: 0, count: grid.cellCount)
         if hasOcean {
             for c in 0..<grid.cellCount where heights[c] > sea && hy.accumulation[c] > riverStart {
-                river[c] = min(1, 0.5 + log(hy.accumulation[c] / riverStart) / 5)
+                river[c] = min(1, 0.3 + log(hy.accumulation[c] / riverStart) / 6)
             }
         }
         let biomes = (0..<grid.cellCount).map { c in
@@ -125,7 +125,12 @@ extension PlanetRenderer {
                                    km: 0, vegetation: landVegetation, hasWater: f.seaLevel > -1)
             }
             p[c * 2] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c], f.climate.rain[c], f.river[c])
-            p[c * 2 + 1] = SIMD4(b.color, f.heights[c])
+            // b: x = downstream cell index (exact in Float below 2^24, -1 = none),
+            // y = river strength there, w = eroded cell height. Biome colour is
+            // classified per vertex, so it is not stored.
+            _ = b
+            let d = Int(f.hydrology.downstream[c])
+            p[c * 2 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, 0, f.heights[c])
         }
         fieldBuffer = buf
         fieldN = Int32(f.grid.n)

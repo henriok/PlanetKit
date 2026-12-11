@@ -100,9 +100,15 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         if (useField) snow = (1.0 - smoothstep(-12.0, -7.0, temp + fbm(dir * 20.0 + s, 3) * 3.0)) * step(0.0, above);
         ice = max(ice, snow * saturate(1.0 - slope * 0.8));
     }
-    // Riparian corridors: big simulated rivers keep their valleys greener.
-    if (useField && above > 0.0 && fs.river > 0.0)
-        col = mix(col, col * float3(0.7, 0.95, 0.7), fs.river * 0.5 * saturate(P.vegetation * 2.0));
+    // Riparian corridors and visible river water along simulated channels.
+    if (useField && above > 0.0 && hasOcean) {
+        float2 rv = riverDistance(dir, F, P.fieldN, s);
+        float bank = 1.0 - smoothstep(1.0, 5.0, rv.x);
+        col = mix(col, col * float3(0.7, 0.95, 0.7), bank * 0.5 * saturate(P.vegetation * 2.0));
+        float water = 1.0 - smoothstep(0.6, 1.0, rv.x);
+        col = mix(col, P.oceanColor * 1.8 + float3(0.01, 0.03, 0.03), water * (1.0 - ice));
+        if (water > 0.5) alpha = 1.0;
+    }
     (void)temp;
     col = mix(col, float3(0.92, 0.94, 0.97), ice);
     if (ice > 0.5) alpha = 0.3;

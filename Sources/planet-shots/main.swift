@@ -102,6 +102,11 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
                          Double(nearRaw) / Double(landIdx.count) * 100, Double(nearEro) / Double(landIdx.count) * 100,
                          dh.min() ?? 0, dh.reduce(0, +) / Float(max(dh.count, 1))))
         }
+        do {
+            let rc = f.river.indices.filter { f.river[$0] > 0 }
+            let withDown = rc.filter { f.hydrology.downstream[$0] >= 0 }.count
+            print("river cells \(rc.count) of \(f.river.count), with downstream \(withDown), fieldN in renderer \(renderer.globalFields?.grid.n ?? -1)")
+        }
         var hist: [String: Int] = [:]
         for b in f.biomes where b != .ocean { hist[b.name, default: 0] += 1 }
         let landN = Double(max(f.biomes.filter { $0 != .ocean }.count, 1))
