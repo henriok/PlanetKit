@@ -83,6 +83,7 @@ extension PlanetRenderer {
         // Select and resolve patches. Split until one grid cell covers about
         // `pixelsPerCell` pixels, so all detail is real geometry.
         let focalPx = Double(size.height) * 0.5 / tan(25.0 * .pi / 180)
+        selector.grazingFloor = grazingDetailFloor
         selector.detail = focalPx / Double(PatchCache.grid - 1) / (pixelsPerCell * qualityScale)
         // View cone in the planet frame: half the screen diagonal plus margin.
         let halfDiag = atan(tan(25.0 * .pi / 180) * (1 + Double(aspect * aspect)).squareRoot()) + 0.05

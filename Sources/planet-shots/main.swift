@@ -41,6 +41,7 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     renderer.camera.pitch = shot.pitch
     renderer.camera.horizonTilt = shot.tilt
     renderer.spinSpeed = 0
+    if let f = ProcessInfo.processInfo.environment["GRAZING"].flatMap(Double.init) { renderer.grazingDetailFloor = f }
     if let f = ProcessInfo.processInfo.environment["CLOUD_DETAIL"].flatMap(Double.init) { renderer.cloudDetailFactor = f }
     // Debug: orientation guides and a free vertical drag (points) to look over a pole.
     if ProcessInfo.processInfo.environment["GUIDES"] != nil { renderer.showGuides = true }

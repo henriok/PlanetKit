@@ -75,12 +75,24 @@ struct QuadtreeSelector {
                     if angle > halfAngle && cosA < cosHalf { continue }
                 }
             }
-            if key.depth < maxDepth && key.arcSize * detail > dist {
+            if key.depth < maxDepth && key.arcSize * detail * foreshortening(c, toPatch, dist) > dist {
                 stack.append(contentsOf: key.children)
             } else {
                 result.append(key)
             }
         }
         return result
+    }
+
+    /// Minimum share of detail kept for patches seen edge-on (1 = no reduction).
+    var grazingFloor: Double = 1.0
+
+    /// Patches seen at a grazing angle cover fewer pixels along the view
+    /// direction, so they need less detail. Kept near 1 while the patch is
+    /// large relative to its distance, where its own curvature still faces the camera.
+    private func foreshortening(_ normal: SIMD3<Double>, _ toPatch: SIMD3<Double>, _ dist: Double) -> Double {
+        guard grazingFloor < 1 else { return 1 }
+        let facing = abs(simd_dot(normal, toPatch / dist))
+        return grazingFloor + (1 - grazingFloor) * facing.squareRoot()
     }
 }

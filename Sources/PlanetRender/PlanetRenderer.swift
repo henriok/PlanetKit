@@ -29,6 +29,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public internal(set) var cloudPatchCount = 0
     /// Cloud patch detail relative to the ground (1 = same patches as the ground).
     public var cloudDetailFactor: Double = 0.35
+    /// Detail kept for patches seen edge-on, relative to face-on (1 = off).
+    public var grazingDetailFloor: Double = 0.4
     public var onFrame: ((PlanetRenderer) -> Void)?
 
     let device: MTLDevice
