@@ -1,0 +1,159 @@
+import Metal
+import PlanetCore
+import simd
+
+/// Generates and caches patch geometry on the GPU. Generation runs on a
+/// separate command queue so it overlaps with rendering of the current frame.
+final class PatchCache {
+    static let grid = 33
+    static var vertexCount: Int { grid * grid + 4 * grid }
+
+    struct Entry {
+        let buffer: MTLBuffer
+        let centre: SIMD3<Double>
+        var lastUsed: Int
+        var ready: Bool
+    }
+
+    private let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private let heights: MTLComputePipelineState
+    private let vertices: MTLComputePipelineState
+    private var entries: [PatchKey: Entry] = [:]
+    private var pending = Set<PatchKey>()
+    private let lock = NSLock()
+    private var frame = 0
+    let indexBuffer: MTLBuffer
+    let indexCount: Int
+    /// Indices of the grid only (no skirts), used by the cloud layer.
+    var gridIndexCount: Int { (Self.grid - 1) * (Self.grid - 1) * 6 }
+    var maxEntries = 24000
+    var maxGenerationsPerFrame = 256
+
+    init(device: MTLDevice, library: MTLLibrary) throws {
+        self.device = device
+        queue = device.makeCommandQueue()!
+        queue.label = "Patch generation"
+        heights = try device.makeComputePipelineState(function: library.makeFunction(name: "patchHeights")!)
+        vertices = try device.makeComputePipelineState(function: library.makeFunction(name: "patchVertices")!)
+        let (buf, count) = Self.makeIndices(device: device)
+        indexBuffer = buf; indexCount = count
+    }
+
+    func invalidate() {
+        lock.lock(); entries.removeAll(); pending.removeAll(); lock.unlock()
+    }
+
+    /// Returns the drawable entry for each key, falling back to the nearest
+    /// cached ancestor while a child is still being generated.
+    func resolve(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer) -> [(PatchKey, Entry)] {
+        frame += 1
+        var toGenerate: [PatchKey] = []
+        var out: [PatchKey: Entry] = [:]
+        lock.lock()
+        for key in keys {
+            var k = key
+            var found: Entry?
+            while true {
+                if var e = entries[k], e.ready { e.lastUsed = frame; entries[k] = e; found = e; break }
+                if k == key && !pending.contains(k) { toGenerate.append(k) }
+                guard k.depth > 0 else { break }
+                k = PatchKey(face: k.face, depth: k.depth - 1, x: k.x / 2, y: k.y / 2)
+                if entries[k] == nil && !pending.contains(k) { toGenerate.append(k) }
+            }
+            if let found { out[k] = found }
+        }
+        lock.unlock()
+        // Coarse patches first so the fallback chain fills in quickly.
+        let batch = Array(Set(toGenerate)).sorted { $0.depth < $1.depth }.prefix(maxGenerationsPerFrame)
+        if !batch.isEmpty { generate(Array(batch), params: params, plates: plates) }
+        evict()
+        return out.map { ($0.key, $0.value) }
+    }
+
+    private func generate(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer) {
+        let n = Self.grid
+        let g = n + 2
+        guard let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return }
+        var params = params
+        var made: [(PatchKey, Entry)] = []
+        for key in keys {
+            let f = key.frame
+            let centre = key.centre
+            guard let vb = device.makeBuffer(length: Self.vertexCount * surfaceVertexStride, options: .storageModePrivate),
+                  let scratch = device.makeBuffer(length: g * g * 16, options: .storageModePrivate) else { continue }
+            var info = GPUPatchInfo(
+                faceOrigin: SIMD3<Float>(f.o),
+                faceU: SIMD3<Float>(f.u), faceV: SIMD3<Float>(f.v),
+                patchCentre: SIMD3<Float>(centre),
+                grid: Int32(n),
+                // Only octaves the vertex spacing can resolve; capped for float precision.
+                octaves: Int32(min(max(key.depth - 2, 2), 13)),
+                depth: Int32(key.depth))
+            enc.setComputePipelineState(heights)
+            enc.setBytes(&params, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
+            enc.setBuffer(plates, offset: 0, index: 1)
+            enc.setBytes(&info, length: MemoryLayout<GPUPatchInfo>.stride, index: 2)
+            enc.setBuffer(scratch, offset: 0, index: 3)
+            enc.dispatchThreads(MTLSize(width: g, height: g, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+            enc.memoryBarrier(scope: .buffers)
+            enc.setComputePipelineState(vertices)
+            enc.setBuffer(vb, offset: 0, index: 4)
+            enc.dispatchThreads(MTLSize(width: n, height: n, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+            made.append((key, Entry(buffer: vb, centre: centre, lastUsed: frame, ready: false)))
+        }
+        enc.endEncoding()
+        lock.lock()
+        for (k, e) in made { pending.insert(k); entries[k] = e }
+        lock.unlock()
+        let keysMade = made.map(\.0)
+        cmd.addCompletedHandler { [weak self] _ in
+            guard let self else { return }
+            self.lock.lock()
+            for k in keysMade where self.pending.remove(k) != nil { self.entries[k]?.ready = true }
+            self.lock.unlock()
+        }
+        cmd.commit()
+    }
+
+    private func evict() {
+        lock.lock(); defer { lock.unlock() }
+        guard entries.count > maxEntries else { return }
+        let victims = entries.filter { $0.value.ready && $0.key.depth > 1 }
+            .sorted { $0.value.lastUsed < $1.value.lastUsed }
+            .prefix(entries.count - maxEntries)
+        for v in victims { entries.removeValue(forKey: v.key) }
+    }
+
+    /// Shared index buffer: grid triangles plus four skirt strips.
+    private static func makeIndices(device: MTLDevice) -> (MTLBuffer, Int) {
+        let n = grid
+        var idx: [UInt32] = []
+        func v(_ x: Int, _ y: Int) -> UInt32 { UInt32(y * n + x) }
+        for y in 0..<(n - 1) {
+            for x in 0..<(n - 1) {
+                // Alternate the diagonal to avoid directional artefacts.
+                if (x + y) % 2 == 0 {
+                    idx += [v(x, y), v(x + 1, y), v(x + 1, y + 1), v(x, y), v(x + 1, y + 1), v(x, y + 1)]
+                } else {
+                    idx += [v(x, y), v(x + 1, y), v(x, y + 1), v(x + 1, y), v(x + 1, y + 1), v(x, y + 1)]
+                }
+            }
+        }
+        let base = UInt32(n * n)
+        func skirt(_ edge: Int, _ i: Int) -> UInt32 { base + UInt32(edge * n + i) }
+        for i in 0..<(n - 1) {
+            // Bottom (y=0), top (y=n-1), left (x=0), right (x=n-1).
+            idx += [v(i, 0), skirt(0, i), skirt(0, i + 1), v(i, 0), skirt(0, i + 1), v(i + 1, 0)]
+            idx += [v(i, n - 1), skirt(1, i), skirt(1, i + 1), v(i, n - 1), skirt(1, i + 1), v(i + 1, n - 1)]
+            idx += [v(0, i), skirt(2, i), skirt(2, i + 1), v(0, i), skirt(2, i + 1), v(0, i + 1)]
+            idx += [v(n - 1, i), skirt(3, i), skirt(3, i + 1), v(n - 1, i), skirt(3, i + 1), v(n - 1, i + 1)]
+        }
+        let buf = device.makeBuffer(bytes: idx, length: idx.count * 4, options: .storageModeShared)!
+        return (buf, idx.count)
+    }
+
+    /// True when no generation command buffers are in flight.
+    var isIdle: Bool { lock.lock(); defer { lock.unlock() }; return pending.isEmpty }
+    var entryCount: Int { lock.lock(); defer { lock.unlock() }; return entries.count }
+}

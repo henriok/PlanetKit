@@ -1,0 +1,64 @@
+// Terrain height composition for solid bodies.
+#include <metal_stdlib>
+using namespace metal;
+
+// lodOctaves grows with patch depth, so zooming adds detail indefinitely.
+inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, int lodOctaves) {
+    float3 s = P.seedOffset;
+    float h;
+    if (P.plateCount > 0) {
+        TectonicSample t = tectonics(p, plates, P.plateCount, s);
+        // Continents sit high, ocean floor low; waterLevel decides what floods.
+        float base = mix(-0.55, 0.12, t.continental) + t.baseOffset;
+        // Mountain ranges along converging borders, rift valleys on diverging ones.
+        float border = exp(-t.boundary * 22.0);
+        float uplift = max(t.convergence, 0.0) * border;
+        float rift = max(-t.convergence, 0.0) * border;
+        float ranges = ridged(p * 9.0 + s, 6) * uplift * 1.4;
+        // Old, eroded highlands inside continents.
+        float hills = ridged(p * 5.0 + s + 5.0, 5) * 0.18 * t.continental;
+        h = base + ranges + hills - rift * 0.25 + fbm(p * 3.0 + s, 4) * 0.12;
+    } else {
+        h = fbm(p * 2.0 + s, 5) * 0.3;
+    }
+    // Fractal amplification: detail octaves beyond the global layer.
+    // Ridged noise keeps valleys and crests sharp at every scale.
+    float3 w = p + 0.02 * float3(gnoise(p * 40 + s), gnoise(p * 40 + s + 3.1), gnoise(p * 40 + s + 6.7));
+    float detail = 0, amp = 0.05, freq = 60.0;
+    float roughness = 0.4 + 0.6 * saturate(h * 2.0);   // mountains rougher than plains
+    for (int i = 0; i < lodOctaves; i++) {
+        float n = 1.0 - abs(gnoise(w * freq + s + float(i) * 13.0));
+        detail += (n * n - 0.4) * amp * roughness;
+        freq *= 2.07; amp *= 0.5;
+    }
+    h += detail;
+    if (P.craterDensity > 0.001) {
+        h += craters(p, P.craterDensity, s, min(lodOctaves / 2 + 2, 7)) * 0.5;
+    }
+    return h;
+}
+
+inline float cloudDensity(float3 dir, constant PlanetParams &P, int octaves = 7) {
+    float3 s = P.seedOffset;
+    float lat = dir.y;
+    // Cyclones: swirl the lookup around a few seeded centres.
+    float3 q = dir;
+    for (int i = 0; i < 4; i++) {
+        float3 c = normalize(hashVec(int3(i, 17, int(P.seedOffset.x * 7.0))));
+        float d = length(dir - c);
+        float a = 3.5 * exp(-d * d * 30.0) * sign(c.y + 0.0001);
+        float ca = cos(a), sa = sin(a);
+        float3 r = q - c * dot(q, c);
+        q = c * dot(q, c) + r * ca + cross(c, r) * sa;
+    }
+    float3 w = q * 3.0 + 0.4 * float3(fbm(q * 2.0 + s, 4), fbm(q * 2.0 + s + 5.2, 4), 0);
+    // Streaky in the trade wind belts, puffy elsewhere.
+    float3 stretch = float3(1.0, 2.5 - abs(lat) * 1.5, 1.0);
+    float n = fbm(w * stretch + s, octaves) * 0.5 + 0.5;
+    float belt = 0.85 + 0.25 * cos(lat * 6.2);  // ITCZ and mid-latitude storm tracks
+    float cov = P.cloudCoverage;
+    // Threshold chosen so the covered fraction roughly follows `cov`.
+    float thr = mix(0.78, 0.30, cov);
+    return smoothstep(thr, thr + 0.12, n * belt);
+}
+

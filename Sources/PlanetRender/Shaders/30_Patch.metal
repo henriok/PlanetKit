@@ -1,0 +1,180 @@
+// Patch generation for the adaptive cube sphere. Each quadtree node is a
+// (N+2)x(N+2) grid; pass 1 evaluates heights, pass 2 derives normals and
+// per-vertex colour. All surface detail lives in these vertices.
+#include <metal_stdlib>
+using namespace metal;
+
+struct PatchInfo {
+    float3 faceOrigin;  // cube-face corner of this patch
+    float3 faceU;       // cube-face span along u
+    float3 faceV;
+    float3 patchCentre; // unit-sphere centre, subtracted for precision
+    int grid;           // N vertices per side
+    int octaves;
+    int depth;
+    int pad;
+};
+
+struct SurfaceVertex {
+    packed_float3 position; // relative to patch centre, in planet radii
+    packed_float3 normal;
+    packed_float4 color;    // rgb albedo, a = specular/water mask
+    float cloud;            // cloud density above this vertex (cached with the patch)
+};
+
+inline float3 cubeToSphere(float3 c) {
+    // Area-preserving mapping keeps vertex density even across the face.
+    float3 c2 = c * c;
+    return float3(c.x * sqrt(1 - c2.y / 2 - c2.z / 2 + c2.y * c2.z / 3),
+                  c.y * sqrt(1 - c2.z / 2 - c2.x / 2 + c2.z * c2.x / 3),
+                  c.z * sqrt(1 - c2.x / 2 - c2.y / 2 + c2.x * c2.y / 3));
+}
+
+kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
+                         constant Plate *plates [[buffer(1)]],
+                         constant PatchInfo &I [[buffer(2)]],
+                         device float4 *scratch [[buffer(3)]],
+                         uint2 gid [[thread_position_in_grid]]) {
+    int g = I.grid + 2;
+    if (int(gid.x) >= g || int(gid.y) >= g) return;
+    float u = (float(gid.x) - 1.0) / float(I.grid - 1);
+    float v = (float(gid.y) - 1.0) / float(I.grid - 1);
+    float3 dir = normalize(cubeToSphere(I.faceOrigin + I.faceU * u + I.faceV * v));
+    float h = P.kind == 0 ? terrainHeight(dir, P, plates, I.octaves) : 0.0;
+    scratch[gid.y * g + gid.x] = float4(dir, h);
+}
+
+inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P) {
+    float3 s = P.seedOffset;
+    float lat = abs(dir.y);
+    // Height above sea level; worlds without oceans use the datum instead.
+    bool hasOcean = P.waterLevel > -1.0;
+    float above = h - (hasOcean ? P.waterLevel : 0.0);
+    // Moisture: banded by latitude (Hadley cells) and broken up by noise.
+    float moist = 0.55 + 0.45 * cos(lat * 6.0) + 0.35 * fbm(dir * 4.0 + s + 40.0, 5);
+    moist = saturate(moist - saturate(above * 1.5) * 0.4);
+    float temp = 1.0 - lat * 1.25 - max(above, 0.0) * 0.9 + 0.08 * fbm(dir * 6.0 + s, 3);
+
+    float3 rock = P.rockColor * (0.8 + 0.4 * fbm(dir * 30.0 + s, 4));
+    float3 sand = mix(P.rockColor, float3(0.76, 0.66, 0.48), 0.6);
+    float3 grass = mix(P.vegColor, P.vegColor * float3(1.6, 1.3, 0.6), saturate(1 - moist));
+    float3 col = mix(sand, grass, saturate(moist * 1.6 - 0.3) * step(0.0, P.vegetation) * saturate(P.vegetation * 1.8));
+    // Exposed rock on steep slopes and high altitudes.
+    col = mix(col, rock, saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
+    float alpha = 0.0;
+    if (above < 0.0 && hasOcean) {
+        float depth = saturate(-above * 3.0);
+        col = mix(P.oceanColor * 2.4 + float3(0.02, 0.06, 0.05), P.oceanColor, sqrt(depth));
+        alpha = 1.0;
+    }
+    // Ice caps: area above |sin(lat)| = 1 - iceCoverage equals iceCoverage exactly.
+    float iceLine = 1.0 - P.iceCoverage;
+    float edge = fbm(dir * 9.0 + s, 4) * 0.06;
+    float ice = smoothstep(iceLine - 0.01, iceLine + 0.01, lat + edge);
+    // Snow on high ground, lower towards the poles; only with weather.
+    if (P.atmoDensity > 0.05 && hasOcean) {
+        float snowline = 0.75 - lat * 0.6 + fbm(dir * 20.0 + s, 3) * 0.1;
+        ice = max(ice, smoothstep(snowline, snowline + 0.08, above) * saturate(1.0 - slope * 0.8));
+    }
+    (void)temp;
+    col = mix(col, float3(0.92, 0.94, 0.97), ice);
+    if (ice > 0.5) alpha = 0.3;
+    return col;
+}
+
+// Gas and ice giants: latitude bands sheared by zonal jets, with turbulent
+// eddies along band edges and a few large storm ovals.
+inline float3 giantColor(float3 dir, constant PlanetParams &P) {
+    float3 s = P.seedOffset;
+    float lat = dir.y;
+    float lon = atan2(dir.z, dir.x);
+    // Zonal wind shear displaces longitude by latitude.
+    float shear = sin(lat * 18.0 + s.x) * 0.6;
+    float3 q = float3(cos(lon + shear), lat * 3.0, sin(lon + shear));
+    float turb = fbm(q * 3.0 + s, 6);
+    float warped = lat + 0.035 * turb + 0.01 * fbm(dir * 40.0 + s, 4);
+    float bands = sin(warped * 22.0 + s.y) * 0.5 + 0.5;
+    bands = mix(bands, sin(warped * 61.0 + s.z) * 0.5 + 0.5, 0.3);
+    float3 col = mix(P.bandA, P.bandB, smoothstep(0.2, 0.8, bands));
+    // Storm ovals.
+    for (int i = 0; i < 3; i++) {
+        float3 c = normalize(hashVec(int3(int(s.x * 10.0) + i, 3, 9)) * float3(1, 0.5, 1));
+        float3 d = dir - c;
+        float e = length(d * float3(1.0, 2.2, 1.0)) / (0.06 + 0.05 * float(i == 0));
+        float swirl = fbm(float3(e * 3.0, atan2(d.z, d.x) + e * 4.0, float(i)), 4);
+        col = mix(col, mix(P.bandB * 1.3, float3(0.95, 0.9, 0.85), swirl * 0.5 + 0.5), saturate(1.2 - e) * 0.85);
+    }
+    return col * (0.92 + 0.12 * turb);
+}
+
+kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
+                          constant PatchInfo &I [[buffer(2)]],
+                          device const float4 *scratch [[buffer(3)]],
+                          device SurfaceVertex *out [[buffer(4)]],
+                          uint2 gid [[thread_position_in_grid]]) {
+    int N = I.grid, g = N + 2;
+    if (int(gid.x) >= N || int(gid.y) >= N) return;
+    int x = int(gid.x) + 1, y = int(gid.y) + 1;
+    float amp = P.mountainScale;
+    auto pos = [&](int xi, int yi) {
+        float4 s = scratch[yi * g + xi];
+        float hh = max(s.w, P.waterLevel);
+        return s.xyz * (1.0 + hh * amp);
+    };
+    float3 c = pos(x, y);
+    float3 n = normalize(cross(pos(x + 1, y) - pos(x - 1, y), pos(x, y + 1) - pos(x, y - 1)));
+    float3 up = scratch[y * g + x].xyz;
+    if (dot(n, up) < 0) n = -n;
+    float slope = 1.0 - dot(n, up);
+    float h = scratch[y * g + x].w;
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P) : giantColor(up, P);
+    float spec = h < P.waterLevel ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
+    SurfaceVertex v;
+    v.position = c - I.patchCentre;
+    v.normal = h < P.waterLevel ? up : n;
+    v.color = float4(col, spec);
+    v.cloud = (P.kind == 0 && P.cloudCoverage > 0.01) ? cloudDensity(up, P, clamp(5 + I.depth, 6, 13)) : 0.0;
+    out[gid.y * N + gid.x] = v;
+    // Skirts: a lowered copy of each edge vertex hides cracks between LOD levels.
+    float skirt = 0.04 / float(1 << I.depth) * max(amp * 40.0, 0.02);
+    v.position = c * (1.0 - skirt) - I.patchCentre;
+    if (gid.y == 0)              out[N * N + 0 * N + gid.x] = v;
+    if (int(gid.y) == N - 1)     out[N * N + 1 * N + gid.x] = v;
+    if (gid.x == 0)              out[N * N + 2 * N + gid.y] = v;
+    if (int(gid.x) == N - 1)     out[N * N + 3 * N + gid.y] = v;
+}
+
+// Samples heights at random directions to map water coverage to a sea level.
+kernel void sampleHeights(constant PlanetParams &P [[buffer(0)]],
+                          constant Plate *plates [[buffer(1)]],
+                          device float *out [[buffer(2)]],
+                          uint id [[thread_position_in_grid]]) {
+    float3 d = normalize(hashVec(int3(int(id), 77, 1234)) + 1e-4);
+    out[id] = terrainHeight(d, P, plates, 3);
+}
+
+// Equirectangular albedo map (debug view and editor overview).
+kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
+                      constant Plate *plates [[buffer(1)]],
+                      device uchar4 *out [[buffer(2)]],
+                      constant uint2 &size [[buffer(3)]],
+                      uint2 gid [[thread_position_in_grid]]) {
+    if (gid.x >= size.x || gid.y >= size.y) return;
+    float lon = (float(gid.x) + 0.5) / float(size.x) * 2.0 * M_PI_F - M_PI_F;
+    float lat = M_PI_2_F - (float(gid.y) + 0.5) / float(size.y) * M_PI_F;
+    float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
+    float h = P.kind == 0 ? terrainHeight(d, P, plates, 6) : 0.0;
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P) : giantColor(d, P);
+    c = pow(saturate(c), 1.0 / 2.2);
+    out[gid.y * size.x + gid.x] = uchar4(uchar3(c * 255.0), 255);
+}
+
+// Terrain height under the camera, so the camera never sinks into mountains.
+kernel void heightAt(constant PlanetParams &P [[buffer(0)]],
+                     constant Plate *plates [[buffer(1)]],
+                     device float4 *io [[buffer(2)]],
+                     uint id [[thread_position_in_grid]]) {
+    float3 d = normalize(io[0].xyz);
+    float h = P.kind == 0 ? terrainHeight(d, P, plates, 13) : 0.0;
+    io[1] = float4(max(h, P.waterLevel), 0, 0, 0);
+}

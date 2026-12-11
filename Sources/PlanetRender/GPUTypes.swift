@@ -1,0 +1,65 @@
+import simd
+
+// Swift mirrors of the Metal structs. Layout must match 00_Common.metal etc.
+
+struct GPUPlanetParams {
+    var viewProj = float4x4(1)
+    var cameraRel = SIMD3<Float>()
+    var radiusKm: Float = 6371
+    var sunDir = SIMD3<Float>(1, 0, 0)
+    var waterLevel: Float = 0
+    var sunColor = SIMD3<Float>(1, 1, 1)
+    var mountainScale: Float = 0.001
+    var rockColor = SIMD3<Float>()
+    var vegetation: Float = 0
+    var vegColor = SIMD3<Float>()
+    var craterDensity: Float = 0
+    var oceanColor = SIMD3<Float>()
+    var cloudCoverage: Float = 0
+    var atmoColor = SIMD3<Float>()
+    var atmoDensity: Float = 0
+    var bandA = SIMD3<Float>()
+    var iceCoverage: Float = 0
+    var bandB = SIMD3<Float>()
+    var time: Float = 0
+    var seedOffset = SIMD3<Float>()
+    var kind: Int32 = 0
+    var planetRot = float4x4(1)
+    var plateCount: Int32 = 0
+    var ringInner: Float = 0
+    var ringOuter: Float = 0
+    var hasRings: Int32 = 0
+}
+
+struct GPUPlate {
+    var centre: SIMD4<Float>
+    var motion: SIMD4<Float>
+}
+
+struct GPUPatchInfo {
+    var faceOrigin: SIMD3<Float>
+    var faceU: SIMD3<Float>
+    var faceV: SIMD3<Float>
+    var patchCentre: SIMD3<Float>
+    var grid: Int32
+    var octaves: Int32
+    var depth: Int32
+    var pad: Int32 = 0
+}
+
+struct GPUDrawPatch {
+    var centreRel: SIMD3<Float>
+    var centreLocal: SIMD3<Float>
+    var depth: Int32
+    var pad: SIMD3<Int32> = .zero
+}
+
+struct GPUShellUniforms {
+    var camRelCentre: SIMD3<Float>
+    var radius: Float
+    var mode: Int32
+    var pad: SIMD3<Float> = .zero
+}
+
+/// Bytes per SurfaceVertex (3 packed float3 + packed float4 + float = 44).
+let surfaceVertexStride = 44

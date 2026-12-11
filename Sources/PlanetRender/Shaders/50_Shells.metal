@@ -1,0 +1,142 @@
+// Shell geometry: clouds, atmosphere, rings and star field. Each is a mesh whose
+// colour and opacity are computed per vertex (strict geometry-only rule);
+// the fragment stage only interpolates and tone-maps.
+#include <metal_stdlib>
+using namespace metal;
+
+struct ShellOut {
+    float4 position [[position]];
+    float4 color;
+    float pointSize [[point_size]];
+};
+
+struct ShellUniforms {
+    float3 camRelCentre; // planet centre minus camera, in planet radii
+    float radius;        // shell radius in planet radii
+    int mode;            // 0 cloud, 1 atmosphere
+    float pad[3];
+};
+
+vertex ShellOut shellVertex(device const packed_float3 *dirs [[buffer(0)]],
+                            constant PlanetParams &P [[buffer(1)]],
+                            constant ShellUniforms &U [[buffer(2)]],
+                            uint vid [[vertex_id]]) {
+    float3 localDir = float3(dirs[vid]);
+    float3 dir = (P.planetRot * float4(localDir, 0)).xyz;
+    float3 camRel = U.camRelCentre + dir * U.radius;
+    ShellOut o;
+    o.position = P.viewProj * float4(camRel, 1);
+    o.pointSize = 1;
+    float3 l = P.sunDir;
+    float mu = dot(dir, l);
+    float3 view = normalize(camRel);
+    if (U.mode == 0) {
+        float d = cloudDensity(localDir, P);
+        // Lit side bright, forward-scattering silver lining near the terminator.
+        float light = saturate(mu * 1.1 + 0.1);
+        float3 sunTint = mix(float3(1.0, 0.45, 0.2), float3(1), saturate(mu * 4.0));
+        float3 c = P.sunColor * sunTint * light * (0.85 + 0.15 * d);
+        o.color = float4(c * d, d * 0.95); // premultiplied
+    } else {
+        // Single-scattering approximation evaluated at shell vertices.
+        float viewMu = dot(-view, dir);            // grazing at the limb
+        float path = 1.0 / max(abs(viewMu), 0.06);  // longer path at the limb
+        float phase = 0.75 * (1.0 + pow(dot(view, l), 2.0));
+        float3 beta = float3(0.18, 0.42, 1.0);
+        float3 tintedBeta = mix(beta, P.atmoColor, 0.5);
+        float day = saturate(mu * 2.5 + 0.35);
+        // Sunset reddening where light travels far through the air.
+        float3 red = exp(-tintedBeta * 2.2 / max(mu + 0.12, 0.04));
+        float3 scatter = P.sunColor * tintedBeta * day * phase * mix(float3(1), red * 3.0, saturate(1 - mu * 3.0));
+        float a = saturate(path * 0.045 * P.atmoDensity);
+        o.color = float4(scatter * a * 0.9, 0); // additive
+    }
+    return o;
+}
+
+fragment float4 shellFragment(ShellOut in [[stage_in]]) {
+    float3 c = in.color.rgb;
+    return float4(toneMap(c), in.color.a);
+}
+
+// Cloud layer drawn on the same adaptive quadtree patches as the ground, so
+// cloud detail refines with zoom like the terrain does. Density, lighting and
+// opacity are all evaluated per vertex.
+vertex ShellOut cloudPatchVertex(device const SurfaceVertex *verts [[buffer(0)]],
+                                 constant PlanetParams &P [[buffer(1)]],
+                                 constant DrawPatch &D [[buffer(2)]],
+                                 constant ShellUniforms &U [[buffer(3)]],
+                                 uint vid [[vertex_id]]) {
+    float3 local = normalize(float3(verts[vid].position) + D.centreLocal);
+    float3 dir = (P.planetRot * float4(local, 0)).xyz;
+    float3 rotCentre = (P.planetRot * float4(D.centreLocal, 0)).xyz;
+    // Offset relative to patch centre keeps precision when flying close.
+    float3 camRel = D.centreRel + (dir - rotCentre) * U.radius;
+    ShellOut o;
+    o.position = P.viewProj * float4(camRel, 1);
+    o.pointSize = 1;
+    int oct = clamp(5 + D.depth, 6, 13);
+    (void)oct;
+    float d = verts[vid].cloud;
+    float mu = dot(dir, P.sunDir);
+    float light = saturate(mu * 1.1 + 0.1);
+    float3 sunTint = mix(float3(1.0, 0.45, 0.2), float3(1), saturate(mu * 4.0));
+    // Thicker clouds are darker underneath and brighter on top.
+    float3 c = P.sunColor * sunTint * light * (0.75 + 0.25 * d);
+    o.color = float4(c * d, d * 0.97);
+    return o;
+}
+
+// Rings: annulus mesh with fine radial resolution; gaps and ringlets come from
+// a 1D hash along radius, so detail is in vertex colour, not an image.
+struct RingVertex { packed_float2 rt; }; // radius in planet radii, angle
+
+vertex ShellOut ringVertex(device const RingVertex *verts [[buffer(0)]],
+                           constant PlanetParams &P [[buffer(1)]],
+                           constant ShellUniforms &U [[buffer(2)]],
+                           uint vid [[vertex_id]]) {
+    float x = verts[vid].rt.x, t = verts[vid].rt.y;
+    float r = mix(P.ringInner, P.ringOuter, x);
+    float3 local = float3(cos(t) * r, 0, sin(t) * r);
+    float3 p = (P.planetRot * float4(local, 0)).xyz;
+    float3 camRel = U.camRelCentre + p;
+    ShellOut o;
+    o.position = P.viewProj * float4(camRel, 1);
+    o.pointSize = 1;
+    float dens = 0;
+    float f = 6.0, a = 0.5;
+    for (int i = 0; i < 6; i++) { dens += a * gnoise(float3(x * f + P.seedOffset.x, 0.5, 0.5)); f *= 2.3; a *= 0.6; }
+    dens = saturate(dens + 0.55);
+    dens *= smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.94, x);
+    dens *= 1.0 - 0.9 * exp(-pow((x - 0.62) * 40.0, 2.0)); // Cassini-like division
+    // Planet shadow on the rings.
+    float3 toSun = P.sunDir;
+    float along = dot(p, toSun);
+    float perp = length(p - toSun * along);
+    float shadow = (along < 0 && perp < 1.0) ? 0.05 : 1.0;
+    float3 col = mix(P.bandA, float3(0.9, 0.85, 0.78), 0.5) * (0.6 + 0.4 * gnoise(float3(x * 90.0, 1, 2)));
+    float lit = 0.5 + 0.5 * abs(dot(normalize((P.planetRot * float4(0, 1, 0, 0)).xyz), toSun));
+    o.color = float4(col * P.sunColor * lit * shadow * dens, dens * 0.9);
+    return o;
+}
+
+// Star field: points with per-vertex colour and brightness.
+struct StarVertex { packed_float3 dir; packed_float3 color; };
+
+vertex ShellOut starVertex(device const StarVertex *stars [[buffer(0)]],
+                           constant PlanetParams &P [[buffer(1)]],
+                           uint vid [[vertex_id]]) {
+    StarVertex s = stars[vid];
+    ShellOut o;
+    float4 clip = P.viewProj * float4(float3(s.dir) * 1000.0, 1);
+    o.position = clip;
+    o.pointSize = 1.5 + length(float3(s.color)) * 1.2;
+    o.color = float4(float3(s.color), 1);
+    return o;
+}
+
+fragment float4 starFragment(ShellOut in [[stage_in]], float2 pc [[point_coord]]) {
+    float d = length(pc - 0.5) * 2.0;
+    float a = saturate(1.0 - d);
+    return float4(in.color.rgb * a * a, 0);
+}

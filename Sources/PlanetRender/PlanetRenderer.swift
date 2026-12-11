@@ -1,0 +1,88 @@
+import Metal
+import MetalKit
+import PlanetCore
+import simd
+
+/// Renders one planet in view 2. Thread model: patch selection on the render
+/// thread, patch generation on a separate GPU queue, drawing on the main queue.
+public final class PlanetRenderer: NSObject, MTKViewDelegate {
+    public var spec: PlanetSpec { didSet { specChanged(old: oldValue) } }
+    public var camera = OrbitCamera()
+    public var time: Double = 0
+    public var spinSpeed: Double = 0.01
+    /// Geometry density: target on-screen size of one grid cell in pixels.
+    public var pixelsPerCell: Double = 3.0
+    /// Adaptive multiplier on pixelsPerCell (1 = full detail) driven by GPU time.
+    public internal(set) var qualityScale: Double = 1.0
+    /// GPU frame budget in ms for the adaptive detail controller (60 fps).
+    public var gpuBudgetMs: Double = 14.0
+    public var adaptiveDetail = true
+    var lastGPUms: Double = 0
+    let gpuTimer = GPUTimer()
+    /// Direction towards the star in world space.
+    public var sunDirection = SIMD3<Double>(1, 0.15, 0.35)
+    public internal(set) var fps: Double = 0
+    public internal(set) var patchCount = 0
+    public var onFrame: ((PlanetRenderer) -> Void)?
+
+    let device: MTLDevice
+    let queue: MTLCommandQueue
+    let library: MTLLibrary
+    let cache: PatchCache
+    let meshes: ShellMeshes
+    var pipelines: Pipelines!
+    var offscreen: Pipelines?
+    var platesBuffer: MTLBuffer
+    var waterLevel: Float = 0
+    var lastFrameTime = CACurrentMediaTime()
+    var frameTimes: [Double] = []
+    var selector = QuadtreeSelector()
+    let inflight = DispatchSemaphore(value: 3)
+    var heightProbe: (dir: SIMD3<Double>, h: Float)?
+
+    public init(device: MTLDevice, spec: PlanetSpec) throws {
+        self.device = device
+        self.spec = spec
+        queue = device.makeCommandQueue()!
+        library = try ShaderLibrary.make(device: device)
+        cache = try PatchCache(device: device, library: library)
+        meshes = ShellMeshes(device: device)
+        platesBuffer = device.makeBuffer(length: 64 * MemoryLayout<GPUPlate>.stride)!
+        super.init()
+        rebuildPlanet()
+    }
+
+    public func configure(view: MTKView) throws {
+        view.device = device
+        view.colorPixelFormat = .bgra8Unorm_srgb
+        view.depthStencilPixelFormat = .depth32Float
+        view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        view.preferredFramesPerSecond = 120
+        view.sampleCount = 4
+        pipelines = try Pipelines(device: device, library: library, view: view)
+        view.delegate = self
+    }
+
+    private func specChanged(old: PlanetSpec) {
+        if old != spec { rebuildPlanet() }
+    }
+
+    /// Recomputes the global layer (plates, sea level) and drops cached patches.
+    func rebuildPlanet() {
+        let plates = PlateBuilder.plates(for: spec)
+        plates.withUnsafeBytes { raw in
+            platesBuffer.contents().copyMemory(from: raw.baseAddress!, byteCount: min(raw.count, platesBuffer.length))
+        }
+        waterLevel = computeWaterLevel()
+        heightProbe = nil
+        cache.invalidate()
+    }
+
+    public func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    public var debugSummary: String {
+        let plates = PlateBuilder.plates(for: spec)
+        let cont = plates.filter { $0.centre.w > 0.5 }.count
+        return "waterLevel=\(waterLevel) plates=\(plates.count) continental=\(cont) mountainScale=\(mountainScale)"
+    }
+}

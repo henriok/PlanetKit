@@ -1,0 +1,182 @@
+import Metal
+import MetalKit
+import PlanetCore
+import simd
+
+extension PlanetRenderer {
+    public func draw(in view: MTKView) {
+        inflight.wait()
+        let now = CACurrentMediaTime()
+        let dt = now - lastFrameTime
+        lastFrameTime = now
+        frameTimes.append(dt)
+        if frameTimes.count > 60 { frameTimes.removeFirst() }
+        fps = Double(frameTimes.count) / frameTimes.reduce(0, +)
+        time += dt
+
+        guard let pass = view.currentRenderPassDescriptor,
+              let drawable = view.currentDrawable,
+              let cmd = queue.makeCommandBuffer() else { inflight.signal(); return }
+        pass.depthAttachment.clearDepth = 0 // reversed-Z
+        encode(cmd: cmd, pass: pass, size: view.drawableSize, using: pipelines)
+        cmd.present(drawable)
+        let sem = inflight
+        cmd.addCompletedHandler { [gpuTimer] cb in
+            gpuTimer.record((cb.gpuEndTime - cb.gpuStartTime) * 1000)
+            sem.signal()
+        }
+        cmd.commit()
+        adaptDetail(gpuMs: gpuTimer.latest)
+        onFrame?(self)
+    }
+
+    /// Smoothly coarsens geometry when the GPU is over budget and refines it
+    /// again when there is headroom.
+    func adaptDetail(gpuMs: Double) {
+        lastGPUms = lastGPUms * 0.8 + gpuMs * 0.2
+        guard adaptiveDetail else { qualityScale = 1; return }
+        if lastGPUms > gpuBudgetMs { qualityScale = min(3.0, qualityScale * 1.03) }
+        else if lastGPUms < gpuBudgetMs * 0.7 { qualityScale = max(1.0, qualityScale / 1.01) }
+    }
+
+    /// Encodes one frame. Shared by the on-screen view and offscreen capture.
+    func encode(cmd: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, using pipelines: Pipelines) {
+        var p = baseParams()
+        p.time = Float(time)
+
+        // Planet orientation: axial tilt, then spin about the tilted axis.
+        let tilt = rotation(axis: [0, 0, 1], angle: spec.axialTiltDeg * .pi / 180)
+        let spin = rotation(axis: [0, 1, 0], angle: Float(time * spinSpeed))
+        let rot = tilt * spin
+        p.planetRot = rot
+        let rotD = simd_double3x3(
+            SIMD3<Double>(Double(rot.columns.0.x), Double(rot.columns.0.y), Double(rot.columns.0.z)),
+            SIMD3<Double>(Double(rot.columns.1.x), Double(rot.columns.1.y), Double(rot.columns.1.z)),
+            SIMD3<Double>(Double(rot.columns.2.x), Double(rot.columns.2.y), Double(rot.columns.2.z)))
+
+        // Camera in world (double precision), never below the terrain.
+        var camPos = camera.position
+        let ground = 1.0 + Double(max(surfaceHeightCached(rotD.transpose * simd_normalize(camPos)), waterLevel) * mountainScale)
+        let minAlt = 0.3 / spec.radiusKm // 300 m clearance
+        if simd_length(camPos) < ground + minAlt { camPos = simd_normalize(camPos) * (ground + minAlt) }
+        let camLocal = rotD.transpose * camPos
+
+        // View-projection with camera at origin (camera-relative rendering).
+        let altitude = simd_length(camPos) - 1
+        let near = Float(max(altitude * 0.25, 2e-6))
+        let aspect = Float(size.width / max(size.height, 1))
+        let proj = reversedInfinitePerspective(fovY: 50 * .pi / 180, aspect: aspect, near: near)
+        // Look at the planet centre from orbit, tilt towards the horizon close up.
+        let toCentre = simd_normalize(-camPos)
+        let upW = simd_normalize(camPos)
+        let east = simd_normalize(simd_cross(SIMD3<Double>(0, 1, 0), upW) + SIMD3(1e-9, 0, 0))
+        let north = simd_cross(upW, east)
+        let horizonBlend = camera.horizonTilt * max(0, 1 - altitude * 8)
+        let forward = simd_normalize(toCentre * (1 - horizonBlend) + north * horizonBlend * 1.2)
+        let view = lookAt(eye: .zero, target: SIMD3<Float>(forward), up: SIMD3<Float>(horizonBlend > 0.2 ? upW : north))
+        p.viewProj = proj * view
+        p.cameraRel = SIMD3<Float>(camPos)
+
+        // Select and resolve patches. Split until one grid cell covers about
+        // `pixelsPerCell` pixels, so all detail is real geometry.
+        let focalPx = Double(size.height) * 0.5 / tan(25.0 * .pi / 180)
+        selector.detail = focalPx / Double(PatchCache.grid - 1) / (pixelsPerCell * qualityScale)
+        // View cone in the planet frame: half the screen diagonal plus margin.
+        let halfDiag = atan(tan(25.0 * .pi / 180) * (1 + Double(aspect * aspect)).squareRoot()) + 0.05
+        let keys = selector.select(cameraLocal: camLocal, forward: rotD.transpose * forward, halfAngle: halfDiag)
+        let drawn = cache.resolve(keys, params: p, plates: platesBuffer)
+        patchCount = drawn.count
+
+        guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
+        enc.setFrontFacing(.counterClockwise)
+
+        // Stars (infinitely far, no depth).
+        enc.setRenderPipelineState(pipelines.stars)
+        enc.setDepthStencilState(pipelines.noDepth)
+        var starParams = p
+        starParams.viewProj = proj * view
+        enc.setVertexBuffer(meshes.stars, offset: 0, index: 0)
+        enc.setVertexBytes(&starParams, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+        enc.drawPrimitives(type: .point, vertexStart: 0, vertexCount: meshes.starCount)
+
+        let camRelCentre = SIMD3<Float>(-camPos)
+        // Rings behind the planet are drawn with depth test, so order does not matter much.
+        // Surface patches.
+        enc.setRenderPipelineState(pipelines.surface)
+        enc.setDepthStencilState(pipelines.depthWrite)
+        enc.setCullMode(.none)
+        enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+        enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+        for (key, entry) in drawn {
+            // Patch centre rotated and offset in doubles, then rounded once to float.
+            var d = GPUDrawPatch(centreRel: SIMD3<Float>(rotD * entry.centre - camPos),
+                                 centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth))
+            enc.setVertexBuffer(entry.buffer, offset: 0, index: 0)
+            enc.setVertexBytes(&d, length: MemoryLayout<GPUDrawPatch>.stride, index: 2)
+            enc.drawIndexedPrimitives(type: .triangle, indexCount: cache.indexCount, indexType: .uint32,
+                                      indexBuffer: cache.indexBuffer, indexBufferOffset: 0)
+        }
+
+        // Clouds on the quadtree patches, offset to cloud altitude.
+        if spec.cloudCoverage > 0.01 && !spec.fab.isGiant {
+            enc.setRenderPipelineState(pipelines.cloud)
+            enc.setDepthStencilState(pipelines.depthRead)
+            enc.setCullMode(.none)
+            let cloudAlt = 9.0 / spec.radiusKm + Double(mountainScale) * 0.2
+            var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: Float(1 + cloudAlt), mode: 0)
+            enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.setVertexBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 3)
+            for (key, entry) in drawn {
+                // Cloud-shell centre computed in doubles relative to the camera.
+                let c = rotD * entry.centre
+                var d = GPUDrawPatch(centreRel: SIMD3<Float>(c * (1 + cloudAlt) - camPos),
+                                     centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth))
+                enc.setVertexBuffer(entry.buffer, offset: 0, index: 0)
+                enc.setVertexBytes(&d, length: MemoryLayout<GPUDrawPatch>.stride, index: 2)
+                enc.drawIndexedPrimitives(type: .triangle, indexCount: cache.gridIndexCount, indexType: .uint32,
+                                          indexBuffer: cache.indexBuffer, indexBufferOffset: 0)
+            }
+        }
+
+        // Atmosphere glow (additive, view-dependent).
+        if spec.atmosphereDensity > 0.01 {
+            enc.setRenderPipelineState(pipelines.atmosphere)
+            enc.setDepthStencilState(pipelines.depthRead)
+            enc.setCullMode(.none)
+            let thickness = Float(min(0.025 + Double(spec.atmosphereDensity) * 0.006, 0.06))
+            var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: 1 + thickness, mode: 1)
+            drawShell(enc: enc, params: &p, uniforms: &u)
+        }
+
+        // Rings.
+        if spec.hasRings {
+            enc.setRenderPipelineState(pipelines.ring)
+            enc.setDepthStencilState(pipelines.depthRead)
+            enc.setCullMode(.none)
+            var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: 1, mode: 2)
+            enc.setVertexBuffer(meshes.ring, offset: 0, index: 0)
+            enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.setVertexBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 2)
+            enc.drawIndexedPrimitives(type: .triangle, indexCount: meshes.ringIndexCount, indexType: .uint32,
+                                      indexBuffer: meshes.ringIndices, indexBufferOffset: 0)
+        }
+        enc.endEncoding()
+    }
+
+    private func drawShell(enc: MTLRenderCommandEncoder, params: inout GPUPlanetParams, uniforms: inout GPUShellUniforms) {
+        enc.setVertexBuffer(meshes.sphere, offset: 0, index: 0)
+        enc.setVertexBytes(&params, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+        enc.setVertexBytes(&uniforms, length: MemoryLayout<GPUShellUniforms>.stride, index: 2)
+        enc.drawIndexedPrimitives(type: .triangle, indexCount: meshes.sphereIndexCount, indexType: .uint32,
+                                  indexBuffer: meshes.sphereIndices, indexBufferOffset: 0)
+    }
+
+    /// Ground height lookups are synchronous GPU calls; reuse the last value
+    /// while the camera direction barely changes.
+    func surfaceHeightCached(_ dir: SIMD3<Double>) -> Float {
+        if let last = heightProbe, simd_distance(last.dir, dir) < 1e-6 { return last.h }
+        let h = surfaceHeight(at: dir)
+        heightProbe = (dir, h)
+        return h
+    }
+}

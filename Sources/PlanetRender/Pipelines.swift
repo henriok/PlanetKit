@@ -1,0 +1,93 @@
+import Metal
+import MetalKit
+
+/// Render and compute pipeline states.
+struct Pipelines {
+    let surface: MTLRenderPipelineState
+    let cloud: MTLRenderPipelineState
+    let atmosphere: MTLRenderPipelineState
+    let ring: MTLRenderPipelineState
+    let stars: MTLRenderPipelineState
+    let depthWrite: MTLDepthStencilState
+    let depthRead: MTLDepthStencilState
+    let noDepth: MTLDepthStencilState
+    let sampleHeights: MTLComputePipelineState
+
+    init(device: MTLDevice, library: MTLLibrary, view: MTKView) throws {
+        try self.init(device: device, library: library, colorFormat: view.colorPixelFormat, depthFormat: view.depthStencilPixelFormat, sampleCount: view.sampleCount)
+    }
+
+    init(device: MTLDevice, library: MTLLibrary, colorFormat: MTLPixelFormat, depthFormat: MTLPixelFormat, sampleCount: Int) throws {
+        func make(_ v: String, _ f: String, blend: Blend) throws -> MTLRenderPipelineState {
+            let d = MTLRenderPipelineDescriptor()
+            d.vertexFunction = library.makeFunction(name: v)
+            d.fragmentFunction = library.makeFunction(name: f)
+            d.colorAttachments[0].pixelFormat = colorFormat
+            d.depthAttachmentPixelFormat = depthFormat
+            d.rasterSampleCount = sampleCount
+            let c = d.colorAttachments[0]!
+            switch blend {
+            case .opaque: break
+            case .premultiplied:
+                c.isBlendingEnabled = true
+                c.sourceRGBBlendFactor = .one
+                c.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                c.sourceAlphaBlendFactor = .one
+                c.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            case .additive:
+                c.isBlendingEnabled = true
+                c.sourceRGBBlendFactor = .one
+                c.destinationRGBBlendFactor = .one
+                c.sourceAlphaBlendFactor = .zero
+                c.destinationAlphaBlendFactor = .one
+            }
+            return try device.makeRenderPipelineState(descriptor: d)
+        }
+        surface = try make("surfaceVertex", "surfaceFragment", blend: .opaque)
+        cloud = try make("cloudPatchVertex", "shellFragment", blend: .premultiplied)
+        atmosphere = try make("shellVertex", "shellFragment", blend: .additive)
+        ring = try make("ringVertex", "shellFragment", blend: .premultiplied)
+        stars = try make("starVertex", "starFragment", blend: .additive)
+
+        let dw = MTLDepthStencilDescriptor()
+        dw.depthCompareFunction = .greater   // reversed-Z for precision
+        dw.isDepthWriteEnabled = true
+        depthWrite = device.makeDepthStencilState(descriptor: dw)!
+        let dr = MTLDepthStencilDescriptor()
+        dr.depthCompareFunction = .greater
+        dr.isDepthWriteEnabled = false
+        depthRead = device.makeDepthStencilState(descriptor: dr)!
+        let nd = MTLDepthStencilDescriptor()
+        nd.depthCompareFunction = .always
+        noDepth = device.makeDepthStencilState(descriptor: nd)!
+        sampleHeights = try device.makeComputePipelineState(function: library.makeFunction(name: "sampleHeights")!)
+    }
+
+    enum Blend { case opaque, premultiplied, additive }
+}
+
+/// Reversed-Z infinite perspective projection (near maps to 1, infinity to 0).
+func reversedInfinitePerspective(fovY: Float, aspect: Float, near: Float) -> simd_float4x4 {
+    let y = 1 / tan(fovY * 0.5)
+    let x = y / aspect
+    return simd_float4x4(columns: (
+        SIMD4(x, 0, 0, 0),
+        SIMD4(0, y, 0, 0),
+        SIMD4(0, 0, 0, -1),
+        SIMD4(0, 0, near, 0)))
+}
+
+func lookAt(eye: SIMD3<Float>, target: SIMD3<Float>, up: SIMD3<Float>) -> simd_float4x4 {
+    let f = simd_normalize(target - eye)
+    let s = simd_normalize(simd_cross(f, up))
+    let u = simd_cross(s, f)
+    return simd_float4x4(columns: (
+        SIMD4(s.x, u.x, -f.x, 0),
+        SIMD4(s.y, u.y, -f.y, 0),
+        SIMD4(s.z, u.z, -f.z, 0),
+        SIMD4(-simd_dot(s, eye), -simd_dot(u, eye), simd_dot(f, eye), 1)))
+}
+
+func rotation(axis: SIMD3<Float>, angle: Float) -> simd_float4x4 {
+    simd_float4x4(simd_quatf(angle: angle, axis: simd_normalize(axis)))
+}

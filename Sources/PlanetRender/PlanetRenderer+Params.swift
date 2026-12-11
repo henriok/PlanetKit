@@ -1,0 +1,93 @@
+import Metal
+import MetalKit
+import PlanetCore
+import simd
+
+extension PlanetRenderer {
+    /// Maps the requested water coverage to a sea level by sampling heights on the GPU.
+    func computeWaterLevel() -> Float {
+        guard spec.fab.kind == .solid || spec.fab.kind == .micro, spec.waterCoverage > 0.001 else { return -10 }
+        let count = 8192
+        guard let out = device.makeBuffer(length: count * 4, options: .storageModeShared),
+              let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "sampleHeights")!),
+              let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return 0 }
+        var p = baseParams()
+        enc.setComputePipelineState(pso)
+        enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
+        enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(out, offset: 0, index: 2)
+        enc.dispatchThreads(MTLSize(width: count, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        enc.endEncoding()
+        cmd.commit(); cmd.waitUntilCompleted()
+        let values = UnsafeBufferPointer(start: out.contents().assumingMemoryBound(to: Float.self), count: count).sorted()
+        let i = min(count - 1, Int(Float(count) * spec.waterCoverage))
+        return values[i]
+    }
+
+    /// Terrain height under a direction (normalised units), evaluated on the GPU.
+    func surfaceHeight(at dir: SIMD3<Double>) -> Float {
+        guard spec.fab.kind == .solid || spec.fab.kind == .micro,
+              let io = device.makeBuffer(length: 32, options: .storageModeShared),
+              let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "heightAt")!),
+              let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return 0 }
+        io.contents().assumingMemoryBound(to: SIMD4<Float>.self)[0] = SIMD4(SIMD3<Float>(dir), 0)
+        var p = baseParams()
+        enc.setComputePipelineState(pso)
+        enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
+        enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(io, offset: 0, index: 2)
+        enc.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+        enc.endEncoding()
+        cmd.commit(); cmd.waitUntilCompleted()
+        return io.contents().assumingMemoryBound(to: SIMD4<Float>.self)[1].x
+    }
+
+    /// Normalised mountain amplitude in planet radii.
+    var mountainScale: Float {
+        let km = spec.fab.isGiant ? 0 : spec.mountainHeightKm
+        return km / Float(spec.radiusKm)
+    }
+
+    func baseParams() -> GPUPlanetParams {
+        var p = GPUPlanetParams()
+        let s = spec
+        var rng = SplitMix(seed: s.seed)
+        p.seedOffset = SIMD3(Float(rng.unit() * 200), Float(rng.unit() * 200), Float(rng.unit() * 200))
+        p.radiusKm = Float(s.radiusKm)
+        p.waterLevel = waterLevel
+        p.mountainScale = mountainScale
+        p.rockColor = s.rockColor
+        p.vegetation = s.vegetation
+        p.vegColor = s.vegetationColor
+        p.craterDensity = s.craterDensity
+        p.oceanColor = s.oceanColor
+        p.cloudCoverage = s.cloudCoverage
+        p.atmoColor = s.atmosphereColor
+        p.atmoDensity = s.atmosphereDensity
+        p.bandA = s.bandColorA
+        p.bandB = s.bandColorB
+        p.iceCoverage = s.iceCoverage
+        p.kind = s.fab.kind == .gasGiant || s.fab.kind == .brownDwarf ? 1 : (s.fab.kind == .iceGiant ? 2 : 0)
+        p.plateCount = Int32(s.fab.isGiant ? 0 : min(s.plateCount, 64))
+        p.ringInner = s.ringInnerRadii
+        p.ringOuter = s.ringOuterRadii
+        p.hasRings = s.hasRings ? 1 : 0
+        p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * 1.7
+        p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))
+        return p
+    }
+}
+
+enum StarColor {
+    /// Approximate blackbody colour (Tanner Helland fit), normalised.
+    static func rgb(kelvin: Float) -> SIMD3<Float> {
+        let t = kelvin / 100
+        var r: Float, g: Float, b: Float
+        if t <= 66 { r = 255; g = 99.47 * log(t) - 161.12 } else {
+            r = 329.7 * pow(t - 60, -0.1332); g = 288.12 * pow(t - 60, -0.0755)
+        }
+        if t >= 66 { b = 255 } else if t <= 19 { b = 0 } else { b = 138.52 * log(t - 10) - 305.04 }
+        let c = SIMD3<Float>(r, g, b).clamped(lowerBound: .zero, upperBound: SIMD3(repeating: 255)) / 255
+        return c / max(c.max(), 0.001)
+    }
+}

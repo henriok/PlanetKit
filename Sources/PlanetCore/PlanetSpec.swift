@@ -1,0 +1,112 @@
+import Foundation
+import simd
+
+/// Editable description of one planet. Everything rendered is derived from this
+/// plus the seed, so the same spec always yields the same planet in every view.
+public struct PlanetSpec: Codable, Sendable, Equatable {
+    public var name: String
+    public var fab: FABCode
+    public var seed: UInt64
+
+    public var radiusKm: Double
+    /// Fraction of the surface below sea level (0...1). Ignored for giants.
+    public var waterCoverage: Float
+    /// Fraction of land with vegetation (0...1).
+    public var vegetation: Float
+    /// Peak mountain height in km above sea level.
+    public var mountainHeightKm: Float
+    /// Number of tectonic plates (drives continent and mountain range count).
+    public var plateCount: Int
+    /// Crater density (0...1).
+    public var craterDensity: Float
+    /// Cloud coverage (0...1).
+    public var cloudCoverage: Float
+    /// Axial tilt in degrees; shapes ice caps and climate bands.
+    public var axialTiltDeg: Float
+    /// Polar ice extent (0...1).
+    public var iceCoverage: Float
+    /// Atmosphere density (0 = vacuum, 1 = Earth-like, >1 thick).
+    public var atmosphereDensity: Float
+
+    public var rockColor: SIMD3<Float>
+    public var vegetationColor: SIMD3<Float>
+    public var oceanColor: SIMD3<Float>
+    public var atmosphereColor: SIMD3<Float>
+
+    /// Gas giant band palette, cool to warm.
+    public var bandColorA: SIMD3<Float>
+    public var bandColorB: SIMD3<Float>
+    public var hasRings: Bool
+    public var ringInnerRadii: Float
+    public var ringOuterRadii: Float
+
+    /// Star colour temperature in Kelvin.
+    public var starTemperatureK: Float
+
+    public static func preset(_ fab: FABCode, seed: UInt64 = 0x5EED) -> PlanetSpec {
+        var s = PlanetSpec(
+            name: fab.description, fab: fab, seed: seed,
+            radiusKm: 6371, waterCoverage: 0.68, vegetation: 0.6,
+            mountainHeightKm: 7, plateCount: 12, craterDensity: 0.02,
+            cloudCoverage: 0.55, axialTiltDeg: 23.4, iceCoverage: 0.12,
+            atmosphereDensity: 1,
+            rockColor: [0.30, 0.26, 0.21], vegetationColor: [0.06, 0.10, 0.035],
+            oceanColor: [0.01, 0.05, 0.13], atmosphereColor: [0.30, 0.55, 1.0],
+            bandColorA: [0.85, 0.78, 0.65], bandColorB: [0.62, 0.40, 0.25],
+            hasRings: false, ringInnerRadii: 1.3, ringOuterRadii: 2.3,
+            starTemperatureK: 5778)
+        switch fab.kind {
+        case .gasGiant, .brownDwarf:
+            s.radiusKm = 69_911; s.waterCoverage = 0; s.vegetation = 0
+            s.craterDensity = 0; s.cloudCoverage = 0; s.iceCoverage = 0
+            s.atmosphereColor = [0.55, 0.6, 0.8]; s.axialTiltDeg = 3
+            s.hasRings = fab.physical == "S"
+        case .iceGiant:
+            s.radiusKm = 24_622; s.waterCoverage = 0; s.vegetation = 0
+            s.craterDensity = 0; s.cloudCoverage = 0
+            s.bandColorA = [0.55, 0.75, 0.85]; s.bandColorB = [0.30, 0.50, 0.75]
+            s.atmosphereColor = [0.4, 0.7, 1.0]
+        case .micro, .solid:
+            break
+        }
+        // Atmosphere axis
+        switch fab.atmosphere {
+        case "C": s.atmosphereDensity = 0; s.cloudCoverage = 0
+        case "B": s.atmosphereDensity = 0.15; s.cloudCoverage = 0.05; s.atmosphereColor = [0.8, 0.55, 0.4]
+        case "D": s.atmosphereDensity = 1.8; s.cloudCoverage = 0.65
+        case "E": s.atmosphereDensity = 4; s.cloudCoverage = 1; s.atmosphereColor = [0.9, 0.75, 0.45]
+        case "G": s.atmosphereDensity = 1.5; s.cloudCoverage = 0.4; s.atmosphereColor = [0.85, 0.6, 0.3]
+        default: break
+        }
+        // Physical axis for solid bodies
+        switch fab.physical {
+        case "A", "B", "C", "D":
+            s.radiusKm = 1737; s.plateCount = 0; s.mountainHeightKm = 4
+        case "I", "J", "K", "L":
+            s.radiusKm = 10_500
+        default: break
+        }
+        switch fab.physical {
+        case "A", "E", "I":
+            s.waterCoverage = 0; s.vegetation = 0; s.iceCoverage = fab.atmosphere == "C" ? 0 : 0.03
+            s.rockColor = fab.physical == "A" ? [0.17, 0.165, 0.155] : [0.55, 0.30, 0.17]
+            s.craterDensity = fab.atmosphere == "C" ? 0.9 : 0.3
+        case "C", "D", "H", "L":
+            s.waterCoverage = 0; s.iceCoverage = 1; s.rockColor = [0.75, 0.73, 0.70]
+            s.craterDensity = 0.4
+        case "G", "K":
+            s.waterCoverage = 0.95
+        default: break
+        }
+        // Biology axis
+        switch fab.biology {
+        case "A": s.vegetation = 0
+        case "B": s.vegetation *= 0.3
+        case "D": s.vegetation = min(1, s.vegetation * 1.5); s.vegetationColor = [0.035, 0.08, 0.02]
+        case "E": s.vegetationColor = [0.35, 0.12, 0.30]
+        case "G": s.vegetation *= 0.2; s.vegetationColor = [0.30, 0.28, 0.18]
+        default: break
+        }
+        return s
+    }
+}

@@ -1,0 +1,26 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+// PlanetKit is shared between PlanGen3 and the galaxy viewer.
+// PlanetCore: FAB schema and planet parameters (no GPU dependency).
+// PlanetRender: Metal renderer (view 2 now, view 1 summary later).
+let package = Package(
+    name: "PlanetKit",
+    platforms: [.macOS(.v15)],
+    products: [
+        .library(name: "PlanetCore", targets: ["PlanetCore"]),
+        .library(name: "PlanetRender", targets: ["PlanetRender"])
+    ],
+    targets: [
+        .target(name: "PlanetCore"),
+        .target(
+            name: "PlanetRender",
+            dependencies: ["PlanetCore"],
+            // Shaders are compiled at runtime from source so the package builds
+            // identically with `swift build` and Xcode.
+            resources: [.copy("Shaders")]
+        ),
+        .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
+        .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetRender"])
+    ]
+)
