@@ -5,7 +5,7 @@ using namespace metal;
 // lodOctaves grows with patch depth, so zooming adds detail indefinitely.
 // Returns (height, coarse height): the coarse value uses `coarseOctaves`, the
 // detail of the parent patch, so the renderer can morph between levels.
-inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Plate *plates, int lodOctaves, int coarseOctaves) {
+inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F, int lodOctaves, int coarseOctaves) {
     float3 s = P.seedOffset;
     float h;
     if (P.plateCount > 0) {
@@ -20,6 +20,8 @@ inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Pla
         // Old, eroded highlands inside continents.
         float hills = ridged(p * 5.0 + s + 5.0, 5) * 0.18 * t.continental;
         h = base + ranges + hills - rift * 0.25 + fbm(p * 3.0 + s, 4) * 0.12;
+        // Global layer: valleys cut by simulated rivers (eroded minus raw height).
+        h += sampleField(p, F, P.fieldN).dh;
     } else {
         h = fbm(p * 2.0 + s, 5) * 0.3;
     }
@@ -46,8 +48,8 @@ inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Pla
     return float2(h, hc);
 }
 
-inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, int lodOctaves) {
-    return terrainHeightPair(p, P, plates, lodOctaves, lodOctaves).x;
+inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F, int lodOctaves) {
+    return terrainHeightPair(p, P, plates, F, lodOctaves, lodOctaves).x;
 }
 
 inline float cloudDensity(float3 dir, constant PlanetParams &P, int octaves = 7) {

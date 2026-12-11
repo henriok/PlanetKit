@@ -85,6 +85,12 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         let land = f.heights.indices.filter { f.heights[$0] > f.seaLevel }
         let filled = land.filter { f.hydrology.filled[$0] - f.heights[$0] > 1e-4 }.count
         let maxAcc = land.map { f.hydrology.accumulation[$0] }.max() ?? 0
+        var hist: [String: Int] = [:]
+        for b in f.biomes where b != .ocean { hist[b.name, default: 0] += 1 }
+        let landN = Double(max(f.biomes.filter { $0 != .ocean }.count, 1))
+        print(hist.sorted { $0.value > $1.value }.map { String(format: "%@ %.0f%%", $0.key, Double($0.value) / landN * 100) }.joined(separator: ", "))
+        let t = f.climate.temperature
+        print(String(format: "temp min %.0f max %.0f mean %.1f °C, global fields %.2fs", t.min()!, t.max()!, t.reduce(0, +) / Float(t.count), f.seconds))
         print(String(format: "%@ global n=%d  %.2fs  land %.1f%%  lake cells %.1f%% of land  largest basin %.1f%% of land",
                      shot.name, n, dt, Double(land.count) / Double(f.grid.cellCount) * 100,
                      Double(filled) / Double(max(land.count, 1)) * 100, Double(maxAcc) / Double(max(land.count, 1)) * 100))

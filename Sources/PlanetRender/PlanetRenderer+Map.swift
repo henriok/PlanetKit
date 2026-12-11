@@ -16,6 +16,7 @@ extension PlanetRenderer {
         enc.setComputePipelineState(pso)
         enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
         enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(fieldBuffer, offset: 0, index: 6)
         enc.setBuffer(out, offset: 0, index: 2)
         enc.setBytes(&size, length: 8, index: 3)
         enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1), threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))

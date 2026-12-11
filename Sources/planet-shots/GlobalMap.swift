@@ -24,7 +24,14 @@ enum GlobalMap {
                 let c = f.grid.cell(of: d)
                 let h = f.heights[c]
                 var rgb: SIMD3<Float>
-                if h <= f.seaLevel {
+                if ProcessInfo.processInfo.environment["GLOBAL_BIOME"] != nil {
+                    // Biome map with shaded relief and rivers (linear → rough sRGB).
+                    let lc = f.biomes[c].color; rgb = SIMD3(pow(lc.x, 1 / 2.2), pow(lc.y, 1 / 2.2), pow(lc.z, 1 / 2.2))
+                    if h > f.seaLevel {
+                        rgb *= 0.8 + 0.4 * min(1, (h - f.seaLevel) / (hMax - f.seaLevel))
+                        if f.river[c] > 0 { rgb = rgb * (1 - f.river[c]) + SIMD3(0.25, 0.5, 0.95) * f.river[c] }
+                    }
+                } else if h <= f.seaLevel {
                     let t = (h - hMin) / max(f.seaLevel - hMin, 1e-3)
                     rgb = SIMD3(0.05, 0.12, 0.3) + SIMD3(0.1, 0.2, 0.35) * t
                 } else {

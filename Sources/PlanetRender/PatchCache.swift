@@ -58,7 +58,7 @@ final class PatchCache: @unchecked Sendable {
     /// Returns the drawable entry for each key, falling back to the nearest
     /// cached ancestor while a child is still being generated. `camera`
     /// (planet frame) is only used for the screen-weighted stand-in metric.
-    func resolve(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer,
+    func resolve(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer, field: MTLBuffer,
                  camera: SIMD3<Double>? = nil) -> [(PatchKey, Entry)] {
         frame += 1
         var toGenerate: [PatchKey] = []
@@ -90,12 +90,12 @@ final class PatchCache: @unchecked Sendable {
         // by on-screen size was measured and gave more stand-ins, not fewer.
         let ordered = unique.sorted { $0.depth < $1.depth }
         let batch = ordered.prefix(maxGenerationsPerFrame)
-        if !batch.isEmpty { generate(Array(batch), params: params, plates: plates) }
+        if !batch.isEmpty { generate(Array(batch), params: params, plates: plates, field: field) }
         evict()
         return out.map { ($0.key, $0.value) }
     }
 
-    private func generate(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer) {
+    private func generate(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer, field: MTLBuffer) {
         let n = Self.grid
         let g = n + 2
         guard let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return }
@@ -118,6 +118,7 @@ final class PatchCache: @unchecked Sendable {
             enc.setComputePipelineState(heights)
             enc.setBytes(&params, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
             enc.setBuffer(plates, offset: 0, index: 1)
+            enc.setBuffer(field, offset: 0, index: 6)
             enc.setBytes(&info, length: MemoryLayout<GPUPatchInfo>.stride, index: 2)
             enc.setBuffer(scratch, offset: 0, index: 3)
             enc.dispatchThreads(MTLSize(width: g, height: g, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))

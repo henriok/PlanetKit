@@ -56,6 +56,18 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     var pipelines: Pipelines!
     var offscreen: Pipelines?
     var platesBuffer: MTLBuffer
+    /// Global-layer field (erosion, climate, biomes) per cube-grid cell; 32 bytes per cell.
+    var fieldBuffer: MTLBuffer
+    var fieldN: Int32 = 0
+    public internal(set) var globalFields: GlobalFields?
+    /// Whether the global layer (rivers, climate, biomes) is computed and used.
+    public var globalLayerEnabled = true { didSet { if oldValue != globalLayerEnabled { rebuildPlanet() } } }
+    /// Grid resolution of the global layer (cells per cube face edge).
+    public var globalFieldResolution = 192
+    /// Compute the global layer before returning from a rebuild (tools, tests);
+    /// the app computes it in the background instead.
+    public var globalLayerSynchronous = true
+    var globalGeneration = 0
     var waterLevel: Float = 0
     var lastFrameTime = CACurrentMediaTime()
     var frameTimes: [Double] = []
@@ -71,6 +83,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         cache = try PatchCache(device: device, library: library)
         meshes = ShellMeshes(device: device)
         platesBuffer = device.makeBuffer(length: 64 * MemoryLayout<GPUPlate>.stride)!
+        fieldBuffer = device.makeBuffer(length: 64, options: .storageModeShared)!
         super.init()
         rebuildPlanet()
     }
@@ -96,7 +109,28 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         plates.withUnsafeBytes { raw in
             platesBuffer.contents().copyMemory(from: raw.baseAddress!, byteCount: min(raw.count, platesBuffer.length))
         }
+        fieldN = 0
+        globalFields = nil
         waterLevel = computeWaterLevel()
+        globalGeneration += 1
+        if globalLayerEnabled && (spec.fab.kind == .solid || spec.fab.kind == .micro) {
+            let inputs = globalInputs(n: globalFieldResolution)
+            if globalLayerSynchronous {
+                uploadGlobalFields(Self.simulate(inputs))
+            } else {
+                // Show the planet without the global layer at once, refine when ready.
+                let gen = globalGeneration
+                Task.detached(priority: .userInitiated) {
+                    let f = Self.simulate(inputs)
+                    await MainActor.run { [weak self] in
+                        guard let self, self.globalGeneration == gen else { return }
+                        self.uploadGlobalFields(f)
+                        self.heightProbe = nil
+                        self.cache.invalidate()
+                    }
+                }
+            }
+        }
         heightProbe = nil
         cache.invalidate()
     }

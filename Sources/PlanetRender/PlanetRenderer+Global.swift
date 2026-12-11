@@ -7,25 +7,116 @@ import simd
 /// Global-layer fields for one planet, computed on the coarse cube grid.
 public struct GlobalFields: Sendable {
     public let grid: CubeGrid
+    /// Raw global heights (before erosion).
+    public let rawHeights: [Float]
+    /// Eroded heights.
     public let heights: [Float]
     public let seaLevel: Float
     public let hydrology: Hydrology
+    public let climate: Climate
+    public let biomes: [Biome]
+    /// River strength 0...1 per cell (0 = no river).
+    public let river: [Float]
+    public let seconds: Double
 }
 
 extension PlanetRenderer {
-    /// Samples the global terrain (no fractal detail) on a cube grid and
-    /// computes drainage. `n` = cells per face edge.
-    public func computeGlobalFields(n: Int = 256) -> GlobalFields {
+    /// Samples the global terrain (no fractal detail) on a cube grid, erodes it,
+    /// and derives drainage, climate and biomes. `n` = cells per face edge.
+    public func computeGlobalFields(n: Int = 192) -> GlobalFields {
+        Self.simulate(globalInputs(n: n))
+    }
+
+    /// Everything the CPU simulation needs; sampled on the GPU (fast).
+    public struct GlobalInputs: Sendable {
+        let grid: CubeGrid
+        let raw: [Float]
+        let sea: Float
+        let kmPerUnit: Float
+        let climate: Climate.Parameters
+        let atmosphere: Float
+        let vegetation: Float
+        let t0: Date
+    }
+
+    func globalInputs(n: Int) -> GlobalInputs {
+        let t0 = Date()
         let grid = CubeGrid(n: n)
         let dirs = (0..<grid.cellCount).map { SIMD3<Float>(grid.direction($0)) }
-        // GPU height lookups in batches to keep buffers moderate.
-        var heights: [Float] = []
-        heights.reserveCapacity(dirs.count)
+        // Raw global heights: field disabled so the sample is the uneroded terrain.
+        let saved = fieldN
+        fieldN = 0
+        var raw: [Float] = []
+        raw.reserveCapacity(dirs.count)
         let batch = 65_536
         for start in stride(from: 0, to: dirs.count, by: batch) {
-            heights += terrainHeights(at: Array(dirs[start..<min(start + batch, dirs.count)]), octaves: 0)
+            raw += terrainHeights(at: Array(dirs[start..<min(start + batch, dirs.count)]), octaves: 0)
         }
-        let hy = Hydrology.compute(heights: heights, seaLevel: waterLevel, neighbours: grid.neighbours())
-        return GlobalFields(grid: grid, heights: heights, seaLevel: waterLevel, hydrology: hy)
+        fieldN = saved
+        let hasOcean = waterLevel > -1
+        var cp = Climate.Parameters()
+        cp.axialTiltDeg = spec.axialTiltDeg
+        cp.kmPerUnit = mountainScale * Float(spec.radiusKm)
+        cp.meanTemperature = meanTemperature
+        cp.humidity = hasOcean ? min(1, spec.atmosphereDensity) : 0
+        cp.seed = spec.seed &* 0x9E3779B97F4A7C15
+        return GlobalInputs(grid: grid, raw: raw, sea: waterLevel, kmPerUnit: cp.kmPerUnit, climate: cp,
+                            atmosphere: spec.atmosphereDensity,
+                            vegetation: spec.fab.kind == .solid ? spec.vegetation : 0, t0: t0)
+    }
+
+    /// CPU part: erosion, drainage, climate, biomes. Pure, safe off the main actor.
+    nonisolated static func simulate(_ i: GlobalInputs) -> GlobalFields {
+        let grid = i.grid, raw = i.raw, sea = i.sea, cp = i.climate
+        let nb = grid.neighbours()
+        let hasOcean = sea > -1
+        let oceanSea = hasOcean ? sea : (raw.min() ?? 0) - 1
+        var heights = raw
+        if hasOcean && i.atmosphere > 0.05 {
+            // Climate on raw terrain drives erosion; final climate uses the eroded surface.
+            let c0 = Climate.compute(grid: grid, heights: raw, seaLevel: sea, neighbours: nb, parameters: cp)
+            var ep = Erosion.Parameters()
+            ep.passes = 5
+            heights = Erosion.run(heights: raw, seaLevel: sea, grid: grid, neighbours: nb,
+                                  rain: c0.rain.map { 0.2 + $0 }, parameters: ep).heights
+        }
+        let climate = Climate.compute(grid: grid, heights: heights, seaLevel: oceanSea, neighbours: nb, parameters: cp)
+        let hy = Hydrology.compute(heights: heights, seaLevel: oceanSea, neighbours: nb, rain: climate.rain.map { 0.1 + $0 })
+        let riverStart = Float(grid.cellCount) * 0.00025
+        var river = [Float](repeating: 0, count: grid.cellCount)
+        if hasOcean {
+            for c in 0..<grid.cellCount where heights[c] > sea && hy.accumulation[c] > riverStart {
+                river[c] = min(1, 0.5 + log(hy.accumulation[c] / riverStart) / 5)
+            }
+        }
+        let biomes = (0..<grid.cellCount).map { c in
+            Biome.classify(ocean: hasOcean && heights[c] <= sea, temperature: climate.temperature[c],
+                           rain: climate.rain[c], km: max(0, (heights[c] - sea) * i.kmPerUnit),
+                           vegetation: i.vegetation)
+        }
+        return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
+                            climate: climate, biomes: biomes, river: river, seconds: Date().timeIntervalSince(i.t0))
+    }
+
+    /// Rough global mean surface temperature (°C) from star temperature and atmosphere.
+    var meanTemperature: Float {
+        // Earth-calibrated: 5778 K star → 15 °C; thicker air warms (greenhouse).
+        let star = (spec.starTemperatureK / 5778 - 1) * 60
+        let greenhouse = (min(spec.atmosphereDensity, 3) - 1) * 12
+        return 15 + star + greenhouse - (1 - min(spec.atmosphereDensity, 1)) * 30
+    }
+
+    /// Packs the fields into the GPU buffer read by `sampleField` (32 bytes per cell).
+    func uploadGlobalFields(_ f: GlobalFields) {
+        let count = f.grid.cellCount
+        guard let buf = device.makeBuffer(length: count * 32, options: .storageModeShared) else { return }
+        let p = buf.contents().assumingMemoryBound(to: SIMD4<Float>.self)
+        for c in 0..<count {
+            p[c * 2] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c], f.climate.rain[c], f.river[c])
+            p[c * 2 + 1] = SIMD4(f.biomes[c].color, f.biomes[c].vegetationFraction)
+        }
+        fieldBuffer = buf
+        fieldN = Int32(f.grid.n)
+        globalFields = f
     }
 }

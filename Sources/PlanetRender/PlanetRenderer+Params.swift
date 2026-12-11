@@ -15,6 +15,7 @@ extension PlanetRenderer {
         enc.setComputePipelineState(pso)
         enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
         enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(fieldBuffer, offset: 0, index: 6)
         enc.setBuffer(out, offset: 0, index: 2)
         enc.dispatchThreads(MTLSize(width: count, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
         enc.endEncoding()
@@ -35,6 +36,7 @@ extension PlanetRenderer {
         enc.setComputePipelineState(pso)
         enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
         enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(fieldBuffer, offset: 0, index: 6)
         enc.setBuffer(io, offset: 0, index: 2)
         enc.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
         enc.endEncoding()
@@ -57,6 +59,7 @@ extension PlanetRenderer {
         enc.setComputePipelineState(pso)
         enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
         enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(fieldBuffer, offset: 0, index: 6)
         enc.setBuffer(din, offset: 0, index: 2)
         enc.setBuffer(out, offset: 0, index: 3)
         enc.setBytes(&oct, length: 4, index: 4)
@@ -96,6 +99,7 @@ extension PlanetRenderer {
         p.ringInner = s.ringInnerRadii
         p.ringOuter = s.ringOuterRadii
         p.hasRings = s.hasRings ? 1 : 0
+        p.fieldN = fieldN
         p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * 1.7
         p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))
         return p

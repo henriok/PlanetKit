@@ -33,6 +33,7 @@ inline float3 cubeToSphere(float3 c) {
 
 kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
                          constant Plate *plates [[buffer(1)]],
+                         device const FieldCell *F [[buffer(6)]],
                          constant PatchInfo &I [[buffer(2)]],
                          device float4 *scratch [[buffer(3)]],
                          uint2 gid [[thread_position_in_grid]]) {
@@ -42,12 +43,12 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     float v = (float(gid.y) - 1.0) / float(I.grid - 1);
     float3 dir = normalize(cubeToSphere(I.faceOrigin + I.faceU * u + I.faceV * v));
     // Fine height for this level and coarse height with the parent's octaves.
-    float2 h = P.kind == 0 ? terrainHeightPair(dir, P, plates, I.octaves, I.coarseOctaves) : float2(0);
+    float2 h = P.kind == 0 ? terrainHeightPair(dir, P, plates, F, I.octaves, I.coarseOctaves) : float2(0);
     scratch[gid.y * g + gid.x] = float4(dir, h.x);
     scratch[g * g + gid.y * g + gid.x] = float4(h.y, 0, 0, 0);
 }
 
-inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P) {
+inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F) {
     float3 s = P.seedOffset;
     float lat = abs(dir.y);
     // Height above sea level; worlds without oceans use the datum instead.
@@ -62,6 +63,21 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     float3 sand = mix(P.rockColor, float3(0.76, 0.66, 0.48), 0.6);
     float3 grass = mix(P.vegColor, P.vegColor * float3(1.6, 1.3, 0.6), saturate(1 - moist));
     float3 col = mix(sand, grass, saturate(moist * 1.6 - 0.3) * step(0.0, P.vegetation) * saturate(P.vegetation * 1.8));
+    bool useField = P.fieldN > 0 && P.atmoDensity > 0.05;
+    FieldSample fs = sampleField(dir, F, P.fieldN);
+    if (useField) {
+        // Biome albedo from the climate simulation; the vegetated part is tinted
+        // towards the planet's own vegetation colour (alien flora stays alien).
+        float3 earthVeg = float3(0.06, 0.10, 0.035);
+        float3 tint = P.vegColor / max(earthVeg, float3(1e-3));
+        float3 b = fs.biome;
+        // Break up biome borders with a little noise in brightness.
+        b *= 0.85 + 0.3 * (fbm(dir * 18.0 + s + 7.0, 4) * 0.5 + 0.5);
+        col = mix(b, b * tint, fs.vegFrac);
+        // Bare ground (deserts, rock) takes the planet's rock hue.
+        col = mix(col, col * P.rockColor / float3(0.30, 0.26, 0.21), (1.0 - fs.vegFrac) * 0.6);
+        temp = fs.temperature;
+    }
     // Exposed rock on steep slopes and high altitudes.
     col = mix(col, rock, saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
     float alpha = 0.0;
@@ -77,8 +93,14 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     // Snow on high ground, lower towards the poles; only with weather.
     if (P.atmoDensity > 0.05 && hasOcean) {
         float snowline = 0.75 - lat * 0.6 + fbm(dir * 20.0 + s, 3) * 0.1;
-        ice = max(ice, smoothstep(snowline, snowline + 0.08, above) * saturate(1.0 - slope * 0.8));
+        float snow = smoothstep(snowline, snowline + 0.08, above);
+        // With a climate field: snow where the simulated annual mean is below freezing.
+        if (useField) snow = (1.0 - smoothstep(-12.0, -7.0, temp + fbm(dir * 20.0 + s, 3) * 3.0)) * step(0.0, above);
+        ice = max(ice, snow * saturate(1.0 - slope * 0.8));
     }
+    // Riparian corridors: big simulated rivers keep their valleys greener.
+    if (useField && above > 0.0 && fs.river > 0.0)
+        col = mix(col, col * float3(0.7, 0.95, 0.7), fs.river * 0.5 * saturate(P.vegetation * 2.0));
     (void)temp;
     col = mix(col, float3(0.92, 0.94, 0.97), ice);
     if (ice > 0.5) alpha = 0.3;
@@ -111,6 +133,7 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P) {
 }
 
 kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
+                          device const FieldCell *F [[buffer(6)]],
                           constant PatchInfo &I [[buffer(2)]],
                           device const float4 *scratch [[buffer(3)]],
                           device SurfaceVertex *out [[buffer(4)]],
@@ -145,7 +168,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     if (dot(n, up) < 0) n = -n;
     float slope = 1.0 - dot(n, up);
     float h = scratch[y * g + x].w;
-    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P) : giantColor(up, P);
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F) : giantColor(up, P);
     float spec = h < P.waterLevel ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
     SurfaceVertex v;
     v.position = c - I.patchCentre;
@@ -166,15 +189,17 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
 // Samples heights at random directions to map water coverage to a sea level.
 kernel void sampleHeights(constant PlanetParams &P [[buffer(0)]],
                           constant Plate *plates [[buffer(1)]],
+                         device const FieldCell *F [[buffer(6)]],
                           device float *out [[buffer(2)]],
                           uint id [[thread_position_in_grid]]) {
     float3 d = normalize(hashVec(int3(int(id), 77, 1234)) + 1e-4);
-    out[id] = terrainHeight(d, P, plates, 3);
+    out[id] = terrainHeight(d, P, plates, F, 3);
 }
 
 // Equirectangular albedo map (debug view and editor overview).
 kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
                       constant Plate *plates [[buffer(1)]],
+                         device const FieldCell *F [[buffer(6)]],
                       device uchar4 *out [[buffer(2)]],
                       constant uint2 &size [[buffer(3)]],
                       uint2 gid [[thread_position_in_grid]]) {
@@ -182,8 +207,8 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
     float lon = (float(gid.x) + 0.5) / float(size.x) * 2.0 * M_PI_F - M_PI_F;
     float lat = M_PI_2_F - (float(gid.y) + 0.5) / float(size.y) * M_PI_F;
     float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
-    float h = P.kind == 0 ? terrainHeight(d, P, plates, 6) : 0.0;
-    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P) : giantColor(d, P);
+    float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 6) : 0.0;
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F) : giantColor(d, P);
     c = pow(saturate(c), 1.0 / 2.2);
     out[gid.y * size.x + gid.x] = uchar4(uchar3(c * 255.0), 255);
 }
@@ -191,19 +216,21 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
 // Terrain height for a list of directions (tests and tools).
 kernel void heightsAt(constant PlanetParams &P [[buffer(0)]],
                       constant Plate *plates [[buffer(1)]],
+                         device const FieldCell *F [[buffer(6)]],
                       device const float4 *dirs [[buffer(2)]],
                       device float *out [[buffer(3)]],
                       constant int &octaves [[buffer(4)]],
                       uint id [[thread_position_in_grid]]) {
-    out[id] = P.kind == 0 ? terrainHeight(normalize(dirs[id].xyz), P, plates, octaves) : 0.0;
+    out[id] = P.kind == 0 ? terrainHeight(normalize(dirs[id].xyz), P, plates, F, octaves) : 0.0;
 }
 
 // Terrain height under the camera, so the camera never sinks into mountains.
 kernel void heightAt(constant PlanetParams &P [[buffer(0)]],
                      constant Plate *plates [[buffer(1)]],
+                         device const FieldCell *F [[buffer(6)]],
                      device float4 *io [[buffer(2)]],
                      uint id [[thread_position_in_grid]]) {
     float3 d = normalize(io[0].xyz);
-    float h = P.kind == 0 ? terrainHeight(d, P, plates, 13) : 0.0;
+    float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 13) : 0.0;
     io[1] = float4(max(h, P.waterLevel), 0, 0, 0);
 }

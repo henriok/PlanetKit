@@ -30,6 +30,7 @@ struct PlanetParams {
     float ringInner;
     float ringOuter;
     int hasRings;
+    int fieldN;            // global field cells per face edge, 0 = none
 };
 
 // Integer hash (PCG-like), stable across GPUs.
