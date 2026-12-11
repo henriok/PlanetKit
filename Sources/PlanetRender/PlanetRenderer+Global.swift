@@ -109,11 +109,20 @@ extension PlanetRenderer {
     /// Packs the fields into the GPU buffer read by `sampleField` (32 bytes per cell).
     func uploadGlobalFields(_ f: GlobalFields) {
         let count = f.grid.cellCount
+        let landVegetation = spec.fab.kind == .solid ? spec.vegetation : 0
         guard let buf = device.makeBuffer(length: count * 32, options: .storageModeShared) else { return }
         let p = buf.contents().assumingMemoryBound(to: SIMD4<Float>.self)
         for c in 0..<count {
+            // Ocean cells carry the land biome their climate would give: fractal
+            // detail lifts some vertices above sea level, and they must not get
+            // ocean albedo (dark band) or blend it into the coast.
+            var b = f.biomes[c]
+            if b == .ocean || b == .seaIce {
+                b = Biome.classify(ocean: false, temperature: f.climate.temperature[c], rain: f.climate.rain[c],
+                                   km: 0, vegetation: landVegetation)
+            }
             p[c * 2] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c], f.climate.rain[c], f.river[c])
-            p[c * 2 + 1] = SIMD4(f.biomes[c].color, f.biomes[c].vegetationFraction)
+            p[c * 2 + 1] = SIMD4(b.color, f.heights[c])
         }
         fieldBuffer = buf
         fieldN = Int32(f.grid.n)

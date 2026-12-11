@@ -6,13 +6,13 @@ using namespace metal;
 
 struct FieldCell {
     float4 a;   // x: erosion height delta, y: temperature °C, z: rain 0...1, w: river 0...1
-    float4 b;   // rgb: biome albedo (linear), w: vegetated fraction
+    float4 b;   // rgb: biome albedo (linear, debug), w: cell height (eroded)
 };
 
 struct FieldSample {
     float dh, temperature, rain, river;
     float3 biome;
-    float vegFrac;
+    float cellHeight;
 };
 
 // Face frames: must match CubeGrid.axes in Swift.
@@ -58,7 +58,7 @@ inline FieldCell fieldCell(device const FieldCell *F, int n, int f, int i, int j
 }
 
 inline FieldSample sampleField(float3 d, device const FieldCell *F, int n) {
-    FieldSample s = { 0, 15, 0.5, 0, float3(0.2, 0.3, 0.1), 1 };
+    FieldSample s = { 0, 15, 0.5, 0, float3(0.2, 0.3, 0.1), 0 };
     if (n <= 0) return s;
     int f; float a, b;
     fieldFace(d, f, a, b);
@@ -72,6 +72,48 @@ inline FieldSample sampleField(float3 d, device const FieldCell *F, int n) {
     float4 A = mix(mix(c00.a, c10.a, tx), mix(c01.a, c11.a, tx), ty);
     float4 B = mix(mix(c00.b, c10.b, tx), mix(c01.b, c11.b, tx), ty);
     s.dh = A.x; s.temperature = A.y; s.rain = A.z; s.river = A.w;
-    s.biome = B.rgb; s.vegFrac = B.w;
+    s.biome = B.rgb; s.cellHeight = B.w;
     return s;
+}
+
+// Biome albedo (linear) and vegetated fraction; order and values mirror
+// PlanetGen.Biome. Classified per vertex from the smooth temperature and rain
+// fields, so borders follow noise and terrain instead of the coarse grid.
+inline float4 biomeAlbedo(float t, float r, float km, float veg) {
+    if (t < -10) return float4(0.90, 0.92, 0.95, 0);                 // ice sheet
+    if (veg < 0.05) return t < 0 ? float4(0.90, 0.92, 0.95, 0)
+                         : (r < 0.15 ? float4(0.42, 0.33, 0.21, 0) : float4(0.28, 0.25, 0.22, 0));
+    if (km > 3.5 && t < 2) return float4(0.30, 0.28, 0.26, 0);       // alpine
+    if (t < -2) return float4(0.22, 0.22, 0.17, 0.35);               // tundra
+    if (t < 5) return r < 0.15 ? float4(0.22, 0.22, 0.17, 0.35) : float4(0.09, 0.17, 0.10, 1);
+    if (t < 20) {
+        if (r < 0.12) return float4(0.42, 0.33, 0.21, 0);            // desert
+        if (r < 0.28) return float4(0.17, 0.22, 0.08, 0.7);          // grassland
+        if (r < 0.38) return float4(0.26, 0.25, 0.13, 0.5);          // shrubland
+        return r > 0.7 ? float4(0.06, 0.20, 0.08, 1) : float4(0.12, 0.25, 0.09, 1);
+    }
+    if (r < 0.15) return float4(0.42, 0.33, 0.21, 0);
+    if (r < 0.4) return float4(0.28, 0.26, 0.11, 0.7);               // savanna
+    return r > 0.65 ? float4(0.05, 0.18, 0.05, 1) : float4(0.18, 0.28, 0.08, 1);
+}
+
+// Biome at a vertex: warped field lookup, vertex-height lapse rate, noisy
+// climate, and four jittered classifications averaged for soft but fractal edges.
+inline float4 vertexBiome(float3 dir, float h, constant PlanetParams &P, device const FieldCell *F,
+                          thread FieldSample &fs) {
+    float3 s = P.seedOffset;
+    float cell = 2.0 / float(max(P.fieldN, 1));
+    float3 warp = float3(fbm(dir * 25.0 + s + 1.3, 5), fbm(dir * 25.0 + s + 8.1, 5), fbm(dir * 25.0 + s + 4.7, 5));
+    fs = sampleField(normalize(dir + warp * cell * 2.5), F, P.fieldN);
+    float kmPerUnit = P.mountainScale * P.radiusKm;
+    float hCell = fs.cellHeight;
+    float t = fs.temperature - (h - hCell) * kmPerUnit * 6.5;
+    float km = max(h - P.waterLevel, 0.0) * kmPerUnit;
+    float4 acc = 0;
+    for (int k = 0; k < 4; k++) {
+        float nt = fbm(dir * 60.0 + s + float(k) * 3.7, 4);
+        float nr = fbm(dir * 60.0 + s + float(k) * 5.3 + 20.0, 4);
+        acc += biomeAlbedo(t + nt * 3.0, saturate(fs.rain + nr * 0.06), km, P.vegetation);
+    }
+    return acc * 0.25;
 }

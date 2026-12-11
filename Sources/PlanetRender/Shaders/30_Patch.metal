@@ -64,19 +64,21 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     float3 grass = mix(P.vegColor, P.vegColor * float3(1.6, 1.3, 0.6), saturate(1 - moist));
     float3 col = mix(sand, grass, saturate(moist * 1.6 - 0.3) * step(0.0, P.vegetation) * saturate(P.vegetation * 1.8));
     bool useField = P.fieldN > 0 && P.atmoDensity > 0.05;
-    FieldSample fs = sampleField(dir, F, P.fieldN);
+    FieldSample fs;
+    float4 vb = useField ? vertexBiome(dir, h, P, F, fs) : float4(0);
+    if (!useField) fs = sampleField(dir, F, 0);
     if (useField) {
         // Biome albedo from the climate simulation; the vegetated part is tinted
         // towards the planet's own vegetation colour (alien flora stays alien).
         float3 earthVeg = float3(0.06, 0.10, 0.035);
         float3 tint = P.vegColor / max(earthVeg, float3(1e-3));
-        float3 b = fs.biome;
+        float3 b = vb.rgb;
         // Break up biome borders with a little noise in brightness.
         b *= 0.85 + 0.3 * (fbm(dir * 18.0 + s + 7.0, 4) * 0.5 + 0.5);
-        col = mix(b, b * tint, fs.vegFrac);
+        col = mix(b, b * tint, vb.w);
         // Bare ground (deserts, rock) takes the planet's rock hue.
-        col = mix(col, col * P.rockColor / float3(0.30, 0.26, 0.21), (1.0 - fs.vegFrac) * 0.6);
-        temp = fs.temperature;
+        col = mix(col, col * P.rockColor / float3(0.30, 0.26, 0.21), (1.0 - vb.w) * 0.6);
+        temp = fs.temperature - (h - fs.cellHeight) * P.mountainScale * P.radiusKm * 6.5;
     }
     // Exposed rock on steep slopes and high altitudes.
     col = mix(col, rock, saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
