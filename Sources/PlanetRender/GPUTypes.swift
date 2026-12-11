@@ -44,14 +44,17 @@ struct GPUPatchInfo {
     var grid: Int32
     var octaves: Int32
     var depth: Int32
-    var pad: Int32 = 0
+    var coarseOctaves: Int32
 }
 
 struct GPUDrawPatch {
     var centreRel: SIMD3<Float>
     var centreLocal: SIMD3<Float>
     var depth: Int32
-    var pad: SIMD3<Int32> = .zero
+    /// Split threshold the selector used (selector.detail); 0 disables geomorphing.
+    var lodDetail: Float = 0
+    var grazingFloor: Float = 1
+    var pad: Float = 0
 }
 
 struct GPUShellUniforms {
@@ -61,5 +64,5 @@ struct GPUShellUniforms {
     var pad: SIMD3<Float> = .zero
 }
 
-/// Bytes per SurfaceVertex (3 packed float3 + packed float4 + float = 44).
-let surfaceVertexStride = 44
+/// Bytes per SurfaceVertex (position, normal, colour, cloud, morph = 56).
+let surfaceVertexStride = 56

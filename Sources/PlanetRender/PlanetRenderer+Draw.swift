@@ -114,7 +114,9 @@ extension PlanetRenderer {
         for (key, entry) in drawn {
             // Patch centre rotated and offset in doubles, then rounded once to float.
             var d = GPUDrawPatch(centreRel: SIMD3<Float>(rotD * entry.centre - camPos),
-                                 centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth))
+                                 centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth),
+                                 lodDetail: geomorph ? Float(selector.detail) : 0,
+                                 grazingFloor: Float(selector.grazingFloor))
             enc.setVertexBuffer(entry.buffer, offset: 0, index: 0)
             enc.setVertexBytes(&d, length: MemoryLayout<GPUDrawPatch>.stride, index: 2)
             enc.drawIndexedPrimitives(type: .triangle, indexCount: cache.indexCount, indexType: .uint32,

@@ -7,7 +7,23 @@ struct DrawPatch {
     float3 centreRel; // patch centre minus camera, in planet radii (from doubles on CPU)
     float3 centreLocal; // patch centre on the unit sphere, planet frame
     int depth;
+    float lodDetail;    // selector split threshold; 0 disables geomorphing
+    float grazingFloor; // selector foreshortening floor
+    float pad;
 };
+
+// Geomorph factor matching the quadtree selector: a patch at depth d exists for
+// distances in [1, 2) x its split distance; it blends to the parent's shape as
+// the ratio approaches 2, so the switch to the parent is invisible.
+inline float morphFactor(float3 camRel, float3 up, constant DrawPatch &D) {
+    if (D.lodDetail <= 0 || D.depth == 0) return 0;
+    float dist = max(length(camRel), 1e-7);
+    float facing = abs(dot(up, camRel / dist));
+    float fore = D.grazingFloor < 1 ? D.grazingFloor + (1 - D.grazingFloor) * sqrt(facing) : 1;
+    float arc = 2.0 / float(1 << D.depth) * 0.9;
+    float r = dist / (arc * D.lodDetail * fore);
+    return smoothstep(1.4, 1.9, r);
+}
 
 struct VOut {
     float4 position [[position]];
@@ -40,6 +56,9 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     // Patch centre is rotated and made camera-relative on the CPU in doubles;
     // only the small local offset is rotated here, keeping float precision.
     float3 camRel = (P.planetRot * float4(float3(v.position), 0)).xyz + D.centreRel;
+    float3 morph = (P.planetRot * float4(float3(v.morph), 0)).xyz;
+    float3 upW = normalize(camRel + P.cameraRel);
+    camRel += morph * morphFactor(camRel, upW, D);
     VOut o;
     o.position = P.viewProj * float4(camRel, 1);
     o.normal = (P.planetRot * float4(float3(v.normal), 0)).xyz;

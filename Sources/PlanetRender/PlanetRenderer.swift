@@ -31,6 +31,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var cloudDetailFactor: Double = 0.35
     /// Detail kept for patches seen edge-on, relative to face-on (1 = off).
     public var grazingDetailFloor: Double = 0.4
+    /// Blend each patch towards its parent's shape near the split distance (no popping).
+    public var geomorph = true
     public var onFrame: ((PlanetRenderer) -> Void)?
 
     let device: MTLDevice

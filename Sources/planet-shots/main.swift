@@ -75,6 +75,17 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         try renderer.writeAlbedoMap(to: outDir.appendingPathComponent("\(shot.name)-map.png"))
     }
     let url = outDir.appendingPathComponent("\(shot.name).png")
+    // Debug: slow zoom sequence for popping analysis (consecutive frames are diffed).
+    if let n = ProcessInfo.processInfo.environment["ZOOM_FRAMES"].flatMap(Int.init) {
+        renderer.geomorph = ProcessInfo.processInfo.environment["NO_MORPH"] == nil
+        let a0 = renderer.camera.altitude
+        for i in 0..<n {
+            renderer.camera.altitude = a0 * pow(0.985, Double(i))
+            try renderer.capturePNG(to: outDir.appendingPathComponent(String(format: "%@-z%03d.png", shot.name, i)),
+                                    width: width, height: height)
+        }
+        continue
+    }
     try renderer.capturePNG(to: url, width: width, height: height)
     let t0 = Date()
     let frameMs = try renderer.benchmark(width: width, height: height, frames: 30)

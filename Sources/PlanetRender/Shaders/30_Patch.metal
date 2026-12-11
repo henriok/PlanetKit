@@ -12,7 +12,7 @@ struct PatchInfo {
     int grid;           // N vertices per side
     int octaves;
     int depth;
-    int pad;
+    int coarseOctaves;  // octaves of the parent patch, for geomorphing
 };
 
 struct SurfaceVertex {
@@ -20,6 +20,7 @@ struct SurfaceVertex {
     packed_float3 normal;
     packed_float4 color;    // rgb albedo, a = specular/water mask
     float cloud;            // cloud density above this vertex (cached with the patch)
+    packed_float3 morph;    // offset to the parent patch's shape at this vertex (geomorphing)
 };
 
 inline float3 cubeToSphere(float3 c) {
@@ -40,8 +41,10 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     float u = (float(gid.x) - 1.0) / float(I.grid - 1);
     float v = (float(gid.y) - 1.0) / float(I.grid - 1);
     float3 dir = normalize(cubeToSphere(I.faceOrigin + I.faceU * u + I.faceV * v));
-    float h = P.kind == 0 ? terrainHeight(dir, P, plates, I.octaves) : 0.0;
-    scratch[gid.y * g + gid.x] = float4(dir, h);
+    // Fine height for this level and coarse height with the parent's octaves.
+    float2 h = P.kind == 0 ? terrainHeightPair(dir, P, plates, I.octaves, I.coarseOctaves) : float2(0);
+    scratch[gid.y * g + gid.x] = float4(dir, h.x);
+    scratch[g * g + gid.y * g + gid.x] = float4(h.y, 0, 0, 0);
 }
 
 inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P) {
@@ -121,6 +124,21 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         float hh = max(s.w, P.waterLevel);
         return s.xyz * (1.0 + hh * amp);
     };
+    // Coarse shape: what the parent patch shows here. The parent has every
+    // second vertex and one octave less; in-between vertices lie on its edges.
+    auto coarsePos = [&](int xi, int yi) {
+        float4 s = scratch[yi * g + xi];
+        float hh = max(scratch[g * g + yi * g + xi].x, P.waterLevel);
+        return s.xyz * (1.0 + hh * amp);
+    };
+    int gx = int(gid.x), gy = int(gid.y);
+    bool ox = (gx & 1) != 0, oy = (gy & 1) != 0;
+    float3 coarse;
+    if (!ox && !oy)      coarse = coarsePos(x, y);
+    else if (ox && !oy)  coarse = 0.5 * (coarsePos(x - 1, y) + coarsePos(x + 1, y));
+    else if (!ox && oy)  coarse = 0.5 * (coarsePos(x, y - 1) + coarsePos(x, y + 1));
+    else                 coarse = 0.25 * (coarsePos(x - 1, y - 1) + coarsePos(x + 1, y - 1) +
+                                          coarsePos(x - 1, y + 1) + coarsePos(x + 1, y + 1));
     float3 c = pos(x, y);
     float3 n = normalize(cross(pos(x + 1, y) - pos(x - 1, y), pos(x, y + 1) - pos(x, y - 1)));
     float3 up = scratch[y * g + x].xyz;
@@ -131,6 +149,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float spec = h < P.waterLevel ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
     SurfaceVertex v;
     v.position = c - I.patchCentre;
+    v.morph = coarse - c;
     v.normal = h < P.waterLevel ? up : n;
     v.color = float4(col, spec);
     v.cloud = (P.kind == 0 && P.cloudCoverage > 0.01) ? cloudDensity(up, P, clamp(5 + I.depth, 6, 13)) : 0.0;

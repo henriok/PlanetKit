@@ -83,15 +83,16 @@ final class PatchCache: @unchecked Sendable {
             let f = key.frame
             let centre = key.centre
             guard let vb = device.makeBuffer(length: Self.vertexCount * surfaceVertexStride, options: .storageModePrivate),
-                  let scratch = device.makeBuffer(length: g * g * 16, options: .storageModePrivate) else { continue }
+                  let scratch = device.makeBuffer(length: g * g * 32, options: .storageModePrivate) else { continue }
             var info = GPUPatchInfo(
                 faceOrigin: SIMD3<Float>(f.o),
                 faceU: SIMD3<Float>(f.u), faceV: SIMD3<Float>(f.v),
                 patchCentre: SIMD3<Float>(centre),
                 grid: Int32(n),
                 // Only octaves the vertex spacing can resolve; capped for float precision.
-                octaves: Int32(min(max(key.depth - 2, 2), 13)),
-                depth: Int32(key.depth))
+                octaves: Self.octaves(depth: key.depth),
+                depth: Int32(key.depth),
+                coarseOctaves: Self.octaves(depth: max(key.depth - 1, 0)))
             enc.setComputePipelineState(heights)
             enc.setBytes(&params, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
             enc.setBuffer(plates, offset: 0, index: 1)
@@ -117,6 +118,9 @@ final class PatchCache: @unchecked Sendable {
         }
         cmd.commit()
     }
+
+    /// Only octaves the vertex spacing can resolve; capped for float precision.
+    static func octaves(depth: Int) -> Int32 { Int32(min(max(depth - 2, 2), 13)) }
 
     private func evict() {
         lock.lock(); defer { lock.unlock() }

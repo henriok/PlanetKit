@@ -3,7 +3,9 @@
 using namespace metal;
 
 // lodOctaves grows with patch depth, so zooming adds detail indefinitely.
-inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, int lodOctaves) {
+// Returns (height, coarse height): the coarse value uses `coarseOctaves`, the
+// detail of the parent patch, so the renderer can morph between levels.
+inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Plate *plates, int lodOctaves, int coarseOctaves) {
     float3 s = P.seedOffset;
     float h;
     if (P.plateCount > 0) {
@@ -24,18 +26,28 @@ inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *p
     // Fractal amplification: detail octaves beyond the global layer.
     // Ridged noise keeps valleys and crests sharp at every scale.
     float3 w = p + 0.02 * float3(gnoise(p * 40 + s), gnoise(p * 40 + s + 3.1), gnoise(p * 40 + s + 6.7));
-    float detail = 0, amp = 0.05, freq = 60.0;
+    float detail = 0, amp = 0.05, freq = 60.0, coarseDetail = 0;
     float roughness = 0.4 + 0.6 * saturate(h * 2.0);   // mountains rougher than plains
     for (int i = 0; i < lodOctaves; i++) {
         float n = 1.0 - abs(gnoise(w * freq + s + float(i) * 13.0));
+        if (i == coarseOctaves) coarseDetail = detail;
         detail += (n * n - 0.4) * amp * roughness;
         freq *= 2.07; amp *= 0.5;
     }
+    if (coarseOctaves >= lodOctaves) coarseDetail = detail;
+    float hc = h + coarseDetail;
     h += detail;
     if (P.craterDensity > 0.001) {
-        h += craters(p, P.craterDensity, s, min(lodOctaves / 2 + 2, 7)) * 0.5;
+        int co = min(lodOctaves / 2 + 2, 7), cc = min(coarseOctaves / 2 + 2, 7);
+        float cr = craters(p, P.craterDensity, s, co) * 0.5;
+        h += cr;
+        hc += cc == co ? cr : craters(p, P.craterDensity, s, cc) * 0.5;
     }
-    return h;
+    return float2(h, hc);
+}
+
+inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, int lodOctaves) {
+    return terrainHeightPair(p, P, plates, lodOctaves, lodOctaves).x;
 }
 
 inline float cloudDensity(float3 dir, constant PlanetParams &P, int octaves = 7) {
