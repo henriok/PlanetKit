@@ -17,6 +17,18 @@ inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Pla
         float uplift = max(t.convergence, 0.0) * border;
         float rift = max(-t.convergence, 0.0) * border;
         float ranges = ridged(p * 9.0 + s, 6) * uplift * 1.4;
+        // Plate history: a moving continent is pushed up and crumpled along
+        // its leading edge (young cordillera, like the Andes) and thins
+        // into broad shelves and lowland at its trailing edge (passive margin).
+        float lead = clamp(t.leading * 1.6, -1.0, 1.0) * t.continental;
+        base += lead * 0.08;
+        float front = saturate(lead) * exp(-t.boundary * 9.0);
+        ranges += ridged(p * 7.0 + s + 2.3, 6) * front * 0.55;
+        // Ancient sutures: worn ranges where continents once welded together,
+        // wandering through plate interiors (Urals, Appalachians).
+        float suture = 1.0 - abs(fbm(p * 1.6 + s + 9.1, 4) * 2.0);
+        suture = pow(saturate(suture), 6.0) * t.continental * saturate(t.boundary * 8.0);
+        ranges += ridged(p * 6.0 + s + 4.4, 5) * suture * 0.3;
         // Old, eroded highlands inside continents.
         float hills = ridged(p * 5.0 + s + 5.0, 5) * 0.18 * t.continental;
         h = base + ranges + hills - rift * 0.25 + fbm(p * 3.0 + s, 4) * 0.12;

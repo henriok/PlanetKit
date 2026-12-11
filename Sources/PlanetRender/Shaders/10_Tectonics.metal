@@ -14,6 +14,7 @@ struct TectonicSample {
     float convergence;  // >0 colliding, <0 rifting
     float continental;  // 0..1 blended crust type
     float baseOffset;
+    float leading;      // >0 on the front of the plate (in its motion direction), <0 at the back
 };
 
 inline TectonicSample tectonics(float3 p, constant Plate *plates, int count, float3 seed) {
@@ -34,14 +35,20 @@ inline TectonicSample tectonics(float3 p, constant Plate *plates, int count, flo
     // k sets the shelf width: at boundary 0.06 the far plate weighs ~2%.
     const float k = 0.015;
     float w[64];
-    float wSum = 0, cont = 0, offset = 0;
+    float wSum = 0, cont = 0, offset = 0, lead = 0;
     for (int i = 0; i < count; i++) {
-        float d = 1.0 - dot(q, plates[i].centre.xyz);
+        float3 c = plates[i].centre.xyz;
+        float d = 1.0 - dot(q, c);
         w[i] = exp(-(d - d1) / k);
         wSum += w[i];
         cont += w[i] * plates[i].centre.w;
         offset += w[i] * plates[i].motion.w;
+        // Where on its plate the point sits relative to the plate's motion.
+        // Unnormalised tangent: grows from 0 at the plate centre, so no singularity.
+        float3 t = q - c * dot(q, c);
+        lead += w[i] * dot(plates[i].motion.xyz, t) * 2.5;
     }
+    s.leading = lead / wSum;
     // Convergence is a property of a plate pair and symmetric in it, so the
     // pair-weighted mean is continuous across borders and triple junctions.
     float conv = 0, pSum = 0;
