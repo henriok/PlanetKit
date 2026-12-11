@@ -41,6 +41,7 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     renderer.camera.pitch = shot.pitch
     renderer.camera.horizonTilt = shot.tilt
     renderer.spinSpeed = 0
+    if let f = ProcessInfo.processInfo.environment["CLOUD_DETAIL"].flatMap(Double.init) { renderer.cloudDetailFactor = f }
     // Debug: orientation guides and a free vertical drag (points) to look over a pole.
     if ProcessInfo.processInfo.environment["GUIDES"] != nil { renderer.showGuides = true }
     if let dy = ProcessInfo.processInfo.environment["DRAG_DY"].flatMap(Double.init) {
@@ -76,6 +77,6 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     try renderer.capturePNG(to: url, width: width, height: height)
     let t0 = Date()
     let frameMs = try renderer.benchmark(width: width, height: height, frames: 30)
-    print(String(format: "%@  patches=%d  converge=%.1fs  frame=%.1fms (%.0f fps)",
-                 shot.name, renderer.patchCount, t0.timeIntervalSince(start), frameMs, 1000 / frameMs))
+    print(String(format: "%@  patches=%d clouds=%d  converge=%.1fs  frame=%.1fms (%.0f fps)",
+                 shot.name, renderer.patchCount, renderer.cloudPatchCount, t0.timeIntervalSince(start), frameMs, 1000 / frameMs))
 }

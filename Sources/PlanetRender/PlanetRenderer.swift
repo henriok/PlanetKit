@@ -26,6 +26,9 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var sunDirection = SIMD3<Double>(1, 0.15, 0.35)
     public internal(set) var fps: Double = 0
     public internal(set) var patchCount = 0
+    public internal(set) var cloudPatchCount = 0
+    /// Cloud patch detail relative to the ground (1 = same patches as the ground).
+    public var cloudDetailFactor: Double = 0.35
     public var onFrame: ((PlanetRenderer) -> Void)?
 
     let device: MTLDevice

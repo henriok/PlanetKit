@@ -129,7 +129,15 @@ extension PlanetRenderer {
             var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: Float(1 + cloudAlt), mode: 0)
             enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
             enc.setVertexBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 3)
-            for (key, entry) in drawn {
+            // Clouds are soft, so they get their own, coarser patch set: selected
+            // against the cloud shell with `cloudDetailFactor` of the ground detail.
+            var cloudSelector = selector
+            cloudSelector.detail = selector.detail * cloudDetailFactor
+            let cloudKeys = cloudSelector.select(cameraLocal: camLocal / (1 + cloudAlt),
+                                                 forward: rotD.transpose * forward, halfAngle: halfDiag)
+            let cloudDrawn = cache.resolve(cloudKeys, params: p, plates: platesBuffer)
+            cloudPatchCount = cloudDrawn.count
+            for (key, entry) in cloudDrawn {
                 // Cloud-shell centre computed in doubles relative to the camera.
                 let c = rotD * entry.centre
                 var d = GPUDrawPatch(centreRel: SIMD3<Float>(c * (1 + cloudAlt) - camPos),
