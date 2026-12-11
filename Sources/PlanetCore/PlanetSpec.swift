@@ -43,7 +43,9 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     /// Star colour temperature in Kelvin.
     public var starTemperatureK: Float
 
-    public static func preset(_ fab: FABCode, seed: UInt64 = 0x5EED) -> PlanetSpec {
+    public static let defaultSeed: UInt64 = 0x5EED
+
+    public static func preset(_ fab: FABCode, seed: UInt64 = defaultSeed) -> PlanetSpec {
         var s = PlanetSpec(
             name: fab.description, fab: fab, seed: seed,
             radiusKm: 6371, waterCoverage: 0.68, vegetation: 0.6,

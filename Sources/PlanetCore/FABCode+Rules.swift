@@ -1,0 +1,80 @@
+import Foundation
+
+/// One result of checking a FAB code or a planet spec against the rules.
+public struct FABFinding: Hashable, Sendable, CustomStringConvertible {
+    public enum Severity: Int, Comparable, Sendable {
+        /// Allowed, but worth knowing (for example a condition the code cannot express).
+        case note
+        /// Unlikely but allowed; the document asks for a sentence of lore.
+        case unlikely
+        /// Forbidden combination or invalid value.
+        case error
+
+        public static func < (a: Severity, b: Severity) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    public let severity: Severity
+    public let message: String
+
+    public init(_ severity: Severity, _ message: String) {
+        self.severity = severity
+        self.message = message
+    }
+
+    public var description: String { "\(severity): \(message)" }
+}
+
+public extension Array where Element == FABFinding {
+    var errors: [FABFinding] { filter { $0.severity == .error } }
+    var hasErrors: Bool { contains { $0.severity == .error } }
+}
+
+/// Rules from the FAB document, section "Olagliga och osannolika kombinationer".
+public extension FABCode {
+    var findings: [FABFinding] {
+        var out: [FABFinding] = []
+        let giant = isGiant
+
+        // Forbidden combinations.
+        if !giant && atmosphere == "F" {
+            out.append(.init(.error, "Solid, icy and micro bodies (F:A–M) cannot have a gas giant atmosphere (A:F)."))
+        }
+        if giant && "ABCDH".contains(atmosphere) {
+            out.append(.init(.error, "Giants and brown dwarfs (F:Q–W) use A:F, or A:G when cloud chemistry is the point; not A:\(atmosphere)."))
+        }
+        if "FJ".contains(physical) && atmosphere == "C" {
+            out.append(.init(.error, "F:\(physical) has surface seas, and a free surface ocean needs some atmosphere (not A:C)."))
+        }
+        if physical == "M" && "AD".contains(atmosphere) {
+            out.append(.init(.error, "Micro bodies (F:M) cannot hold thick air (A:A or A:D)."))
+        }
+
+        // Allowed only under a condition the code cannot express.
+        if "GK".contains(physical) && atmosphere == "C" {
+            out.append(.init(.note, "F:\(physical) with vacuum is only allowed if the ocean is subglacial."))
+        }
+        if giant && atmosphere == "E" {
+            out.append(.init(.unlikely, "Giants normally use A:F; A:E is not listed as forbidden but needs a reason."))
+        }
+
+        // Unlikely but allowed: needs a sentence in the lore.
+        if physical == "A" && atmosphere == "A" {
+            out.append(.init(.unlikely, "A small dry world with Earth-like air (F:A + A:A) needs a sentence of lore."))
+        }
+        if giant && biology == "C" {
+            out.append(.init(.unlikely, "Complex life in giant or brown dwarf clouds (F:Q–W + B:C) needs a sentence of lore."))
+        }
+
+        // Rendering limits.
+        if physical == "M" {
+            out.append(.init(.note, "Micro bodies are not generated as planets; they show as a small uniform mesh."))
+        }
+        return out
+    }
+
+    /// First forbidden reason, or nil if the code is allowed.
+    var violation: String? { findings.errors.first?.message }
+
+    /// Whether PlanGen3 generates a full planet for this code.
+    var isGenerated: Bool { physical != "M" }
+}

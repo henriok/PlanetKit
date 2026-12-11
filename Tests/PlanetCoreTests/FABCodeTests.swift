@@ -3,40 +3,164 @@ import Testing
 @testable import PlanetCore
 
 @Suite struct FABCodeTests {
-    @Test(arguments: ["FAC", "ACA", "EBA", "EEA", "CCA", "BGA", "MCA", "TFA", "SFA", "QFA", "JDC", "KDB", "HBG", "GDD", "VFA", "UFA"])
-    func catalogueCodesAreValid(_ text: String) throws {
+    @Test func malformedCodesReportWhy() {
+        #expect(FABCode.parse("XX") == .failure(.wrongLength(2)))
+        #expect(FABCode.parse("NAA") == .failure(.reservedPhysical("N")))
+        #expect(FABCode.parse("ZAA") == .failure(.reservedPhysical("Z")))
+        #expect(FABCode.parse("FIA") == .failure(.unknownAtmosphere("I")))
+        #expect(FABCode.parse("FAZ") == .failure(.unknownBiology("Z")))
+        #expect(FABCode(" fac ")?.description == "FAC")
+    }
+
+    @Test func everyLetterParsesAndIsDescribed() {
+        for c in FABCode.physicalLetters { #expect(FABCode.physicalDescriptions[c] != nil, "F:\(c)") }
+        for c in FABCode.atmosphereLetters { #expect(FABCode.atmosphereDescriptions[c] != nil, "A:\(c)") }
+        for c in FABCode.biologyLetters { #expect(FABCode.biologyDescriptions[c] != nil, "B:\(c)") }
+    }
+
+    @Test func sizeClassesFollowTheAlphabet() {
+        #expect(FABCode("ACA")!.sizeClass == .mini)
+        #expect(FABCode("HBG")!.sizeClass == .mid)
+        #expect(FABCode("KDB")!.sizeClass == .superEarth)
+        #expect(FABCode("QFA")!.sizeClass == .iceGiant)
+        #expect(FABCode("UFA")!.sizeClass == .superGas)
+        #expect(FABCode("WFA")!.kind == .brownDwarf)
+    }
+
+    // Each forbidden row of the document, with one code per letter it names.
+    @Test(arguments: ["AFA", "EFA", "LFA", "MFA",                     // solid/micro + A:F
+                      "QAA", "RBA", "SCA", "TDA", "UHA", "WAA",       // giant + A:A/B/C/D/H
+                      "FCA", "JCC",                                   // surface ocean + vacuum
+                      "MAA", "MDA"])                                  // micro + thick air
+    func forbiddenCombinationsAreErrors(_ text: String) throws {
         let code = try #require(FABCode(text))
-        #expect(code.violation == nil, "\(text): \(code.violation ?? "")")
+        #expect(code.findings.hasErrors, "\(text) should be forbidden")
     }
 
-    @Test(arguments: ["AFA", "TAA", "MAA", "FCA"])
-    func forbiddenCombinationsAreRejected(_ text: String) throws {
-        let code = try #require(FABCode(text))
-        #expect(code.violation != nil)
+    @Test(arguments: ["TGA", "QGA", "CCA", "GCA", "KCA"])
+    func conditionalCombinationsAreAllowed(_ text: String) throws {
+        #expect(!(try #require(FABCode(text))).findings.hasErrors)
     }
 
-    @Test func malformedCodesFailToParse() {
-        #expect(FABCode("XX") == nil)
-        #expect(FABCode("NAA") == nil)
-        #expect(FABCode("FAZ") == nil)
+    @Test(arguments: ["AAA", "TFC", "QFC"])
+    func unlikelyCombinationsAreFlagged(_ text: String) throws {
+        let findings = try #require(FABCode(text)).findings
+        #expect(!findings.hasErrors)
+        #expect(findings.contains { $0.severity == .unlikely })
     }
 
-    @Test func specRoundTripsThroughJSON() throws {
-        let spec = PlanetSpec.preset(FABCode("JDC")!, seed: 42)
-        let data = try JSONEncoder().encode(spec)
-        let decoded = try JSONDecoder().decode(PlanetSpec.self, from: data)
-        #expect(decoded == spec)
+    /// Exhaustive: exactly these rules decide what is forbidden.
+    @Test func ruleTableIsExhaustive() {
+        var forbidden = 0
+        for p in FABCode.physicalLetters { for a in FABCode.atmosphereLetters { for b in FABCode.biologyLetters {
+            let code = FABCode(String([p, a, b]))!
+            let giant = "QRSTUVW".contains(p)
+            let expected = (!giant && a == "F") || (giant && "ABCDH".contains(a))
+                || ("FJ".contains(p) && a == "C") || (p == "M" && "AD".contains(a))
+            #expect(code.findings.hasErrors == expected, "\(code)")
+            if expected { forbidden += 1 }
+        } } }
+        #expect(forbidden > 0)
+    }
+}
+
+@Suite struct CatalogueTests {
+    @Test func everyCatalogueCodeIsAllowed() {
+        for e in Catalogue.entries {
+            #expect(!e.code.findings.hasErrors, "\(e.name) \(e.code): \(e.code.violation ?? "")")
+        }
     }
 
-    @Test func everyValidLetterHasADescription() {
-        for c in "ABCDEFGHIJKLMQRSTUVW" { #expect(FABCode.physicalDescriptions[c] != nil) }
-        for c in "ABCDEFGH" { #expect(FABCode.atmosphereDescriptions[c] != nil) }
-        for c in "ABCDEFG" { #expect(FABCode.biologyDescriptions[c] != nil) }
+    @Test func calibrationBodiesMatchTheDocument() {
+        let expected = ["Earth": "FAC", "Moon": "ACA", "Mars": "EBA", "Venus": "EEA", "Europa": "CCA",
+                        "Titan": "BGA", "Phobos": "MCA", "Jupiter": "TFA", "Saturn": "SFA", "Neptune": "QFA"]
+        for (name, code) in expected { #expect(Catalogue.entry(named: name)?.code.description == code, "\(name)") }
     }
 
+    @Test func groupsAreExpandedAndNamesUnique() {
+        let names = Catalogue.entries.map(\.name)
+        #expect(Set(names).count == names.count)
+        #expect(Catalogue.entry(named: "Korum")?.code.description == "DCA")
+        #expect(Catalogue.entry(named: "Kuron")?.uncertain == true)
+        #expect(Catalogue.entry(named: "Mesa")?.uncertain == false)
+        #expect(Catalogue.systems.first == "Sol")
+    }
+
+    /// Presets for every generated catalogue code must be renderable and
+    /// consistent with their own code.
+    @Test func presetsForCatalogueCodesAreConsistent() {
+        for code in Set(Catalogue.entries.map(\.code)) where code.isGenerated {
+            let findings = PlanetSpec.preset(code).findings
+            #expect(!findings.hasErrors, "\(code): \(findings.errors)")
+            let notes = findings.filter { $0.severity == .note }
+            #expect(notes.isEmpty, "\(code): \(notes)")
+        }
+    }
+}
+
+@Suite struct PlanetSpecTests {
     @Test func presetsFollowAxes() {
         #expect(PlanetSpec.preset(FABCode("ACA")!).atmosphereDensity == 0)
         #expect(PlanetSpec.preset(FABCode("SFA")!).hasRings)
         #expect(PlanetSpec.preset(FABCode("FAC")!).waterCoverage > 0.5)
+    }
+
+    @Test func outOfRangeValuesAreErrors() {
+        var s = PlanetSpec.preset(FABCode("FAC")!)
+        s.waterCoverage = 1.5
+        s.rockColor = [2, 0, 0]
+        let errors = s.findings.errors.map(\.message)
+        #expect(errors.contains { $0.hasPrefix("Water") })
+        #expect(errors.contains { $0.hasPrefix("Rock colour") })
+    }
+
+    @Test func slidersContradictingTheCodeAreNoted() {
+        var s = PlanetSpec.preset(FABCode("ACA")!)
+        s.atmosphereDensity = 1
+        #expect(s.findings.contains { $0.severity == .note && $0.message.hasPrefix("A:C") })
+    }
+}
+
+@Suite struct PlanetDocumentTests {
+    @Test func roundTrips() throws {
+        var spec = PlanetSpec.preset(FABCode("JDC")!, seed: 42)
+        spec.name = "Mesa"
+        let data = try PlanetDocument(spec: spec).encoded()
+        #expect(try PlanetDocument.decode(data).spec == spec)
+    }
+
+    @Test func missingFieldsTakeThePresetValues() throws {
+        let json = #"{"format":"plangen3.planet","version":1,"spec":{"fab":"SFA","seed":7,"name":"KV-2"}}"#
+        let doc = try PlanetDocument.decode(Data(json.utf8))
+        var expected = PlanetSpec.preset(FABCode("SFA")!, seed: 7)
+        expected.name = "KV-2"
+        #expect(doc.spec == expected)
+    }
+
+    @Test func unknownFieldsAreIgnored() throws {
+        let json = #"{"format":"plangen3.planet","version":1,"extra":true,"spec":{"fab":"FAC","futureField":3}}"#
+        #expect(try PlanetDocument.decode(Data(json.utf8)).spec.fab.description == "FAC")
+    }
+
+    @Test func rejectsWrongFormatNewerVersionAndBadCodes() {
+        func error(_ json: String) -> PlanetDocument.LoadError? {
+            do { _ = try PlanetDocument.decode(Data(json.utf8)); return nil }
+            catch { return error as? PlanetDocument.LoadError }
+        }
+        #expect(error(#"{"format":"other","version":1,"spec":{"fab":"FAC"}}"#) == .notAPlanetFile("other"))
+        #expect(error(#"{"format":"plangen3.planet","version":99,"spec":{"fab":"FAC"}}"#) == .unsupportedVersion(99))
+        if case .invalid(let reason) = error(#"{"format":"plangen3.planet","version":1,"spec":{"fab":"NAA"}}"#) {
+            #expect(reason.contains("reserved"))
+        } else { Issue.record("expected invalid") }
+        if case .invalid = error("not json") {} else { Issue.record("expected invalid") }
+    }
+
+    @Test func checkedInSchemaExampleLoads() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("../../docs/examples/mesa.planet").standardizedFileURL
+        let doc = try PlanetDocument.decode(try Data(contentsOf: url))
+        #expect(doc.spec.name == "Mesa")
+        #expect(!doc.spec.findings.hasErrors)
     }
 }
