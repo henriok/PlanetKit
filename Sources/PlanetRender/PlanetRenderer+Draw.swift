@@ -62,8 +62,11 @@ extension PlanetRenderer {
         let camLocal = rotD.transpose * camPos
 
         // View-projection with camera at origin (camera-relative rendering).
+        // Near plane from the clearance above the local ground, not from height above
+        // sea level: on a 28 km peak the sea-level altitude would clip the slope below.
         let altitude = simd_length(camPos) - 1
-        let near = Float(max(altitude * 0.25, 2e-6))
+        let clearance = max(simd_length(camPos) - ground, 0)
+        let near = Float(max(min(altitude * 0.25, clearance * 0.5), 2e-6))
         let aspect = Float(size.width / max(size.height, 1))
         let proj = reversedInfinitePerspective(fovY: 50 * .pi / 180, aspect: aspect, near: near)
         // Look at the planet centre from orbit, tilt towards the horizon close up.
@@ -187,10 +190,24 @@ extension PlanetRenderer {
     }
 
     /// Ground height lookups are synchronous GPU calls; reuse the last value
-    /// while the camera direction barely changes.
+    /// while the camera direction barely changes. Returns the highest point in a
+    /// small neighbourhood, not just straight below: on steep high mountains the
+    /// slope beside the camera can rise above a point-sampled clearance.
     func surfaceHeightCached(_ dir: SIMD3<Double>) -> Float {
         if let last = heightProbe, simd_distance(last.dir, dir) < 1e-6 { return last.h }
-        let h = surfaceHeight(at: dir)
+        let d = simd_normalize(dir)
+        let t1 = simd_normalize(simd_cross(abs(d.y) < 0.9 ? SIMD3<Double>(0, 1, 0) : SIMD3(1, 0, 0), d))
+        let t2 = simd_cross(d, t1)
+        var dirs: [SIMD3<Float>] = [SIMD3<Float>(d)]
+        for km in [0.5, 1.5, 3.0] {
+            let r = km / spec.radiusKm
+            for i in 0..<8 {
+                let a = Double(i) / 8 * 2 * .pi
+                dirs.append(SIMD3<Float>(simd_normalize(d + (t1 * cos(a) + t2 * sin(a)) * r)))
+            }
+        }
+        let hs = terrainHeights(at: dirs, octaves: 13)
+        let h = hs.max() ?? surfaceHeight(at: dir)
         heightProbe = (dir, h)
         return h
     }

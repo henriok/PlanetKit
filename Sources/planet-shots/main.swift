@@ -2,6 +2,7 @@ import Foundation
 import Metal
 import PlanetCore
 import PlanetRender
+import simd
 
 // Renders reference shots for the visual review without the app UI.
 // Usage: planet-shots <output-dir> [width height]
@@ -32,6 +33,7 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     // Debug: inspect the ground without clouds or air.
     if ProcessInfo.processInfo.environment["NO_CLOUDS"] != nil { spec.cloudCoverage = 0 }
     if ProcessInfo.processInfo.environment["NO_AIR"] != nil { spec.atmosphereDensity = 0 }
+    if let km = ProcessInfo.processInfo.environment["MOUNTAINS"].flatMap(Float.init) { spec.mountainHeightKm = km }
     let renderer = try PlanetRenderer(device: device, spec: spec)
     try renderer.prepareOffscreen()
     renderer.camera.altitude = shot.altitude
@@ -43,6 +45,27 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     if ProcessInfo.processInfo.environment["GUIDES"] != nil { renderer.showGuides = true }
     if let dy = ProcessInfo.processInfo.environment["DRAG_DY"].flatMap(Double.init) {
         renderer.camera.drag(dx: 0, dy: dy, k: 0.004)
+    }
+    // Debug: place the camera over the highest of many sampled points (tall-peak clipping).
+    if ProcessInfo.processInfo.environment["PEAK"] != nil {
+        // Fibonacci sphere: deterministic, even coverage.
+        let n = 200_000
+        let dirs = (0..<n).map { i -> SIMD3<Float> in
+            let y = 1 - 2 * (Float(i) + 0.5) / Float(n), r = (1 - y * y).squareRoot()
+            let a = Float(i) * 2.399963
+            return SIMD3(r * cos(a), y, r * sin(a))
+        }
+        let h = renderer.terrainHeights(at: dirs, octaves: 6)
+        let i = h.indices.max { h[$0] < h[$1] }!
+        // Peak direction in the planet frame; spin is 0, so only the axial tilt applies.
+        let t = Double(spec.axialTiltDeg) * .pi / 180
+        let d = SIMD3<Double>(dirs[i])
+        let w = SIMD3(d.x * cos(t) - d.y * sin(t), d.x * sin(t) + d.y * cos(t), d.z)
+        renderer.camera.resetOrientation()
+        renderer.camera.pitch = asin(w.y); renderer.camera.yaw = atan2(w.z, w.x)
+        // Step a little off the summit so slopes rise around the camera.
+        renderer.camera.drag(dx: 0, dy: Double(ProcessInfo.processInfo.environment["PEAK_DY"] ?? "0") ?? 0, k: 0.004 * 0.01)
+        print("peak h=\(h[i]) scaled km=\(h[i] * spec.mountainHeightKm)")
     }
     let start = Date()
     if ProcessInfo.processInfo.environment["DEBUG"] != nil {
