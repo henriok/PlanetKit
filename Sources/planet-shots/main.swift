@@ -75,6 +75,21 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         try renderer.writeAlbedoMap(to: outDir.appendingPathComponent("\(shot.name)-map.png"))
     }
     let url = outDir.appendingPathComponent("\(shot.name).png")
+    // Debug: global-layer map (heights, rivers) and drainage statistics.
+    if ProcessInfo.processInfo.environment["GLOBAL"] != nil {
+        let t0 = Date()
+        let n = Int(ProcessInfo.processInfo.environment["GLOBAL_N"] ?? "256") ?? 256
+        let f = renderer.computeGlobalFields(n: n)
+        let dt = Date().timeIntervalSince(t0)
+        try GlobalMap.write(f, to: outDir.appendingPathComponent("\(shot.name)-global.png"))
+        let land = f.heights.indices.filter { f.heights[$0] > f.seaLevel }
+        let filled = land.filter { f.hydrology.filled[$0] - f.heights[$0] > 1e-4 }.count
+        let maxAcc = land.map { f.hydrology.accumulation[$0] }.max() ?? 0
+        print(String(format: "%@ global n=%d  %.2fs  land %.1f%%  lake cells %.1f%% of land  largest basin %.1f%% of land",
+                     shot.name, n, dt, Double(land.count) / Double(f.grid.cellCount) * 100,
+                     Double(filled) / Double(max(land.count, 1)) * 100, Double(maxAcc) / Double(max(land.count, 1)) * 100))
+        continue
+    }
     // Debug: fast pan in real time; reports how many patches show coarse stand-ins.
     if let n = ProcessInfo.processInfo.environment["PAN_FRAMES"].flatMap(Int.init) {
         if let g = ProcessInfo.processInfo.environment["GEN_PER_FRAME"].flatMap(Int.init) { renderer.maxPatchGenerationsPerFrame = g }
