@@ -114,11 +114,15 @@ fragment float4 atmoFragment(AtmoOut in [[stage_in]],
     // Mie forward lobe: bright haze around the sun and on the sunset limb.
     float g = 0.76;
     float phaseM = (1 - g * g) / pow(1 + g * g - 2 * g * cosT, 1.5) * 0.08;
-    const int N = 10;
+    const int N = 16;
     float dt = (t1 - t0) / float(N);
+    // Per-pixel jitter of the sample positions (interleaved gradient noise):
+    // turns step artefacts from the finite sample count into fine grain.
+    float2 fc = in.position.xy;
+    float jit = fract(52.9829189 * fract(dot(fc, float2(0.06711056, 0.00583715))));
     float3 sum = 0; float odView = 0;
     for (int i = 0; i < N; i++) {
-        float t = t0 + (float(i) + 0.5) * dt;
+        float t = t0 + (float(i) + jit) * dt;
         float3 x = rd * t - C;                          // relative to planet centre
         float r = length(x);
         float dens = exp(-(r - 1.0) / H);
@@ -126,13 +130,21 @@ fragment float4 atmoFragment(AtmoOut in [[stage_in]],
         // Optical depth towards the sun: Chapman-like closed form.
         float mu = dot(x / r, l);
         float odSun = dens * H / max(mu + 0.15 * sqrt(H / 0.006), 0.02);
-        // Behind the planet: the sun is blocked.
-        float2 sh = raySphere(l, -x, 1.0);
-        float lit = (sh.y > sh.x && sh.x > 0) ? 0.0 : 1.0;
+        // Soft planet shadow: how far the sun ray passes above the ground,
+        // relative to a scale height, instead of a hard lit/unlit switch.
+        float along = dot(x, l);
+        float miss = along > 0 ? 1e3 : length(x - l * along) - 1.0;
+        float lit = smoothstep(-0.5 * H, 1.5 * H, miss);
         float3 tr = exp(-beta * (odView + odSun));
         sum += dens * dt * tr * lit;
     }
     float3 col = P.sunColor * sum * beta * (phaseR + phaseM) * 0.8 * groundW;
+    // Output dither of ±0.5 LSB in display (sRGB-like) space, so it hides the
+    // 8-bit steps of the smooth twilight gradient without adding grain to
+    // the dark night side.
+    float dn = fract(jit * 7.31 + 0.5) - 0.5;
+    float3 enc = pow(max(col, 0.0), 1.0 / 2.2) + dn / 255.0;
+    col = pow(max(enc, 0.0), 2.2);
     return float4(col, 0);
 }
 
