@@ -44,12 +44,12 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     float v = (float(gid.y) - 1.0) / float(I.grid - 1);
     float3 dir = normalize(cubeToSphere(I.faceOrigin + I.faceU * u + I.faceV * v));
     // Fine height for this level and coarse height with the parent's octaves.
-    float cb = 0;
-    float2 h = P.kind == 0 ? terrainHeightPairB(dir, P, plates, F, I.octaves, I.coarseOctaves, cb) : float2(0);
+    float cb = 0, mare = 0;
+    float2 h = P.kind == 0 ? terrainHeightPairB(dir, P, plates, F, I.octaves, I.coarseOctaves, cb, mare) : float2(0);
     scratch[gid.y * g + gid.x] = float4(dir, h.x);
     // Lake surface (or very low): vertices below it are flooded like the sea.
     float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(dir, F, P.fieldN).lake : -1e9;
-    scratch[g * g + gid.y * g + gid.x] = float4(h.y, lake, cb, 0);
+    scratch[g * g + gid.y * g + gid.x] = float4(h.y, lake, cb, mare);
 }
 
 // Fresh water (rivers, shallow lakes) colour: shared so rivers and lakes match.
@@ -249,6 +249,9 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     if (P.kind == 0 && P.craterDensity > 0.001 && !(h < P.waterLevel) && !inLake) {
         float cb = scratch[g * g + y * g + x].z;
         float airless = 1.0 - saturate(P.atmoDensity * 4.0);
+        // Maria: dark, slightly bluish-grey basalt against bright highlands.
+        float mare = scratch[g * g + y * g + x].w;
+        col = mix(col, col * float3(0.42, 0.43, 0.47) * (0.92 + 0.16 * fbm(up * 30.0 + P.seedOffset, 3)), mare);
         col *= 1.0 + saturate(cb) * mix(0.25, 0.9, airless);
     }
     bool water = h < P.waterLevel || inLake || river > 0.5;

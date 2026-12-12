@@ -6,8 +6,8 @@ using namespace metal;
 // Returns (height, coarse height): the coarse value uses `coarseOctaves`, the
 // detail of the parent patch, so the renderer can morph between levels.
 inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F,
-                                 int lodOctaves, int coarseOctaves, thread float &craterBright) {
-    craterBright = 0;
+                                 int lodOctaves, int coarseOctaves, thread float &craterBright, thread float &mareFrac) {
+    craterBright = 0; mareFrac = 0;
     float3 s = P.seedOffset;
     float h;
     if (P.plateCount > 0) {
@@ -68,6 +68,13 @@ inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Pl
     float hc = h + coarseDetail;
     h += detail;
     if (P.craterDensity > 0.001) {
+        float toUnits = 1.0 / max(P.mountainScale, 1e-5);
+        float amount = mariaAmount(P);
+        float2 mr = amount > 0.0 ? maria(p, s, amount) : float2(0);
+        h += mr.x * toUnits; hc += mr.x * toUnits;
+        mareFrac = mr.y;
+        // Lava buried the older craters: inside maria only a fraction remain.
+        float keep = 1.0 - 0.75 * mr.y;
         // Crater depth is physical (km from crater size), converted to height
         // units, so it no longer shrinks with the mountain-height setting.
         // More levels: small craters reach down to ~100 m at deep zoom.
@@ -76,19 +83,18 @@ inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Pl
         // only the largest levels survive on worlds with an atmosphere.
         int maxLevels = P.atmoDensity > 0.3 ? 3 : (P.atmoDensity > 0.05 ? 5 : 9);
         co = min(co, maxLevels); cc = min(cc, maxLevels);
-        float toUnits = 1.0 / max(P.mountainScale, 1e-5);
         float bc;
-        float cr = craters(p, P.craterDensity, s, co, P.radiusKm, craterBright) * toUnits;
+        float cr = craters(p, P.craterDensity, s, co, P.radiusKm, craterBright) * toUnits * keep;
         h += cr;
-        hc += cc == co ? cr : craters(p, P.craterDensity, s, cc, P.radiusKm, bc) * toUnits;
+        hc += cc == co ? cr : craters(p, P.craterDensity, s, cc, P.radiusKm, bc) * toUnits * keep;
     }
     return float2(h, hc);
 }
 
 inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F,
                                 int lodOctaves, int coarseOctaves) {
-    float b;
-    return terrainHeightPairB(p, P, plates, F, lodOctaves, coarseOctaves, b);
+    float b, m;
+    return terrainHeightPairB(p, P, plates, F, lodOctaves, coarseOctaves, b, m);
 }
 
 inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F, int lodOctaves) {

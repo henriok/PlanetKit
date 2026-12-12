@@ -67,6 +67,46 @@ inline TectonicSample tectonics(float3 p, constant Plate *plates, int count, flo
     return s;
 }
 
+// Maria: a few giant, ancient impact basins on airless rocky bodies, flooded
+// by dark basalt to a flat level that spills into neighbouring lows. How much
+// a body has is random per seed (none ... Moon-like nearside). Returns
+// (height offset in radii, basalt fraction 0...1). Lava fill also hides older
+// craters, which the caller fades with (1 - fraction).
+inline float2 maria(float3 p, float3 seed, float amount) {
+    if (amount <= 0.0) return float2(0);
+    // Favoured hemisphere, like the Moon's nearside.
+    float3 near = normalize(hashVec(int3(int(seed.x * 3.0), 51, 7)) + 1e-4);
+    float depthSum = 0;
+    for (int i = 0; i < 9; i++) {
+        float3 c = normalize(hashVec(int3(int(seed.y * 5.0) + i, 23, 91)) + near * (0.6 * amount) + 1e-4);
+        uint hv = hash3(int3(i, int(seed.z * 11.0), 5));
+        if (float(hv & 255u) / 255.0 > amount * 1.6) continue;
+        float r = 0.14 + 0.32 * float((hv >> 8) & 255u) / 255.0;   // radians: ~250-800 km on the Moon
+        float d = acos(clamp(dot(p, c), -1.0, 1.0)) / r;
+        // Wide, shallow, old: no sharp rim left, only a broad bowl.
+        depthSum += -0.006 * (1.0 - smoothstep(0.0, 1.25, d)) * (1.0 + 0.6 * float((hv >> 16) & 255u) / 255.0);
+    }
+    // Basalt level: the bowl floods to a fraction of its depth; lobate,
+    // fractal shoreline from noise on the fill level.
+    float edge = fbm(p * 14.0 + seed + 61.0, 5) * 0.0012 + fbm(p * 60.0 + seed, 3) * 0.0003;
+    float fill = -0.0018 * (0.6 + amount);
+    float frac = smoothstep(0.0, 0.0006, fill - depthSum - edge);
+    // Lava surface sits at the fill level, gently wrinkled (wrinkle ridges).
+    float wrinkle = (1.0 - abs(gnoise(p * 45.0 + seed + 3.0))) * 0.00012;
+    float surface = mix(depthSum, max(depthSum, fill + wrinkle), frac);
+    return float2(surface, frac);
+}
+
+// How much mare a body has: only airless, dry, dark-rock bodies (not icy
+// moons); random per seed, about a third none, the rest up to Moon-like.
+inline float mariaAmount(constant PlanetParams &P) {
+    float rockLum = dot(P.rockColor, float3(0.3, 0.5, 0.2));
+    if (P.kind != 0 || P.craterDensity <= 0.001 || P.atmoDensity >= 0.05 || P.waterLevel > -1.0 || rockLum >= 0.45) return 0;
+    float3 s = P.seedOffset;
+    float u = float(hash3(int3(int(s.x * 13.0), int(s.y * 7.0), 77)) & 1023u) / 1023.0;
+    return saturate((u - 0.3) / 0.7);
+}
+
 // Multi-scale impact craters. Each level has 2.7x smaller craters on a 2.7x
 // finer lattice, so counts grow ~7x per level: N(>D) ∝ D^-2, like real
 // cratered surfaces. Depth follows crater size (not mountain height): small
