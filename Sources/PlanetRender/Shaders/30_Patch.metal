@@ -187,12 +187,36 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     bool inLake = h < lakeLevel && h >= P.waterLevel;
     float river = 0.0;
     float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river) : giantColor(up, P);
+    if (P.kind == 0 && !(h < P.waterLevel) && !inLake && river < 0.5) {
+        // Curvature from the height Laplacian, relative to vertex spacing:
+        // valleys collect water and soil (darker, greener), crests are dry and
+        // bare (lighter). Relief then shows in albedo even without shadows.
+        float lap = 0.25 * (scratch[y * g + x - 1].w + scratch[y * g + x + 1].w +
+                            scratch[(y - 1) * g + x].w + scratch[(y + 1) * g + x].w) - h;
+        float spacing = length(scratch[y * g + x + 1].xyz - scratch[y * g + x - 1].xyz) * 0.5;
+        float curv = clamp(lap * amp / max(spacing, 1e-7) * 4.0, -1.0, 1.0);
+        float veg = saturate(col.g / max(col.r, 1e-3) - 0.9);
+        col *= 1.0 - 0.22 * curv;
+        col = mix(col, col * float3(0.85, 1.05, 0.8), saturate(curv) * veg);
+        // Biome-specific patchiness: vegetated ground breaks into stands and
+        // clearings, bare ground into strata and scree tones.
+        float3 lp = up * (P.radiusKm / 3.0) + P.seedOffset;
+        float patchy = fbm(lp, 4);
+        col *= 1.0 + patchy * mix(0.12, 0.3, veg);
+        col = mix(col, col * float3(1.08, 1.0, 0.9), saturate(fbm(lp * 0.37 + 5.0, 3)) * (1.0 - veg) * 0.5);
+    }
     if (inLake) {
         // Fresh water: like shallow sea, a touch greener; darker with depth.
         col = freshWater(P, saturate((lakeLevel - h) * 20.0));
     }
     bool water = h < P.waterLevel || inLake || river > 0.5;
-    float spec = water ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
+    // Alpha: 1 = water (specular). Land carries a roughness 0...0.45 for the
+    // per-pixel relief in the fragment shader: steep, high and rocky ground is
+    // rough; plains, sand and snow are smoother.
+    float aboveSea = h - (P.waterLevel > -1.0 ? P.waterLevel : 0.0);
+    float rough = saturate(0.3 + slope * 6.0 + saturate(aboveSea * 3.0) * 0.5);
+    if (col.r > 0.85 && col.b > 0.85) rough *= 0.4;   // snow and ice
+    float spec = water ? 1.0 : (P.kind == 0 ? rough * 0.45 : 0.0);
     SurfaceVertex v;
     v.position = c - I.patchCentre;
     v.morph = coarse - c;

@@ -32,7 +32,30 @@ struct VOut {
     float spec;
     float3 viewDir;
     float3 worldDir;
+    float spacing [[flat]]; // patch vertex spacing in planet radii
 };
+
+// Per-pixel relief below the vertex grid: octaves of gradient noise from the
+// vertex spacing down to the pixel footprint (no aliasing, no textures).
+// Returns the slope gradient (planet frame) in xyz and a signed relief value
+// in w used as a cavity/ridge cue in albedo.
+inline float4 microRelief(float3 d, float spacing, float footprint, float3 seed) {
+    float3 g = 0; float r = 0;
+    float lambda = spacing * 2.0;
+    for (int i = 0; i < 6; i++) {
+        float fade = smoothstep(1.5, 4.0, lambda / max(footprint, 1e-9));
+        if (fade <= 0.0) break;
+        float3 p = d / lambda + seed + float(i) * 13.7;
+        const float e = 0.08;
+        float n0 = gnoise(p);
+        float3 dn = float3(gnoise(p + float3(e, 0, 0)), gnoise(p + float3(0, e, 0)), gnoise(p + float3(0, 0, e))) - n0;
+        // Height amplitude ∝ wavelength gives the same slope at every octave.
+        g += dn / e * fade * 0.5;
+        r += n0 * fade * 0.5;
+        lambda *= 0.5;
+    }
+    return float4(g, r);
+}
 
 inline float3 toneMap(float3 c) {
     // ACES fitted curve for filmic, non-cartoonish highlights.
@@ -66,6 +89,7 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.spec = v.color.w;
     o.viewDir = -camRel;
     o.worldDir = normalize(camRel + P.cameraRel);
+    o.spacing = 2.0 / float(1 << max(D.depth, 0)) * 0.9 / 32.0;
     return o;
 }
 
@@ -74,11 +98,25 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     float3 up = normalize(in.worldDir);
     float3 l = P.sunDir;
     float3 vdir = normalize(in.viewDir);
+    float3 albedo = in.color;
+    if (in.spec < 0.5 && P.kind == 0) {
+        // Land: perturb the normal with sub-vertex relief and shade cavities,
+        // so terrain reads even under a high sun.
+        float rough = in.spec / 0.45;
+        float3x3 R = float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz);
+        float3 ld = transpose(R) * up;
+        float footprint = length(fwidth(in.viewDir));
+        float4 m = microRelief(ld, in.spacing, footprint, P.seedOffset * 3.1);
+        float3 gw = R * m.xyz;
+        gw -= up * dot(gw, up);
+        n = normalize(n - gw * rough * 0.55);
+        albedo *= 1.0 + m.w * (0.18 + 0.22 * rough);
+    }
     float ndl = max(dot(n, l), 0.0);
     // Soft terminator: the ground still receives a little sky light past the terminator.
     float sky = saturate(dot(up, l) * 0.5 + 0.5) * P.atmoDensity * 0.08;
     float3 trans = P.atmoDensity > 0 ? sunTransmittance(up, P) : float3(1);
-    float3 col = in.color * (P.sunColor * trans * ndl + P.atmoColor * sky + 0.004);
+    float3 col = albedo * (P.sunColor * trans * ndl + P.atmoColor * sky + 0.004);
     if (in.spec > 0.5) {
         float3 h = normalize(l + vdir);
         float fres = 0.02 + 0.98 * pow(1 - saturate(dot(n, vdir)), 5.0);
