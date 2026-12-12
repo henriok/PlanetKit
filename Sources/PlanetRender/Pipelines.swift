@@ -47,7 +47,7 @@ struct Pipelines {
         }
         surface = try make("surfaceVertex", "surfaceFragment", blend: .opaque)
         cloud = try make("cloudPatchVertex", "shellFragment", blend: .premultiplied)
-        atmosphere = try make("shellVertex", "shellFragment", blend: .additive)
+        atmosphere = try make("atmoVertex", "atmoFragment", blend: .additive)
         ring = try make("ringVertex", "shellFragment", blend: .premultiplied)
         stars = try make("starVertex", "starFragment", blend: .additive)
         guides = try make("guideVertex", "shellFragment", blend: .premultiplied)

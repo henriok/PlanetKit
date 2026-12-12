@@ -54,6 +54,88 @@ vertex ShellOut shellVertex(device const packed_float3 *dirs [[buffer(0)]],
     return o;
 }
 
+// Atmosphere evaluated per pixel: the shell mesh only bounds the ray; the
+// fragment integrates single scattering along it through air whose density
+// falls off exponentially with height. No hard top edge, sunsets from the
+// long light path, still no textures.
+struct AtmoOut {
+    float4 position [[position]];
+    float3 camRel;       // fragment position relative to the camera
+};
+
+vertex AtmoOut atmoVertex(device const packed_float3 *dirs [[buffer(0)]],
+                          constant PlanetParams &P [[buffer(1)]],
+                          constant ShellUniforms &U [[buffer(2)]],
+                          uint vid [[vertex_id]]) {
+    float3 dir = (P.planetRot * float4(float3(dirs[vid]), 0)).xyz;
+    AtmoOut o;
+    o.camRel = U.camRelCentre + dir * U.radius;
+    o.position = P.viewProj * float4(o.camRel, 1);
+    return o;
+}
+
+// Ray–sphere intersection from the origin; returns (near, far) or (1, 0) on miss.
+inline float2 raySphere(float3 rd, float3 centre, float r) {
+    float b = dot(rd, centre);
+    float c = dot(centre, centre) - r * r;
+    float disc = b * b - c;
+    if (disc < 0) return float2(1, 0);
+    float s = sqrt(disc);
+    return float2(b - s, b + s);
+}
+
+fragment float4 atmoFragment(AtmoOut in [[stage_in]],
+                             constant PlanetParams &P [[buffer(1)]],
+                             constant ShellUniforms &U [[buffer(2)]]) {
+    float3 rd = normalize(in.camRel);
+    float3 C = U.camRelCentre;
+    float top = U.radius;
+    float2 ta = raySphere(rd, C, top);
+    if (ta.y <= ta.x) discard_fragment();
+    float t0 = max(ta.x, 0.0), t1 = ta.y;
+    // Stop at the ground (smooth sphere). Where the ray hits the ground the
+    // surface shader already adds aerial perspective; fade this pass out for
+    // steep views so it only continues the limb glow (no double haze).
+    float2 tg = raySphere(rd, C, 1.0);
+    float groundW = 1.0;
+    if (tg.y > tg.x && tg.x > 0) {
+        t1 = min(t1, tg.x);
+        float3 hitN = normalize(rd * tg.x - C);
+        groundW = mix(0.4, 1.0, 1.0 - smoothstep(0.03, 0.3, dot(-rd, hitN)));
+    }
+    if (t1 <= t0 || groundW <= 0.0) discard_fragment();
+    float H = (top - 1.0) * 0.22;                       // scale height
+    // Vertical optical depth ~0.1 (blue) at density 1, like Earth's ~0.3 scaled
+    // for the exaggerated shell; the limb path is ~40x longer and saturates.
+    float3 beta = mix(float3(0.18, 0.42, 1.0), P.atmoColor, 0.5) * P.atmoDensity / max(H, 1e-4) * 0.1;
+    float3 l = P.sunDir;
+    float cosT = dot(rd, l);
+    float phaseR = 0.75 * (1.0 + cosT * cosT);
+    // Mie forward lobe: bright haze around the sun and on the sunset limb.
+    float g = 0.76;
+    float phaseM = (1 - g * g) / pow(1 + g * g - 2 * g * cosT, 1.5) * 0.08;
+    const int N = 10;
+    float dt = (t1 - t0) / float(N);
+    float3 sum = 0; float odView = 0;
+    for (int i = 0; i < N; i++) {
+        float t = t0 + (float(i) + 0.5) * dt;
+        float3 x = rd * t - C;                          // relative to planet centre
+        float r = length(x);
+        float dens = exp(-(r - 1.0) / H);
+        odView += dens * dt;
+        // Optical depth towards the sun: Chapman-like closed form.
+        float mu = dot(x / r, l);
+        float odSun = dens * H / max(mu + 0.15 * sqrt(H / 0.006), 0.02);
+        // Behind the planet: the sun is blocked.
+        float2 sh = raySphere(l, -x, 1.0);
+        float lit = (sh.y > sh.x && sh.x > 0) ? 0.0 : 1.0;
+        float3 tr = exp(-beta * (odView + odSun));
+        sum += dens * dt * tr * lit;
+    }
+    float3 col = P.sunColor * sum * beta * (phaseR + phaseM) * 0.8 * groundW;
+    return float4(col, 0);
+}
+
 fragment float4 shellFragment(ShellOut in [[stage_in]]) {
     float3 c = in.color.rgb;
     return float4(toneMap(c), in.color.a);

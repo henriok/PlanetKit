@@ -162,8 +162,14 @@ extension PlanetRenderer {
             enc.setRenderPipelineState(pipelines.atmosphere)
             enc.setDepthStencilState(pipelines.depthRead)
             enc.setCullMode(.none)
-            let thickness = Float(min(0.025 + Double(spec.atmosphereDensity) * 0.006, 0.06))
+            // Shell bounds the ray only; density fades exponentially inside it,
+            // so it can be generous without a visible top edge.
+            let thickness = Float(min(0.03 + Double(spec.atmosphereDensity) * 0.008, 0.07))
             var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: 1 + thickness, mode: 1)
+            // Back faces: the camera may be inside the shell (low flight).
+            enc.setCullMode(.front)
+            enc.setFragmentBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 2)
+            enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
             drawShell(enc: enc, params: &p, uniforms: &u)
         }
 
