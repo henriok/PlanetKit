@@ -95,8 +95,42 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     // Exposed rock on steep slopes and high altitudes.
     col = mix(col, rock, saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
     if (above < 0.0 && hasOcean) {
-        float depth = saturate(-above * 3.0);
-        col = mix(P.oceanColor * 2.4 + float3(0.02, 0.06, 0.05), P.oceanColor, sqrt(depth));
+        // Seabed seen through water. Depth in km (exaggerated light reach so
+        // shelves read from orbit): shallow water shows the seabed (sand near
+        // shore, mud and rock further out), the shelf break shows as a clear
+        // step to deep blue, abyssal plains are darkest and seabed relief
+        // (ridges, canyons, seamounts) stays faintly visible as tone.
+        float kmPerUnit = P.mountainScale * P.radiusKm;
+        float dKm = -above * kmPerUnit;
+        float3 seabedSand = mix(sand, float3(0.80, 0.74, 0.58), 0.5);
+        float3 seabed = mix(seabedSand, P.rockColor * 0.8, smoothstep(0.02, 0.15, dKm) * 0.7 + saturate(slope * 0.5) * 0.3);
+        float tr = exp(-dKm / 0.035);                              // light reaching the seabed and back
+        float shelf = 1.0 - smoothstep(0.12, 0.35, dKm);          // continental shelf vs. slope
+        float abyss = smoothstep(1.0, 4.5, dKm);
+        float3 shallowW = P.oceanColor * 2.6 + float3(0.02, 0.07, 0.06);
+        float3 deepW = mix(P.oceanColor * 1.15, P.oceanColor * 0.6, abyss);
+        float3 water = mix(deepW, shallowW, shelf * 0.75);
+        // Seabed relief: steep slopes and canyons slightly darker even at depth.
+        water *= 1.0 - 0.18 * saturate(slope * 0.6) * (1.0 - shelf);
+        water *= 1.0 + 0.06 * fbm(dir * 40.0 + s + 31.0, 3) * shelf;
+        col = mix(water, seabed * 0.9, tr * 0.85);
+        if (useField) {
+            float t = fs.temperature;
+            // Coral reefs: warm, clear, very shallow water; turquoise lagoons
+            // with patchy reef flats.
+            float reefZone = smoothstep(19.0, 24.0, t) * (1.0 - smoothstep(0.015, 0.05, dKm));
+            float reefs = smoothstep(0.1, 0.4, fbm(dir * 120.0 + s + 17.0, 4));
+            col = mix(col, mix(float3(0.10, 0.45, 0.45), float3(0.45, 0.42, 0.32), reefs * 0.6), reefZone * 0.7);
+            // Turbid coastal water: sediment plumes off river mouths, and a
+            // muddy fringe on wet coasts.
+            if (dKm < 0.3) {
+                float2 rv = riverDistance(dir, F, P.fieldN, s);
+                float plume = (1.0 - smoothstep(2.0, 14.0 + 20.0 * rv.y, rv.x)) * (0.3 + 0.7 * rv.y);
+                float fringe = (1.0 - smoothstep(0.005, 0.06, dKm)) * saturate(fs.rain * 1.5) * 0.5;
+                float turbid = saturate(max(plume, fringe)) * (1.0 - smoothstep(0.05, 0.3, dKm));
+                col = mix(col, float3(0.20, 0.18, 0.11) * (0.8 + 0.4 * fbm(dir * 60.0 + s, 3)), turbid * 0.6);
+            }
+        }
     }
     // Ice caps: area above |sin(lat)| = 1 - iceCoverage equals iceCoverage exactly.
     float iceLine = 1.0 - P.iceCoverage;
