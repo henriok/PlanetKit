@@ -50,7 +50,14 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     scratch[g * g + gid.y * g + gid.x] = float4(h.y, lake, 0, 0);
 }
 
-inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F) {
+// Fresh water (rivers, shallow lakes) colour: shared so rivers and lakes match.
+inline float3 freshWater(constant PlanetParams &P, float depth) {
+    return mix(P.oceanColor * 2.6 + float3(0.02, 0.07, 0.05), P.oceanColor * 1.2, depth);
+}
+
+inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F,
+                           thread float &waterOut) {
+    waterOut = 0.0;
     float3 s = P.seedOffset;
     float lat = abs(dir.y);
     // Height above sea level; worlds without oceans use the datum instead.
@@ -84,11 +91,9 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     }
     // Exposed rock on steep slopes and high altitudes.
     col = mix(col, rock, saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
-    float alpha = 0.0;
     if (above < 0.0 && hasOcean) {
         float depth = saturate(-above * 3.0);
         col = mix(P.oceanColor * 2.4 + float3(0.02, 0.06, 0.05), P.oceanColor, sqrt(depth));
-        alpha = 1.0;
     }
     // Ice caps: area above |sin(lat)| = 1 - iceCoverage equals iceCoverage exactly.
     float iceLine = 1.0 - P.iceCoverage;
@@ -108,12 +113,12 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         float bank = 1.0 - smoothstep(1.0, 5.0, rv.x);
         col = mix(col, col * float3(0.7, 0.95, 0.7), bank * 0.5 * saturate(P.vegetation * 2.0));
         float water = 1.0 - smoothstep(0.6, 1.0, rv.x);
-        col = mix(col, P.oceanColor * 1.8 + float3(0.01, 0.03, 0.03), water * (1.0 - ice));
-        if (water > 0.5) alpha = 1.0;
+        // Wide rivers look slightly deeper than thin threads.
+        col = mix(col, freshWater(P, 0.25 * rv.y), water * (1.0 - ice));
+        if (water * (1.0 - ice) > 0.5) waterOut = 1.0;
     }
     (void)temp;
     col = mix(col, float3(0.92, 0.94, 0.97), ice);
-    if (ice > 0.5) alpha = 0.3;
     return col;
 }
 
@@ -180,17 +185,18 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float h = scratch[y * g + x].w;
     float lakeLevel = scratch[g * g + y * g + x].y;
     bool inLake = h < lakeLevel && h >= P.waterLevel;
-    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F) : giantColor(up, P);
+    float river = 0.0;
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river) : giantColor(up, P);
     if (inLake) {
         // Fresh water: like shallow sea, a touch greener; darker with depth.
-        float depth = saturate((lakeLevel - h) * 20.0);
-        col = mix(P.oceanColor * 2.6 + float3(0.02, 0.07, 0.05), P.oceanColor * 1.2, depth);
+        col = freshWater(P, saturate((lakeLevel - h) * 20.0));
     }
-    float spec = (h < P.waterLevel || inLake) ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
+    bool water = h < P.waterLevel || inLake || river > 0.5;
+    float spec = water ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
     SurfaceVertex v;
     v.position = c - I.patchCentre;
     v.morph = coarse - c;
-    v.normal = (h < P.waterLevel || inLake) ? up : n;
+    v.normal = water ? up : n;
     v.color = float4(col, spec);
     v.cloud = (P.kind == 0 && P.cloudCoverage > 0.01) ? cloudDensity(up, P, clamp(5 + I.depth, 6, 13)) : 0.0;
     out[gid.y * N + gid.x] = v;
@@ -225,7 +231,8 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
     float lat = M_PI_2_F - (float(gid.y) + 0.5) / float(size.y) * M_PI_F;
     float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
     float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 6) : 0.0;
-    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F) : giantColor(d, P);
+    float wtr;
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr) : giantColor(d, P);
     c = pow(saturate(c), 1.0 / 2.2);
     out[gid.y * size.x + gid.x] = uchar4(uchar3(c * 255.0), 255);
 }

@@ -19,6 +19,8 @@ public struct GlobalFields: Sendable {
     public let river: [Float]
     /// Lake surface height per cell, or -1e9 where there is no lake.
     public let lake: [Float]
+    /// Extra moisture from nearby rivers and lakes (0...~0.75).
+    public let wetness: [Float]
     public let seconds: Double
 }
 
@@ -112,14 +114,40 @@ extension PlanetRenderer {
                 && lake[c] < -1e8 {
                 river[c] = min(1, 0.04 + log10(hy.accumulation[c] / riverStart) / 3.4)
             }
+            // Lake outlets: the lake cell that spills into dry land carries the
+            // river segment out to the rim, so the outflow is connected.
+            for c in 0..<grid.cellCount where lake[c] > -1e8 && hy.accumulation[c] > riverStart {
+                let d = Int(hy.downstream[c])
+                if d >= 0 && lake[d] < -1e8 {
+                    river[c] = min(1, 0.04 + log10(hy.accumulation[c] / riverStart) / 3.4)
+                }
+            }
+        }
+        // Wetness: rivers and lakes water the land around them (floodplains,
+        // groundwater, irrigation-like oases). Spread a few cells and fed into
+        // the rain used by the biome classification, so arid land along a river
+        // turns fertile.
+        var wet = [Float](repeating: 0, count: grid.cellCount)
+        if hasOcean {
+            for c in 0..<grid.cellCount where heights[c] > sea {
+                wet[c] = lake[c] > -1e8 ? 0.6 : (river[c] > 0 ? 0.25 + 0.5 * river[c] : 0)
+            }
+            for _ in 0..<3 {
+                let src = wet
+                for c in 0..<grid.cellCount {
+                    var m: Float = src[c]
+                    for k in 0..<8 { m = max(m, src[Int(nb[c * 8 + k])] * 0.6) }
+                    wet[c] = m
+                }
+            }
         }
         let biomes = (0..<grid.cellCount).map { c in
             Biome.classify(ocean: hasOcean && heights[c] <= sea, temperature: climate.temperature[c],
-                           rain: climate.rain[c], km: max(0, (heights[c] - (cp.datum ?? sea)) * i.kmPerUnit),
+                           rain: min(1, climate.rain[c] + wet[c]), km: max(0, (heights[c] - (cp.datum ?? sea)) * i.kmPerUnit),
                            vegetation: i.vegetation, hasWater: hasOcean)
         }
         return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
-                            climate: climate, biomes: biomes, river: river, lake: lake, seconds: Date().timeIntervalSince(i.t0))
+                            climate: climate, biomes: biomes, river: river, lake: lake, wetness: wet, seconds: Date().timeIntervalSince(i.t0))
     }
 
     /// Land heights plus smoothed per-cell random relief (ocean untouched).
@@ -165,10 +193,12 @@ extension PlanetRenderer {
             // ocean albedo (dark band) or blend it into the coast.
             var b = f.biomes[c]
             if b == .ocean || b == .seaIce {
-                b = Biome.classify(ocean: false, temperature: f.climate.temperature[c], rain: f.climate.rain[c],
+                b = Biome.classify(ocean: false, temperature: f.climate.temperature[c], rain: min(1, f.climate.rain[c] + f.wetness[c]),
                                    km: 0, vegetation: landVegetation, hasWater: f.seaLevel > -1)
             }
-            p[c * 2] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c], f.climate.rain[c], f.river[c])
+            // Rain as seen by the biomes includes river/lake wetness.
+            p[c * 2] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c],
+                             min(1, f.climate.rain[c] + f.wetness[c]), f.river[c])
             // b: x = downstream cell index (exact in Float below 2^24, -1 = none),
             // y = river strength there, w = eroded cell height. Biome colour is
             // classified per vertex, so it is not stored.
