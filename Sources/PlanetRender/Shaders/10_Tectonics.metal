@@ -90,7 +90,11 @@ inline float craters(float3 p, float density, float3 seed, int levels, float rad
             float r = 0.15 + 0.3 * float((hv >> 8) & 255u) / 255.0;
             float3 off = c - centre;
             float d = length(off) / r;
-            if (length(off) > 1.3) continue;
+            // Centres beyond the 3x3x3 search lie >= 1.1 lattice units away, so
+            // every crater must fade to zero by 1.0 or it would leave a step.
+            float lr = length(off);
+            if (lr > 1.0) continue;
+            float window = 1.0 - smoothstep(0.7, 1.0, lr);
             float rRad = r / scale;                  // crater radius in planet radii
             float rKm = rRad * radiusKm;
             float age = float((hv >> 16) & 255u) / 255.0;   // 0 young ... 1 old
@@ -105,15 +109,16 @@ inline float craters(float3 p, float density, float3 seed, int levels, float rad
             }
             float rimW = mix(3.2, 2.0, age);
             float rim = exp(-pow((d - 1.0) * rimW, 2.0)) * 0.35 * (1.0 - 0.5 * age);
-            float ejecta = d > 1.0 ? 0.08 * exp(-(d - 1.0) * 2.5) : 0.0;
-            h += (bowl + rim + ejecta) * depth;
+            // Ejecta blanket: continuous at the rim (no step inside the bowl).
+            float ejecta = 0.08 * (d > 1.0 ? exp(-(d - 1.0) * 2.5) : 1.0);
+            h += (bowl + rim + ejecta) * depth * window;
             // Albedo: fresh ejecta blanket and rays fade with age.
             float young = saturate(1.0 - age * 3.0);
             if (young > 0.0 && d > 0.8) {
                 float ray = gnoise(normalize(off) * 9.0 + float3(k)) * 0.5 + 0.5;
                 ray = pow(saturate(ray), 4.0) * 3.0;
-                float reach = exp(-(d - 1.0) / 1.6) * (1.0 - smoothstep(0.6, 1.2, length(off)));
-                bright += young * (ray * reach + 0.6 * exp(-(d - 1.0) * 3.0));
+                float reach = exp(-(d - 1.0) / 1.6) * window;
+                bright += young * (ray * reach + 0.6 * exp(-(d - 1.0) * 3.0) * window);
             }
             if (d < 1.0) bright += young * 0.3;
         }
