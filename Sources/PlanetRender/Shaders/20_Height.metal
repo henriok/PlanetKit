@@ -5,7 +5,9 @@ using namespace metal;
 // lodOctaves grows with patch depth, so zooming adds detail indefinitely.
 // Returns (height, coarse height): the coarse value uses `coarseOctaves`, the
 // detail of the parent patch, so the renderer can morph between levels.
-inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F, int lodOctaves, int coarseOctaves) {
+inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F,
+                                 int lodOctaves, int coarseOctaves, thread float &craterBright) {
+    craterBright = 0;
     float3 s = P.seedOffset;
     float h;
     if (P.plateCount > 0) {
@@ -66,12 +68,27 @@ inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Pla
     float hc = h + coarseDetail;
     h += detail;
     if (P.craterDensity > 0.001) {
-        int co = min(lodOctaves / 2 + 2, 7), cc = min(coarseOctaves / 2 + 2, 7);
-        float cr = craters(p, P.craterDensity, s, co) * 0.5;
+        // Crater depth is physical (km from crater size), converted to height
+        // units, so it no longer shrinks with the mountain-height setting.
+        // More levels: small craters reach down to ~100 m at deep zoom.
+        int co = min(lodOctaves / 2 + 3, 9), cc = min(coarseOctaves / 2 + 3, 9);
+        // Air burns up small impactors and weather erases small craters:
+        // only the largest levels survive on worlds with an atmosphere.
+        int maxLevels = P.atmoDensity > 0.3 ? 3 : (P.atmoDensity > 0.05 ? 5 : 9);
+        co = min(co, maxLevels); cc = min(cc, maxLevels);
+        float toUnits = 1.0 / max(P.mountainScale, 1e-5);
+        float bc;
+        float cr = craters(p, P.craterDensity, s, co, P.radiusKm, craterBright) * toUnits;
         h += cr;
-        hc += cc == co ? cr : craters(p, P.craterDensity, s, cc) * 0.5;
+        hc += cc == co ? cr : craters(p, P.craterDensity, s, cc, P.radiusKm, bc) * toUnits;
     }
     return float2(h, hc);
+}
+
+inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F,
+                                int lodOctaves, int coarseOctaves) {
+    float b;
+    return terrainHeightPairB(p, P, plates, F, lodOctaves, coarseOctaves, b);
 }
 
 inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F, int lodOctaves) {

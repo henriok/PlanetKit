@@ -44,11 +44,12 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     float v = (float(gid.y) - 1.0) / float(I.grid - 1);
     float3 dir = normalize(cubeToSphere(I.faceOrigin + I.faceU * u + I.faceV * v));
     // Fine height for this level and coarse height with the parent's octaves.
-    float2 h = P.kind == 0 ? terrainHeightPair(dir, P, plates, F, I.octaves, I.coarseOctaves) : float2(0);
+    float cb = 0;
+    float2 h = P.kind == 0 ? terrainHeightPairB(dir, P, plates, F, I.octaves, I.coarseOctaves, cb) : float2(0);
     scratch[gid.y * g + gid.x] = float4(dir, h.x);
     // Lake surface (or very low): vertices below it are flooded like the sea.
     float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(dir, F, P.fieldN).lake : -1e9;
-    scratch[g * g + gid.y * g + gid.x] = float4(h.y, lake, 0, 0);
+    scratch[g * g + gid.y * g + gid.x] = float4(h.y, lake, cb, 0);
 }
 
 // Fresh water (rivers, shallow lakes) colour: shared so rivers and lakes match.
@@ -242,6 +243,13 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     if (inLake) {
         // Fresh water: like shallow sea, a touch greener; darker with depth.
         col = freshWater(P, saturate((lakeLevel - h) * 20.0));
+    }
+    // Impact craters: fresh ejecta and rays are bright (immature regolith);
+    // the space-weathered surroundings stay dark. Strongest without air.
+    if (P.kind == 0 && P.craterDensity > 0.001 && !(h < P.waterLevel) && !inLake) {
+        float cb = scratch[g * g + y * g + x].z;
+        float airless = 1.0 - saturate(P.atmoDensity * 4.0);
+        col *= 1.0 + saturate(cb) * mix(0.25, 0.9, airless);
     }
     bool water = h < P.waterLevel || inLake || river > 0.5;
     // Alpha: 1 = water (specular). Land carries a roughness 0...0.45 for the

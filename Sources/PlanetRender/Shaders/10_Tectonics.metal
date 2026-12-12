@@ -67,10 +67,16 @@ inline TectonicSample tectonics(float3 p, constant Plate *plates, int count, flo
     return s;
 }
 
-// Multi-scale impact craters: bowl, raised rim and faint ejecta.
-inline float craters(float3 p, float density, float3 seed, int levels) {
+// Multi-scale impact craters. Each level has 2.7x smaller craters on a 2.7x
+// finer lattice, so counts grow ~7x per level: N(>D) ∝ D^-2, like real
+// cratered surfaces. Depth follows crater size (not mountain height): small
+// craters are deep bowls (depth/diameter ~0.2), large ones complex, shallow,
+// flat-floored with a central peak. Old craters are worn; young ones are
+// bright with ejecta rays. Height in radii; `bright` receives the albedo cue.
+inline float craters(float3 p, float density, float3 seed, int levels, float radiusKm, thread float &bright) {
     float h = 0;
     float scale = 3.0;
+    bright = 0;
     for (int l = 0; l < levels; l++) {
         float3 c = p * scale + seed;
         int3 cell = int3(floor(c));
@@ -82,12 +88,34 @@ inline float craters(float3 p, float density, float3 seed, int levels) {
             if (float(hv & 255u) / 255.0 > density) continue;
             float3 centre = float3(k) + 0.5 + 0.4 * hashVec(k + int3(7));
             float r = 0.15 + 0.3 * float((hv >> 8) & 255u) / 255.0;
-            float d = length(c - centre) / r;
-            if (d > 2.2) continue;
-            float bowl = d < 1.0 ? (d * d - 1.0) : 0.0;
-            float rim = exp(-pow((d - 1.0) * 3.2, 2.0)) * 0.35;
+            float3 off = c - centre;
+            float d = length(off) / r;
+            if (length(off) > 1.3) continue;
+            float rRad = r / scale;                  // crater radius in planet radii
+            float rKm = rRad * radiusKm;
+            float age = float((hv >> 16) & 255u) / 255.0;   // 0 young ... 1 old
+            float complexity = smoothstep(4.0, 20.0, rKm);
+            float depth = rRad * 0.4 / (1.0 + rKm / 8.0) * (1.0 - 0.6 * age);
+            // Bowl, flattened into a floor for complex craters.
+            float bowl = 0.0;
+            if (d < 1.0) {
+                float b = d * d - 1.0;
+                bowl = max(b, -1.0 + 0.55 * complexity);
+                bowl += complexity * 0.35 * exp(-pow(d / 0.15, 2.0));   // central peak
+            }
+            float rimW = mix(3.2, 2.0, age);
+            float rim = exp(-pow((d - 1.0) * rimW, 2.0)) * 0.35 * (1.0 - 0.5 * age);
             float ejecta = d > 1.0 ? 0.08 * exp(-(d - 1.0) * 2.5) : 0.0;
-            h += (bowl + rim + ejecta) * 0.6 / scale;
+            h += (bowl + rim + ejecta) * depth;
+            // Albedo: fresh ejecta blanket and rays fade with age.
+            float young = saturate(1.0 - age * 3.0);
+            if (young > 0.0 && d > 0.8) {
+                float ray = gnoise(normalize(off) * 9.0 + float3(k)) * 0.5 + 0.5;
+                ray = pow(saturate(ray), 4.0) * 3.0;
+                float reach = exp(-(d - 1.0) / 1.6) * (1.0 - smoothstep(0.6, 1.2, length(off)));
+                bright += young * (ray * reach + 0.6 * exp(-(d - 1.0) * 3.0));
+            }
+            if (d < 1.0) bright += young * 0.3;
         }
         scale *= 2.7;
     }
