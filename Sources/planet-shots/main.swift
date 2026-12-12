@@ -117,6 +117,24 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
             for c in f.heights.indices where f.heights[c] > f.seaLevel { let d = Int(f.hydrology.downstream[c]); if d >= 0 { upN[d] += 1 } }
             let land = f.heights.indices.filter { f.heights[$0] > f.seaLevel }
             let multi = land.filter { upN[$0] >= 2 }.count
+            do {
+                let land = f.heights.indices.filter { f.heights[$0] > f.seaLevel }
+                let depth = land.map { f.hydrology.filled[$0] - f.heights[$0] }
+                for t: Float in [1e-4, 1e-3, 5e-3, 1e-2, 3e-2] {
+                    print(String(format: "lake depth > %.4f: %.1f%% of land", t, Double(depth.filter { $0 > t }.count) / Double(land.count) * 100))
+                }
+                let inLake = rc.filter { f.hydrology.filled[$0] - f.heights[$0] > 1e-4 }.count
+                print("river cells inside filled depressions: \(inLake) of \(rc.count)")
+                // Every drawn river must end in the ocean, a lake, or a drawn river.
+                var deadEnds = 0
+                for c in rc {
+                    let d = Int(f.hydrology.downstream[c])
+                    if d < 0 || f.heights[d] <= f.seaLevel || f.river[d] > 0 || f.lake[d] > -1e8 { continue }
+                    deadEnds += 1
+                }
+                let lakeCells = f.lake.filter { $0 > -1e8 }.count
+                print("lakes \(lakeCells) cells (\(String(format: "%.1f", Double(lakeCells) / Double(land.count) * 100))% of land), dead-end river cells \(deadEnds)")
+            }
             print("heads \(heads) mouths \(mouths); land cells with >=2 inflows \(multi) of \(land.count)")
             print("river cells \(rc.count) of \(f.river.count) (\(withDown) drain), confluences \(conf), thin \(thin)")
         }

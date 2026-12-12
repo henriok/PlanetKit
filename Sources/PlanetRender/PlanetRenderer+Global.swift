@@ -17,6 +17,8 @@ public struct GlobalFields: Sendable {
     public let biomes: [Biome]
     /// River strength 0...1 per cell (0 = no river).
     public let river: [Float]
+    /// Lake surface height per cell, or -1e9 where there is no lake.
+    public let lake: [Float]
     public let seconds: Double
 }
 
@@ -95,8 +97,19 @@ extension PlanetRenderer {
         // decades of catchment area, so trees show many thin branches.
         let riverStart = Float(grid.cellCount) / 221_184 * 4
         var river = [Float](repeating: 0, count: grid.cellCount)
+        // Lakes: depressions filled deeper than a threshold become standing water
+        // (rendered as water at the spill level). Rivers inside a lake are not
+        // drawn; the flow re-emerges at the outlet, so no rings or dead ends.
+        let lakeDepth: Float = 0.004
+        var lake = [Float](repeating: -1e9, count: grid.cellCount)
         if hasOcean {
-            for c in 0..<grid.cellCount where heights[c] > sea && hy.accumulation[c] > riverStart {
+            for c in 0..<grid.cellCount where heights[c] > sea && hy.filled[c] - heights[c] > lakeDepth {
+                lake[c] = hy.filled[c]
+            }
+        }
+        if hasOcean {
+            for c in 0..<grid.cellCount where heights[c] > sea && hy.accumulation[c] > riverStart
+                && lake[c] < -1e8 {
                 river[c] = min(1, 0.04 + log10(hy.accumulation[c] / riverStart) / 3.4)
             }
         }
@@ -106,7 +119,7 @@ extension PlanetRenderer {
                            vegetation: i.vegetation, hasWater: hasOcean)
         }
         return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
-                            climate: climate, biomes: biomes, river: river, seconds: Date().timeIntervalSince(i.t0))
+                            climate: climate, biomes: biomes, river: river, lake: lake, seconds: Date().timeIntervalSince(i.t0))
     }
 
     /// Land heights plus smoothed per-cell random relief (ocean untouched).
@@ -161,7 +174,7 @@ extension PlanetRenderer {
             // classified per vertex, so it is not stored.
             _ = b
             let d = Int(f.hydrology.downstream[c])
-            p[c * 2 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, 0, f.heights[c])
+            p[c * 2 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, f.lake[c], f.heights[c])
         }
         fieldBuffer = buf
         fieldN = Int32(f.grid.n)

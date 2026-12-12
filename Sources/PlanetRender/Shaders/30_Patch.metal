@@ -45,7 +45,9 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     // Fine height for this level and coarse height with the parent's octaves.
     float2 h = P.kind == 0 ? terrainHeightPair(dir, P, plates, F, I.octaves, I.coarseOctaves) : float2(0);
     scratch[gid.y * g + gid.x] = float4(dir, h.x);
-    scratch[g * g + gid.y * g + gid.x] = float4(h.y, 0, 0, 0);
+    // Lake surface (or very low): vertices below it are flooded like the sea.
+    float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(dir, F, P.fieldN).lake : -1e9;
+    scratch[g * g + gid.y * g + gid.x] = float4(h.y, lake, 0, 0);
 }
 
 inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F) {
@@ -152,14 +154,14 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float amp = P.mountainScale;
     auto pos = [&](int xi, int yi) {
         float4 s = scratch[yi * g + xi];
-        float hh = max(s.w, P.waterLevel);
+        float hh = max(max(s.w, P.waterLevel), scratch[g * g + yi * g + xi].y);
         return s.xyz * (1.0 + hh * amp);
     };
     // Coarse shape: what the parent patch shows here. The parent has every
     // second vertex and one octave less; in-between vertices lie on its edges.
     auto coarsePos = [&](int xi, int yi) {
         float4 s = scratch[yi * g + xi];
-        float hh = max(scratch[g * g + yi * g + xi].x, P.waterLevel);
+        float hh = max(max(scratch[g * g + yi * g + xi].x, P.waterLevel), scratch[g * g + yi * g + xi].y);
         return s.xyz * (1.0 + hh * amp);
     };
     int gx = int(gid.x), gy = int(gid.y);
@@ -176,12 +178,19 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     if (dot(n, up) < 0) n = -n;
     float slope = 1.0 - dot(n, up);
     float h = scratch[y * g + x].w;
+    float lakeLevel = scratch[g * g + y * g + x].y;
+    bool inLake = h < lakeLevel && h >= P.waterLevel;
     float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F) : giantColor(up, P);
-    float spec = h < P.waterLevel ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
+    if (inLake) {
+        // Fresh water: like shallow sea, a touch greener; darker with depth.
+        float depth = saturate((lakeLevel - h) * 20.0);
+        col = mix(P.oceanColor * 2.6 + float3(0.02, 0.07, 0.05), P.oceanColor * 1.2, depth);
+    }
+    float spec = (h < P.waterLevel || inLake) ? 1.0 : (col.b > 0.85 ? 0.3 : 0.0);
     SurfaceVertex v;
     v.position = c - I.patchCentre;
     v.morph = coarse - c;
-    v.normal = h < P.waterLevel ? up : n;
+    v.normal = (h < P.waterLevel || inLake) ? up : n;
     v.color = float4(col, spec);
     v.cloud = (P.kind == 0 && P.cloudCoverage > 0.01) ? cloudDensity(up, P, clamp(5 + I.depth, 6, 13)) : 0.0;
     out[gid.y * N + gid.x] = v;

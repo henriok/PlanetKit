@@ -13,6 +13,7 @@ struct FieldSample {
     float dh, temperature, rain, river;
     float3 biome;
     float cellHeight;
+    float lake;       // lake surface height, very negative where none
 };
 
 // Face frames: must match CubeGrid.axes in Swift.
@@ -58,7 +59,7 @@ inline FieldCell fieldCell(device const FieldCell *F, int n, int f, int i, int j
 }
 
 inline FieldSample sampleField(float3 d, device const FieldCell *F, int n) {
-    FieldSample s = { 0, 15, 0.5, 0, float3(0.2, 0.3, 0.1), 0 };
+    FieldSample s = { 0, 15, 0.5, 0, float3(0.2, 0.3, 0.1), 0, -1e9 };
     if (n <= 0) return s;
     int f; float a, b;
     fieldFace(d, f, a, b);
@@ -73,6 +74,10 @@ inline FieldSample sampleField(float3 d, device const FieldCell *F, int n) {
     float4 B = mix(mix(c00.b, c10.b, tx), mix(c01.b, c11.b, tx), ty);
     s.dh = A.x; s.temperature = A.y; s.rain = A.z; s.river = A.w;
     s.biome = B.rgb; s.cellHeight = B.w;
+    // Lake level: nearest-cell (not interpolated, -1e9 would smear), so the
+    // shoreline comes from the vertex height crossing the level.
+    int nx = clamp(int(floor(x + 0.5)), 0, n - 1), ny = clamp(int(floor(y + 0.5)), 0, n - 1);
+    s.lake = F[(f * n + ny) * n + nx].b.z;
     return s;
 }
 
@@ -145,12 +150,17 @@ inline float2 riverDistance(float3 d, device const FieldCell *F, int n, float3 s
     for (int dj = -1; dj <= 1; dj++)
     for (int di = -1; di <= 1; di++) {
         FieldCell c = fieldCell(F, n, f, ci + di, cj + dj);
-        if (c.a.w <= 0.0 || c.b.x < 0.0) continue;
+        if (c.a.w <= 0.0) continue;
         // Recover this cell's index from the neighbour lookup by its direction.
         float3 m, u, v; faceFrame(f, m, u, v);
         float aa = (float(ci + di) + 0.5) / float(n) * 2 - 1, bb = (float(cj + dj) + 0.5) / float(n) * 2 - 1;
         float3 p0 = normalize(m + u * aa + v * bb);
-        float3 p1 = fieldCellDir(int(c.b.x), n);
+        // River mouth (downstream is ocean): extend 1.5 cells along the flow
+        // direction so the channel reaches the fractal coastline.
+        float3 p1;
+        if (c.b.x < 0.0) continue;
+        p1 = fieldCellDir(int(c.b.x), n);
+        if (c.b.y <= 0.0) p1 = normalize(p0 + (p1 - p0) * 2.5);
         // Point–segment distance on the tangent plane (small angles).
         float3 e = p1 - p0, q = w - p0;
         float t = saturate(dot(q, e) / max(dot(e, e), 1e-12));
