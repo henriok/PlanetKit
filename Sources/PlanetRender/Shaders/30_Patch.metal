@@ -21,6 +21,7 @@ struct SurfaceVertex {
     packed_float4 color;    // rgb albedo, a = specular/water mask
     float cloud;            // cloud density above this vertex (cached with the patch)
     packed_float3 morph;    // offset to the parent patch's shape at this vertex (geomorphing)
+    packed_float4 style;    // micro-relief weights: forest, plains, sand, rock (all 0 = snow/water)
 };
 
 inline float3 cubeToSphere(float3 c) {
@@ -56,8 +57,9 @@ inline float3 freshWater(constant PlanetParams &P, float depth) {
 }
 
 inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F,
-                           thread float &waterOut) {
+                           thread float &waterOut, thread int &classOut) {
     waterOut = 0.0;
+    classOut = 1;
     float3 s = P.seedOffset;
     float lat = abs(dir.y);
     // Height above sea level; worlds without oceans use the datum instead.
@@ -117,6 +119,15 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         col = mix(col, freshWater(P, 0.25 * rv.y), water * (1.0 - ice));
         if (water * (1.0 - ice) > 0.5) waterOut = 1.0;
     }
+    // Surface class for micro detail: 0 forest, 1 plains (grass, shrub,
+    // savanna, tundra), 2 sand, 3 snow/ice, 4 rock.
+    if (useField) {
+        if (vb.w > 0.9) classOut = 0;
+        else if (vb.w > 0.2) classOut = 1;
+        else classOut = vb.r > vb.b * 1.6 ? 2 : 4;
+    }
+    if (saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6) > 0.5) classOut = 4;
+    if (ice > 0.5) classOut = 3;
     (void)temp;
     col = mix(col, float3(0.92, 0.94, 0.97), ice);
     return col;
@@ -185,25 +196,48 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float h = scratch[y * g + x].w;
     float lakeLevel = scratch[g * g + y * g + x].y;
     bool inLake = h < lakeLevel && h >= P.waterLevel;
-    float river = 0.0;
-    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river) : giantColor(up, P);
+    float river = 0.0; int cls = 1;
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls) : giantColor(up, P);
+    float4 styleW = float4(0);  // forest, plains, sand, rock; snow = none of them
     if (P.kind == 0 && !(h < P.waterLevel) && !inLake && river < 0.5) {
         // Curvature from the height Laplacian, relative to vertex spacing:
-        // valleys collect water and soil (darker, greener), crests are dry and
-        // bare (lighter). Relief then shows in albedo even without shadows.
+        // valleys collect water and soil, crests are dry and bare.
         float lap = 0.25 * (scratch[y * g + x - 1].w + scratch[y * g + x + 1].w +
                             scratch[(y - 1) * g + x].w + scratch[(y + 1) * g + x].w) - h;
         float spacing = length(scratch[y * g + x + 1].xyz - scratch[y * g + x - 1].xyz) * 0.5;
         float curv = clamp(lap * amp / max(spacing, 1e-7) * 4.0, -1.0, 1.0);
-        float veg = saturate(col.g / max(col.r, 1e-3) - 0.9);
-        col *= 1.0 - 0.22 * curv;
-        col = mix(col, col * float3(0.85, 1.05, 0.8), saturate(curv) * veg);
-        // Biome-specific patchiness: vegetated ground breaks into stands and
-        // clearings, bare ground into strata and scree tones.
         float3 lp = up * (P.radiusKm / 3.0) + P.seedOffset;
-        float patchy = fbm(lp, 4);
-        col *= 1.0 + patchy * mix(0.12, 0.3, veg);
-        col = mix(col, col * float3(1.08, 1.0, 0.9), saturate(fbm(lp * 0.37 + 5.0, 3)) * (1.0 - veg) * 0.5);
+        float km = h * amp * P.radiusKm;
+        if (cls == 0) {
+            // Forest: stands and clearings, damp green hollows.
+            styleW.x = 1;
+            col *= (1.0 - 0.22 * curv) * (1.0 + fbm(lp, 4) * 0.3);
+            col = mix(col, col * float3(0.85, 1.05, 0.8), saturate(curv));
+        } else if (cls == 1) {
+            // Plains: broad, soft tonal swathes; greener only in shallow swales.
+            styleW.y = 1;
+            col *= (1.0 - 0.08 * curv) * (1.0 + fbm(lp * 0.25, 3) * 0.1);
+            col = mix(col, col * float3(0.9, 1.06, 0.85), saturate(curv) * 0.6);
+            col = mix(col, col * float3(1.1, 1.05, 0.9), saturate(fbm(lp * 0.6 + 9.0, 3)) * 0.4);
+        } else if (cls == 2) {
+            // Sand: dune fields as long wind-aligned bands, pale crests, darker
+            // interdune flats and reddish gravel in hollows.
+            styleW.z = 1;
+            float3 wind = normalize(cross(up, float3(0, 1, 0)) + 1e-4);
+            float band = sin(dot(up, wind) * P.radiusKm * 1.6 + fbm(lp * 0.5, 3) * 4.0);
+            col *= 1.0 + 0.07 * band - 0.1 * curv;
+            col = mix(col, col * float3(1.08, 0.92, 0.8), saturate(curv) * 0.5);
+        } else if (cls == 3) {
+            // Snow: nearly uniform, faint blue in sheltered hollows.
+            col = mix(col, col * float3(0.88, 0.93, 1.02), saturate(curv) * 0.6);
+            col *= 1.0 + fbm(lp * 0.5, 2) * 0.03;
+        } else {
+            // Rock: strata banded by height, warped; dark gullies, pale ridges, scree.
+            styleW.w = 1;
+            float strata = sin(km * 9.0 + fbm(lp * 0.3, 3) * 3.0);
+            col *= (1.0 - 0.3 * curv) * (1.0 + 0.1 * strata);
+            col = mix(col, col * float3(1.1, 1.0, 0.88), saturate(fbm(lp * 0.4 + 3.0, 3)) * 0.4);
+        }
     }
     if (inLake) {
         // Fresh water: like shallow sea, a touch greener; darker with depth.
@@ -222,6 +256,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.morph = coarse - c;
     v.normal = water ? up : n;
     v.color = float4(col, spec);
+    v.style = styleW;
     v.cloud = (P.kind == 0 && P.cloudCoverage > 0.01) ? cloudDensity(up, P, clamp(5 + I.depth, 6, 13)) : 0.0;
     out[gid.y * N + gid.x] = v;
     // Skirts: a lowered copy of each edge vertex hides cracks between LOD levels.
@@ -255,8 +290,8 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
     float lat = M_PI_2_F - (float(gid.y) + 0.5) / float(size.y) * M_PI_F;
     float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
     float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 6) : 0.0;
-    float wtr;
-    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr) : giantColor(d, P);
+    float wtr; int cls;
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls) : giantColor(d, P);
     c = pow(saturate(c), 1.0 / 2.2);
     out[gid.y * size.x + gid.x] = uchar4(uchar3(c * 255.0), 255);
 }

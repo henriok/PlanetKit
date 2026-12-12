@@ -65,5 +65,5 @@ struct GPUShellUniforms {
     var pad: SIMD3<Float> = .zero
 }
 
-/// Bytes per SurfaceVertex (position, normal, colour, cloud, morph = 56).
-let surfaceVertexStride = 56
+/// Bytes per SurfaceVertex (position, normal, colour, cloud, morph, style = 72).
+let surfaceVertexStride = 72

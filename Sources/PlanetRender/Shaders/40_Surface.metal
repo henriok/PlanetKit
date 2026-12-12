@@ -33,25 +33,33 @@ struct VOut {
     float3 viewDir;
     float3 worldDir;
     float spacing [[flat]]; // patch vertex spacing in planet radii
+    float4 style;           // forest, plains, sand, rock weights
 };
 
 // Per-pixel relief below the vertex grid: octaves of gradient noise from the
 // vertex spacing down to the pixel footprint (no aliasing, no textures).
 // Returns the slope gradient (planet frame) in xyz and a signed relief value
-// in w used as a cavity/ridge cue in albedo.
-inline float4 microRelief(float3 d, float spacing, float footprint, float3 seed) {
+// in w used as a cavity/ridge cue in albedo. `ridge` folds the noise into
+// sharp crests (rock); `stretch` squashes it along one axis (dunes).
+inline float4 microRelief(float3 d, float spacing, float footprint, float3 seed,
+                          float ridge, float3 stretch, int octaves) {
     float3 g = 0; float r = 0;
     float lambda = spacing * 2.0;
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < octaves; i++) {
         float fade = smoothstep(1.5, 4.0, lambda / max(footprint, 1e-9));
         if (fade <= 0.0) break;
-        float3 p = d / lambda + seed + float(i) * 13.7;
+        float3 p = d * stretch / lambda + seed + float(i) * 13.7;
         const float e = 0.08;
         float n0 = gnoise(p);
         float3 dn = float3(gnoise(p + float3(e, 0, 0)), gnoise(p + float3(0, e, 0)), gnoise(p + float3(0, 0, e))) - n0;
+        // Ridged fold: |n| turns zero crossings into creases.
+        float sgn = n0 >= 0 ? 1.0 : -1.0;
+        float3 grad = dn / e * stretch;
+        grad = mix(grad, -sgn * grad, ridge);
+        float val = mix(n0, 0.5 - abs(n0), ridge);
         // Height amplitude ∝ wavelength gives the same slope at every octave.
-        g += dn / e * fade * 0.5;
-        r += n0 * fade * 0.5;
+        g += grad * fade * 0.5;
+        r += val * fade * 0.5;
         lambda *= 0.5;
     }
     return float4(g, r);
@@ -90,6 +98,7 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.viewDir = -camRel;
     o.worldDir = normalize(camRel + P.cameraRel);
     o.spacing = 2.0 / float(1 << max(D.depth, 0)) * 0.9 / 32.0;
+    o.style = float4(v.style);
     return o;
 }
 
@@ -101,16 +110,31 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     float3 albedo = in.color;
     if (in.spec < 0.5 && P.kind == 0) {
         // Land: perturb the normal with sub-vertex relief and shade cavities,
-        // so terrain reads even under a high sun.
+        // so terrain reads even under a high sun. Character per surface class:
+        // forest = lumpy canopy, plains = gentle swells, sand = wind-aligned
+        // dunes, snow = soft drifts, rock = sharp ridged crags.
         float rough = in.spec / 0.45;
+        float4 w = saturate(in.style);
+        float snow = saturate(1.0 - w.x - w.y - w.z - w.w);
         float3x3 R = float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz);
         float3 ld = transpose(R) * up;
         float footprint = length(fwidth(in.viewDir));
-        float4 m = microRelief(ld, in.spacing, footprint, P.seedOffset * 3.1);
-        float3 gw = R * m.xyz;
+        float3 sd = P.seedOffset * 3.1;
+        float3 g = 0; float cav = 0;
+        {
+            // One relief evaluation with class-blended shape parameters:
+            // ridge folding for rock and dune crests, latitude stretch for dunes.
+            float ridge = saturate(w.w + w.z * 0.7);
+            float3 stretch = float3(1, 1.0 + 3.0 * w.z, 1);
+            float4 m = microRelief(ld, in.spacing, footprint, sd, ridge, stretch, 6);
+            float k = w.x * 0.55 * (0.5 + rough) + w.y * 0.14 + snow * 0.1 + w.z * 0.25 + w.w * 0.8;
+            float a = w.x * (0.18 + 0.22 * rough) + w.y * 0.05 + snow * 0.025 + w.z * 0.07 + w.w * 0.35;
+            g = m.xyz * k; cav = m.w * a;
+        }
+        float3 gw = R * g;
         gw -= up * dot(gw, up);
-        n = normalize(n - gw * rough * 0.55);
-        albedo *= 1.0 + m.w * (0.18 + 0.22 * rough);
+        n = normalize(n - gw);
+        albedo *= 1.0 + cav;
     }
     float ndl = max(dot(n, l), 0.0);
     // Soft terminator: the ground still receives a little sky light past the terminator.
