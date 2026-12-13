@@ -187,6 +187,23 @@ import Testing
         #expect(try PlanetDocument.decode(data).spec == spec)
     }
 
+    @Test func everyEditableFieldRoundTrips() throws {
+        // Every field set away from its preset value, for each planet family.
+        for code in ["FAC", "NEA", "TFA", "QFA", "OFA"] {
+            var s = PlanetSpec.preset(FABCode(code)!, seed: 0xDEAD_BEEF_CAFE)
+            s.name = "Edited \(code) – ö"
+            s.radiusKm += 123.25; s.waterCoverage = 0.37; s.vegetation = 0.21; s.mountainHeightKm = 13.5
+            s.plateCount = 17; s.craterDensity = 0.44; s.cloudCoverage = 0.33; s.axialTiltDeg = 97.5
+            s.iceCoverage = 0.29; s.atmosphereDensity = 2.25
+            s.rockColor = [0.1, 0.2, 0.3]; s.vegetationColor = [0.4, 0.5, 0.6]; s.oceanColor = [0.7, 0.8, 0.9]
+            s.atmosphereColor = [0.15, 0.25, 0.35]; s.bandColorA = [0.45, 0.55, 0.65]; s.bandColorB = [0.75, 0.85, 0.95]
+            s.hasRings = true; s.ringInnerRadii = 1.37; s.ringOuterRadii = 2.91
+            s.starTemperatureK = 4321; s.population = 0.66; s.techLevel = 0.12
+            let back = try PlanetDocument.decode(try PlanetDocument(spec: s).encoded()).spec
+            #expect(back == s, "\(code) did not round-trip")
+        }
+    }
+
     @Test func missingFieldsTakeThePresetValues() throws {
         let json = #"{"format":"plangen3.planet","version":1,"spec":{"fab":"SFA","seed":7,"name":"KV-2"}}"#
         let doc = try PlanetDocument.decode(Data(json.utf8))

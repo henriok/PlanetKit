@@ -100,7 +100,9 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     }
 
     private func specChanged(old: PlanetSpec) {
-        if old != spec { rebuildPlanet() }
+        // The name is metadata only; renaming must not regenerate the planet.
+        var a = old; a.name = spec.name
+        if a != spec { rebuildPlanet() }
     }
 
     /// Recomputes the global layer (plates, sea level) and drops cached patches.
