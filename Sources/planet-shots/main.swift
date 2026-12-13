@@ -32,7 +32,8 @@ let shots: [Shot] = [
     Shot(name: "G4-TFA-spot", fab: "TFA", altitude: 0.25, yaw: 1.0, pitch: -0.3, tilt: 0),
     Shot(name: "G5-UFA", fab: "UFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0),
     Shot(name: "G6-VFA", fab: "VFA", altitude: 1.4, yaw: 2.2, pitch: 0.1, tilt: 0),
-    Shot(name: "G7-WFA", fab: "WFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0)
+    Shot(name: "G7-WFA", fab: "WFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0),
+    Shot(name: "G8-SFA-lowflight", fab: "SFA", altitude: 0.002, yaw: 0.6, pitch: -0.35, tilt: 1)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
