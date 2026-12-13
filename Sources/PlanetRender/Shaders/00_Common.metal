@@ -32,6 +32,8 @@ struct PlanetParams {
     int hasRings;
     int fieldN;            // global field cells per face edge, 0 = none
     int giantClass;        // 0..6 = Q..W for giants, -1 otherwise
+    float population;      // settled share 0...1
+    float techLevel;       // 0 fire, 1 electric
 };
 
 // Integer hash (PCG-like), stable across GPUs.

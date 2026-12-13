@@ -100,6 +100,8 @@ extension PlanetRenderer {
         p.ringOuter = s.ringOuterRadii
         p.hasRings = s.hasRings ? 1 : 0
         p.fieldN = fieldN
+        p.population = s.fab.isGiant ? 0 : s.population
+        p.techLevel = s.techLevel
         if s.fab.isGiant, let i = Array("QRSTUVW").firstIndex(of: s.fab.physical) { p.giantClass = Int32(i) }
         p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * 1.7
         p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))

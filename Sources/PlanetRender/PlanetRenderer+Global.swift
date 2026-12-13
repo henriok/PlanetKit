@@ -21,6 +21,8 @@ public struct GlobalFields: Sendable {
     public let lake: [Float]
     /// Extra moisture from nearby rivers and lakes (0...~0.75).
     public let wetness: [Float]
+    /// Civilisation: rural density, cities and roads (empty without population).
+    public let settlements: Settlements
     public let seconds: Double
 }
 
@@ -40,6 +42,8 @@ extension PlanetRenderer {
         let climate: Climate.Parameters
         let atmosphere: Float
         let vegetation: Float
+        let population: Float
+        let seed: UInt64
         let t0: Date
     }
 
@@ -69,7 +73,9 @@ extension PlanetRenderer {
         cp.seed = spec.seed &* 0x9E3779B97F4A7C15
         return GlobalInputs(grid: grid, raw: raw, sea: waterLevel, kmPerUnit: cp.kmPerUnit, climate: cp,
                             atmosphere: spec.atmosphereDensity,
-                            vegetation: spec.fab.kind == .solid ? spec.vegetation : 0, t0: t0)
+                            vegetation: spec.fab.kind == .solid ? spec.vegetation : 0,
+                            population: spec.fab.kind == .solid && spec.atmosphereDensity > 0.05 ? spec.population : 0,
+                            seed: spec.seed, t0: t0)
     }
 
     /// CPU part: erosion, drainage, climate, biomes. Pure, safe off the main actor.
@@ -146,8 +152,48 @@ extension PlanetRenderer {
                            rain: min(1, climate.rain[c] + wet[c]), km: max(0, (heights[c] - (cp.datum ?? sea)) * i.kmPerUnit),
                            vegetation: i.vegetation, hasWater: hasOcean)
         }
+        var sp = Settlements.Parameters()
+        sp.population = i.population
+        sp.seed = i.seed &* 0xD1B54A32D192ED03
+        sp.kmPerUnit = i.kmPerUnit
+        let settlements = Settlements.compute(grid: grid, heights: heights, seaLevel: sea, neighbours: nb,
+                                              temperature: climate.temperature, rain: (0..<grid.cellCount).map { min(1, climate.rain[$0] + wet[$0]) },
+                                              river: river, lake: lake, parameters: sp)
         return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
-                            climate: climate, biomes: biomes, river: river, lake: lake, wetness: wet, seconds: Date().timeIntervalSince(i.t0))
+                            climate: climate, biomes: biomes, river: river, lake: lake, wetness: wet,
+                            settlements: settlements, seconds: Date().timeIntervalSince(i.t0))
+    }
+
+    /// Urban share per cell: each city covers a disc whose radius grows with
+    /// its size (a few cells for a metropolis), falling off towards suburbs.
+    nonisolated static func urbanField(_ f: GlobalFields) -> [Float] {
+        var u = [Float](repeating: 0, count: f.grid.cellCount)
+        let cellRad = 2.0 / Double(f.grid.n)
+        let nb = f.grid.neighbours()
+        for city in f.settlements.cities {
+            let r = cellRad * (0.6 + 3.0 * Double(city.size))
+            // Flood outwards from the centre cell within the radius.
+            var stack = [city.cell], seen: Set<Int> = [city.cell]
+            while let c = stack.popLast() {
+                let dist = acos(min(1, simd_dot(f.grid.direction(c), city.direction)))
+                guard dist < r * 1.5 else { continue }
+                let v = Float(max(0, 1 - dist / (r * 1.5)))
+                if f.heights[c] > f.seaLevel { u[c] = max(u[c], v * (0.5 + 0.5 * city.size)) }
+                for k in 0..<8 { let d = Int(nb[c * 8 + k]); if seen.insert(d).inserted { stack.append(d) } }
+            }
+        }
+        return u
+    }
+
+    /// Road bit mask per cell: bit k set when a road runs to neighbour k.
+    nonisolated static func roadMasks(_ f: GlobalFields) -> [UInt32] {
+        var m = [UInt32](repeating: 0, count: f.grid.cellCount)
+        guard !f.settlements.roads.isEmpty else { return m }
+        let nb = f.grid.neighbours()
+        for (a, b) in f.settlements.roads {
+            for k in 0..<8 where Int(nb[a * 8 + k]) == b { m[a] |= 1 << k; break }
+        }
+        return m
     }
 
     /// Land heights plus smoothed per-cell random relief (ocean untouched).
@@ -181,11 +227,13 @@ extension PlanetRenderer {
         return 15 + star + greenhouse - (1 - min(spec.atmosphereDensity, 1)) * 30
     }
 
-    /// Packs the fields into the GPU buffer read by `sampleField` (32 bytes per cell).
+    /// Packs the fields into the GPU buffer read by `sampleField` (48 bytes per cell).
     func uploadGlobalFields(_ f: GlobalFields) {
         let count = f.grid.cellCount
         let landVegetation = spec.fab.kind == .solid ? spec.vegetation : 0
-        guard let buf = device.makeBuffer(length: count * 32, options: .storageModeShared) else { return }
+        guard let buf = device.makeBuffer(length: count * 48, options: .storageModeShared) else { return }
+        let urban = Self.urbanField(f)
+        let roadMask = Self.roadMasks(f)
         let p = buf.contents().assumingMemoryBound(to: SIMD4<Float>.self)
         for c in 0..<count {
             // Ocean cells carry the land biome their climate would give: fractal
@@ -197,14 +245,15 @@ extension PlanetRenderer {
                                    km: 0, vegetation: landVegetation, hasWater: f.seaLevel > -1)
             }
             // Rain as seen by the biomes includes river/lake wetness.
-            p[c * 2] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c],
+            p[c * 3] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c],
                              min(1, f.climate.rain[c] + f.wetness[c]), f.river[c])
             // b: x = downstream cell index (exact in Float below 2^24, -1 = none),
             // y = river strength there, w = eroded cell height. Biome colour is
             // classified per vertex, so it is not stored.
             _ = b
             let d = Int(f.hydrology.downstream[c])
-            p[c * 2 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, f.lake[c], f.heights[c])
+            p[c * 3 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, f.lake[c], f.heights[c])
+            p[c * 3 + 2] = SIMD4(f.settlements.density[c], urban[c], Float(roadMask[c]), 0)
         }
         fieldBuffer = buf
         fieldN = Int32(f.grid.n)

@@ -35,6 +35,7 @@ struct VOut {
     float spacing [[flat]]; // patch vertex spacing in planet radii
     float4 style;           // forest, plains, sand, rock weights
     float cloudShadow;      // 1 = full sun, lower under clouds
+    float lights;           // night emission from settlements
 };
 
 // Per-pixel relief below the vertex grid: octaves of gradient noise from the
@@ -101,6 +102,7 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.spacing = 2.0 / float(1 << max(D.depth, 0)) * 0.9 / 32.0;
     o.style = float4(v.style);
     o.cloudShadow = v.shadow;
+    o.lights = v.lights;
     return o;
 }
 
@@ -175,6 +177,15 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         float fres = 0.02 + 0.98 * pow(1 - saturate(dot(n, vdir)), 5.0);
         col += P.sunColor * trans * pow(saturate(dot(n, h)), 180.0) * 3.0 * ndl;
         col = mix(col, P.atmoColor * sky * 2.0, fres * 0.6);
+    }
+    // Night lights: settlements glow where the sun has set, fading in through
+    // twilight. Fire-lit worlds glow dim orange; electric ones mix warm sodium
+    // and cooler white. The cloud shell, drawn above, dims them where it is thick.
+    if (in.lights > 0.001) {
+        float night = 1.0 - smoothstep(-0.12, 0.05, dot(up, l));
+        float3 warm = float3(1.0, 0.55, 0.22), cool = float3(1.0, 0.85, 0.65);
+        float3 lc = mix(float3(1.0, 0.42, 0.12) * 0.35, mix(warm, cool, 0.35), P.techLevel);
+        col += lc * in.lights * night * 0.9;
     }
     // Aerial perspective from the optical path through the air shell, not
     // camera distance, so orbit views stay crisp and the limb hazes over.

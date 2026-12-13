@@ -43,6 +43,13 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     /// Star colour temperature in Kelvin.
     public var starTemperatureK: Float
 
+    /// Civilisation: share of habitable land that is settled (0 = none, 1 = dense).
+    /// Drives city count, size, roads and night lights.
+    public var population: Float = 0
+    /// Technology of the lights at night: 0 = fire and lamps (dim, warm),
+    /// 1 = modern electric (bright, sodium/LED mix).
+    public var techLevel: Float = 1
+
     public static let defaultSeed: UInt64 = 0x5EED
 
     public static func preset(_ fab: FABCode, seed: UInt64 = defaultSeed) -> PlanetSpec {
@@ -133,6 +140,18 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
         case "E": s.vegetationColor = [0.35, 0.12, 0.30]
         case "G": s.vegetation *= 0.2; s.vegetationColor = [0.30, 0.28, 0.18]
         default: break
+        }
+        // Civilisation follows biology: settled where complex life thrives,
+        // densest on managed (terraformed) worlds, sparse and dim on collapsed ones.
+        if !fab.isGiant {
+            switch fab.biology {
+            case "C": s.population = 0.45; s.techLevel = 1
+            case "D": s.population = 0.2; s.techLevel = 0.8
+            case "E": s.population = 0.15; s.techLevel = 0.9
+            case "F": s.population = 0.7; s.techLevel = 1
+            case "G": s.population = 0.12; s.techLevel = 0.15
+            default: s.population = 0
+            }
         }
         return s
     }

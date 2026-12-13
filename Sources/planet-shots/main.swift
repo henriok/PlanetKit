@@ -37,7 +37,11 @@ let shots: [Shot] = [
     // Shallow coast at a slant: seabed fades with viewing angle.
     Shot(name: "W1-FAC-coast-slant", fab: "FAC", altitude: 0.08, yaw: 0.9, pitch: 0.2, tilt: 0.9),
     // River mouth (with MOUTH=1): river, estuary and sea should read as one water.
-    Shot(name: "W2-FAC-mouth", fab: "FAC", altitude: 0.015, yaw: 0, pitch: 0, tilt: 0)
+    Shot(name: "W2-FAC-mouth", fab: "FAC", altitude: 0.015, yaw: 0, pitch: 0, tilt: 0),
+    // Phase 7: night side and a city by day (CIV=1 aims at the largest city).
+    Shot(name: "C1-FAC-night", fab: "FAC", altitude: 1.3, yaw: 3.6, pitch: 0.25, tilt: 0),
+    Shot(name: "C2-FFC-night", fab: "FFC", altitude: 1.3, yaw: 3.6, pitch: 0.25, tilt: 0),
+    Shot(name: "C3-FAC-city", fab: "FAC", altitude: 0.01, yaw: 0, pitch: 0, tilt: 0.4)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
@@ -107,6 +111,30 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
             renderer.camera.drag(dx: 0, dy: Double(ProcessInfo.processInfo.environment["MOUTH_DY"] ?? "0") ?? 0, k: 0.004 * 0.01)
             print("mouth cell \(c) acc=\(f.hydrology.accumulation[c])")
         }
+    }
+    // Debug: civilisation statistics.
+    if ProcessInfo.processInfo.environment["CIV"] != nil {
+        let f = renderer.computeGlobalFields(n: 192)
+        let s = f.settlements
+        let land = f.heights.indices.filter { f.heights[$0] > f.seaLevel }.count
+        let settled = s.density.filter { $0 > 0.05 }.count
+        print(String(format: "civ: cities=%d roads=%d settled=%.1f%% of land, coastal cities=%d, sim %.2fs",
+                     s.cities.count, s.roads.count, Double(settled) / Double(max(land, 1)) * 100,
+                     s.cities.filter(\.coastal).count, f.seconds))
+        // Point the camera at the largest city.
+        if let c = s.cities.first {
+            let t = Double(spec.axialTiltDeg) * .pi / 180
+            let d = c.direction
+            let w = SIMD3(d.x * cos(t) - d.y * sin(t), d.x * sin(t) + d.y * cos(t), d.z)
+            renderer.camera.resetOrientation()
+            renderer.camera.pitch = asin(w.y); renderer.camera.yaw = atan2(w.z, w.x)
+            if ProcessInfo.processInfo.environment["NIGHT"] != nil {
+                // Sun behind the planet, slightly off-axis: a thin crescent of day.
+                let cam = simd_normalize(renderer.camera.position)
+                renderer.sunDirection = simd_normalize(-cam + SIMD3(0.25, 0.1, 0) - simd_dot(SIMD3(0.25, 0.1, 0), cam) * cam)
+            }
+        }
+        print(String(format: "civ: max rural %.2f, max size %.2f", s.density.max() ?? 0, s.cities.first?.size ?? 0))
     }
     if ProcessInfo.processInfo.environment["DEBUG"] != nil {
         print(renderer.debugSummary)

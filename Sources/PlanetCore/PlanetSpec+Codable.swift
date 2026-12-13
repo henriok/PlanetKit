@@ -10,6 +10,7 @@ extension PlanetSpec {
         case craterDensity, cloudCoverage, axialTiltDeg, iceCoverage, atmosphereDensity
         case rockColor, vegetationColor, oceanColor, atmosphereColor
         case bandColorA, bandColorB, hasRings, ringInnerRadii, ringOuterRadii, starTemperatureK
+        case population, techLevel
     }
 
     public init(from decoder: Decoder) throws {
@@ -41,6 +42,8 @@ extension PlanetSpec {
         try read(.ringInnerRadii, into: &s.ringInnerRadii)
         try read(.ringOuterRadii, into: &s.ringOuterRadii)
         try read(.starTemperatureK, into: &s.starTemperatureK)
+        try read(.population, into: &s.population)
+        try read(.techLevel, into: &s.techLevel)
         self = s
     }
 
@@ -69,6 +72,8 @@ extension PlanetSpec {
         try c.encode(ringInnerRadii, forKey: .ringInnerRadii)
         try c.encode(ringOuterRadii, forKey: .ringOuterRadii)
         try c.encode(starTemperatureK, forKey: .starTemperatureK)
+        try c.encode(population, forKey: .population)
+        try c.encode(techLevel, forKey: .techLevel)
     }
 }
 
@@ -92,6 +97,8 @@ public extension PlanetSpec {
         range("Ice", iceCoverage, 0...1)
         range("Atmosphere density", atmosphereDensity, 0...10)
         range("Star temperature (K)", starTemperatureK, 2000...40_000)
+        range("Population", population, 0...1)
+        range("Tech level", techLevel, 0...1)
         for (name, c) in [("Rock", rockColor), ("Vegetation", vegetationColor), ("Ocean", oceanColor),
                           ("Atmosphere", atmosphereColor), ("Band A", bandColorA), ("Band B", bandColorB)]
         where c.min() < 0 || c.max() > 1 {

@@ -6,7 +6,8 @@ using namespace metal;
 
 struct FieldCell {
     float4 a;   // x: erosion height delta, y: temperature °C, z: rain 0...1, w: river 0...1
-    float4 b;   // rgb: biome albedo (linear, debug), w: cell height (eroded)
+    float4 b;   // x: downstream cell, y: river there, z: lake level, w: cell height (eroded)
+    float4 c;   // x: rural density 0...1, y: urban 0...1, z: road mask (8 neighbour bits), w: unused
 };
 
 struct FieldSample {
@@ -14,6 +15,7 @@ struct FieldSample {
     float3 biome;
     float cellHeight;
     float lake;       // lake surface height, very negative where none
+    float rural, urban;
 };
 
 // Face frames: must match CubeGrid.axes in Swift.
@@ -59,7 +61,7 @@ inline FieldCell fieldCell(device const FieldCell *F, int n, int f, int i, int j
 }
 
 inline FieldSample sampleField(float3 d, device const FieldCell *F, int n) {
-    FieldSample s = { 0, 15, 0.5, 0, float3(0.2, 0.3, 0.1), 0, -1e9 };
+    FieldSample s = { 0, 15, 0.5, 0, float3(0.2, 0.3, 0.1), 0, -1e9, 0, 0 };
     if (n <= 0) return s;
     int f; float a, b;
     fieldFace(d, f, a, b);
@@ -74,6 +76,8 @@ inline FieldSample sampleField(float3 d, device const FieldCell *F, int n) {
     float4 B = mix(mix(c00.b, c10.b, tx), mix(c01.b, c11.b, tx), ty);
     s.dh = A.x; s.temperature = A.y; s.rain = A.z; s.river = A.w;
     s.biome = B.rgb; s.cellHeight = B.w;
+    float4 C = mix(mix(c00.c, c10.c, tx), mix(c01.c, c11.c, tx), ty);
+    s.rural = C.x; s.urban = C.y;
     // Lake level: nearest-cell (not interpolated, -1e9 would smear), so the
     // shoreline comes from the vertex height crossing the level.
     int nx = clamp(int(floor(x + 0.5)), 0, n - 1), ny = clamp(int(floor(y + 0.5)), 0, n - 1);
@@ -174,4 +178,41 @@ inline float2 riverDistance(float3 d, device const FieldCell *F, int n, float3 s
         if (rel < best) { best = rel; strength = s; }
     }
     return float2(best, strength);
+}
+
+// Distance (radians) from d to the nearest road, as a multiple of the road
+// half width. Roads join cell centres to neighbouring cells flagged in the
+// cell's road mask (bit k = neighbour k in CubeGrid order: E, W, N, S, NE,
+// NW, SE, SW), with a slight wobble so they follow terrain rather than rulers.
+inline float roadDistance(float3 d, device const FieldCell *F, int n, float3 seed) {
+    if (n <= 0) return 1e9;
+    int f; float a, b;
+    fieldFace(d, f, a, b);
+    int ci = int(floor((a + 1) * 0.5 * float(n))), cj = int(floor((b + 1) * 0.5 * float(n)));
+    float cellRad = 2.0 / float(n);
+    float3 w = normalize(d + cellRad * 0.12 * float3(gnoise(d * float(n) * 2.1 + seed + 1.7),
+                                                     gnoise(d * float(n) * 2.1 + seed + 5.2),
+                                                     gnoise(d * float(n) * 2.1 + seed + 9.4)));
+    const int2 offs[8] = { int2(1,0), int2(-1,0), int2(0,1), int2(0,-1), int2(1,1), int2(-1,1), int2(1,-1), int2(-1,-1) };
+    float3 m, u, v; faceFrame(f, m, u, v);
+    float best = 1e9;
+    for (int dj = -1; dj <= 1; dj++)
+    for (int di = -1; di <= 1; di++) {
+        FieldCell c = fieldCell(F, n, f, ci + di, cj + dj);
+        uint mask = uint(c.c.z + 0.5);
+        if (mask == 0) continue;
+        float aa = (float(ci + di) + 0.5) / float(n) * 2 - 1, bb = (float(cj + dj) + 0.5) / float(n) * 2 - 1;
+        float3 p0 = normalize(m + u * aa + v * bb);
+        for (int k = 0; k < 8; k++) {
+            if ((mask & (1u << k)) == 0) continue;
+            // Neighbour centre one cell away in face coordinates (exact within a
+            // face; near edges the projection bends slightly, which is invisible).
+            float a1 = aa + float(offs[k].x) * 2.0 / float(n), b1 = bb + float(offs[k].y) * 2.0 / float(n);
+            float3 p1 = normalize(m + u * a1 + v * b1);
+            float3 e = p1 - p0, q = w - p0;
+            float t = saturate(dot(q, e) / max(dot(e, e), 1e-12));
+            best = min(best, length(q - e * t));
+        }
+    }
+    return best / (cellRad * 0.012);
 }

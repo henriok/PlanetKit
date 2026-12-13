@@ -31,6 +31,8 @@ struct GPUPlanetParams {
     var hasRings: Int32 = 0
     var fieldN: Int32 = 0
     var giantClass: Int32 = -1
+    var population: Float = 0
+    var techLevel: Float = 1
 }
 
 struct GPUPlate {
@@ -66,5 +68,5 @@ struct GPUShellUniforms {
     var pad: SIMD3<Float> = .zero
 }
 
-/// Bytes per SurfaceVertex (position, normal, colour, cloud, morph, style, shadow = 76).
-let surfaceVertexStride = 76
+/// Bytes per SurfaceVertex (position, normal, colour, cloud, morph, style, shadow, lights = 80).
+let surfaceVertexStride = 80
