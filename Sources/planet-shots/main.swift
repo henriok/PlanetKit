@@ -35,7 +35,9 @@ let shots: [Shot] = [
     Shot(name: "G7-WFA", fab: "WFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0),
     Shot(name: "G8-SFA-lowflight", fab: "SFA", altitude: 0.002, yaw: 0.6, pitch: -0.35, tilt: 1),
     // Shallow coast at a slant: seabed fades with viewing angle.
-    Shot(name: "W1-FAC-coast-slant", fab: "FAC", altitude: 0.08, yaw: 0.9, pitch: 0.2, tilt: 0.9)
+    Shot(name: "W1-FAC-coast-slant", fab: "FAC", altitude: 0.08, yaw: 0.9, pitch: 0.2, tilt: 0.9),
+    // River mouth (with MOUTH=1): river, estuary and sea should read as one water.
+    Shot(name: "W2-FAC-mouth", fab: "FAC", altitude: 0.015, yaw: 0, pitch: 0, tilt: 0)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
@@ -89,6 +91,23 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         print("peak h=\(h[i]) scaled km=\(h[i] * spec.mountainHeightKm)")
     }
     let start = Date()
+    // Debug: place the camera over the mouth of the largest river (river/sea junction).
+    if ProcessInfo.processInfo.environment["MOUTH"] != nil {
+        let f = renderer.computeGlobalFields(n: 192)
+        let mouths = f.river.indices.filter { c in
+            guard f.river[c] > 0, f.heights[c] > f.seaLevel, f.climate.temperature[c] > 8 else { return false }
+            let d = Int(f.hydrology.downstream[c]); return d >= 0 && f.heights[d] <= f.seaLevel
+        }
+        if let c = mouths.max(by: { f.hydrology.accumulation[$0] < f.hydrology.accumulation[$1] }) {
+            let t = Double(spec.axialTiltDeg) * .pi / 180
+            let d = f.grid.direction(c)
+            let w = SIMD3(d.x * cos(t) - d.y * sin(t), d.x * sin(t) + d.y * cos(t), d.z)
+            renderer.camera.resetOrientation()
+            renderer.camera.pitch = asin(w.y); renderer.camera.yaw = atan2(w.z, w.x)
+            renderer.camera.drag(dx: 0, dy: Double(ProcessInfo.processInfo.environment["MOUTH_DY"] ?? "0") ?? 0, k: 0.004 * 0.01)
+            print("mouth cell \(c) acc=\(f.hydrology.accumulation[c])")
+        }
+    }
     if ProcessInfo.processInfo.environment["DEBUG"] != nil {
         print(renderer.debugSummary)
         try renderer.writeAlbedoMap(to: outDir.appendingPathComponent("\(shot.name)-map.png"))

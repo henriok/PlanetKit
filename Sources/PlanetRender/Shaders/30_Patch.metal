@@ -53,10 +53,24 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     scratch[g * g + gid.y * g + gid.x] = float4(h.y, lake, cb, mare);
 }
 
-// Fresh water (rivers, shallow lakes) colour: shared so rivers and lakes match.
-inline float3 freshWater(constant PlanetParams &P, float depth) {
-    return mix(P.oceanColor * 2.6 + float3(0.02, 0.07, 0.05), P.oceanColor * 1.2, depth);
+// One water model for sea, lakes and rivers, so they read as the same water
+// where they meet: a water column of depth dKm (km, light reach exaggerated so
+// shelves read from orbit) over a bed. Returns the colour seen straight down;
+// `waterOut` is the column colour alone and `bedOut` the nadir bed weight,
+// both used for view-dependent transparency in the fragment shader.
+inline float3 waterOver(constant PlanetParams &P, float dKm, float3 bed,
+                        thread float3 &waterOut, thread float &bedOut) {
+    float shelf = 1.0 - smoothstep(0.12, 0.35, dKm);
+    float abyss = smoothstep(1.0, 4.5, dKm);
+    float3 shallowW = P.oceanColor * 2.6 + float3(0.02, 0.07, 0.06);
+    float3 deepW = mix(P.oceanColor * 1.15, P.oceanColor * 0.6, abyss);
+    waterOut = mix(deepW, shallowW, shelf * 0.75);
+    bedOut = exp(-dKm / 0.035) * 0.85;
+    return mix(waterOut, bed * 0.9, bedOut);
 }
+
+// Suspended sediment: rivers carry it, and it spreads as plumes off their mouths.
+constant float3 kSediment = float3(0.20, 0.18, 0.11);
 
 inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F,
                            thread float &waterOut, thread int &classOut, thread float4 &seaOut) {
@@ -106,19 +120,15 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         float dKm = -above * kmPerUnit;
         float3 seabedSand = mix(sand, float3(0.80, 0.74, 0.58), 0.5);
         float3 seabed = mix(seabedSand, P.rockColor * 0.8, smoothstep(0.02, 0.15, dKm) * 0.7 + saturate(slope * 0.5) * 0.3);
-        float tr = exp(-dKm / 0.035);                              // light reaching the seabed and back
         float shelf = 1.0 - smoothstep(0.12, 0.35, dKm);          // continental shelf vs. slope
-        float abyss = smoothstep(1.0, 4.5, dKm);
-        float3 shallowW = P.oceanColor * 2.6 + float3(0.02, 0.07, 0.06);
-        float3 deepW = mix(P.oceanColor * 1.15, P.oceanColor * 0.6, abyss);
-        float3 water = mix(deepW, shallowW, shelf * 0.75);
+        float3 water; float tr;
+        col = waterOver(P, dKm, seabed, water, tr);
         // Seabed relief: steep slopes and canyons slightly darker even at depth.
-        water *= 1.0 - 0.18 * saturate(slope * 0.6) * (1.0 - shelf);
-        water *= 1.0 + 0.06 * fbm(dir * 40.0 + s + 31.0, 3) * shelf;
-        col = mix(water, seabed * 0.9, tr * 0.85);
+        float relief = (1.0 - 0.18 * saturate(slope * 0.6) * (1.0 - shelf)) * (1.0 + 0.06 * fbm(dir * 40.0 + s + 31.0, 3) * shelf);
+        water *= relief; col *= relief;
         // For view-dependent transparency in the fragment shader: the water
         // colour without seabed, and how much seabed shows looking straight down.
-        seaOut = float4(water, tr * 0.85);
+        seaOut = float4(water, tr);
         if (useField) {
             float t = fs.temperature;
             // Coral reefs: warm, clear, very shallow water; turquoise lagoons
@@ -133,7 +143,10 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
                 float plume = (1.0 - smoothstep(2.0, 14.0 + 20.0 * rv.y, rv.x)) * (0.3 + 0.7 * rv.y);
                 float fringe = (1.0 - smoothstep(0.005, 0.06, dKm)) * saturate(fs.rain * 1.5) * 0.5;
                 float turbid = saturate(max(plume, fringe)) * (1.0 - smoothstep(0.05, 0.3, dKm));
-                col = mix(col, float3(0.20, 0.18, 0.11) * (0.8 + 0.4 * fbm(dir * 60.0 + s, 3)), turbid * 0.6);
+                float3 sed = kSediment * (0.8 + 0.4 * fbm(dir * 60.0 + s, 3));
+                col = mix(col, sed, turbid * 0.6);
+                // Suspended mud is in the water column: it stays at a slant.
+                seaOut.rgb = mix(seaOut.rgb, sed, turbid * 0.6);
             }
         }
     }
@@ -155,9 +168,19 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         float bank = 1.0 - smoothstep(1.0, 5.0, rv.x);
         col = mix(col, col * float3(0.7, 0.95, 0.7), bank * 0.5 * saturate(P.vegetation * 2.0));
         float water = 1.0 - smoothstep(0.6, 1.0, rv.x);
-        // Wide rivers look slightly deeper than thin threads.
-        col = mix(col, freshWater(P, 0.25 * rv.y), water * (1.0 - ice));
-        if (water * (1.0 - ice) > 0.5) waterOut = 1.0;
+        // Same water model as the sea: a shallow column (metres, deeper
+        // downstream) over the river bed, carrying the sediment that forms
+        // the plume at the mouth, so river, estuary and coast are one water.
+        float3 rw; float rb;
+        float3 bedCol = mix(col, sand, 0.5);
+        float3 river = waterOver(P, 0.006 + 0.03 * rv.y, bedCol, rw, rb);
+        float turbid = (0.2 + 0.5 * rv.y) * 0.5;
+        float3 sed = kSediment * (0.8 + 0.4 * fbm(dir * 60.0 + s, 3));
+        river = mix(river, sed, turbid);
+        rw = mix(rw, sed, turbid);
+        float wk = water * (1.0 - ice);
+        col = mix(col, river, wk);
+        if (wk > 0.5) { waterOut = 1.0; seaOut = float4(rw, rb * (1.0 - turbid)); }
     }
     // Surface class for micro detail: 0 forest, 1 plains (grass, shrub,
     // savanna, tundra), 2 sand, 3 snow/ice, 4 rock.
@@ -366,8 +389,12 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         }
     }
     if (inLake) {
-        // Fresh water: like shallow sea, a touch greener; darker with depth.
-        col = freshWater(P, saturate((lakeLevel - h) * 20.0));
+        // Lakes use the sea's water model over their own bed, so a river
+        // entering a lake (and a lake draining to the sea) is one water.
+        float dKm = (lakeLevel - h) * P.mountainScale * P.radiusKm;
+        float3 lw; float lb;
+        col = waterOver(P, dKm, mix(col, float3(0.55, 0.50, 0.38), 0.5), lw, lb);
+        sea = float4(lw, lb);
     }
     // Impact craters: fresh ejecta and rays are bright (immature regolith);
     // the space-weathered surroundings stay dark. Strongest without air.
@@ -394,7 +421,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.color = float4(col, spec);
     // Land: micro-relief weights. Sea: water colour and nadir seabed weight
     // (style.w > 0 only on sea vertices, which carry spec = 1).
-    v.style = water && !inLake && river < 0.5 ? sea : styleW;
+    v.style = water ? sea : styleW;
     // Cloud shadow: cloud density where the ray towards the sun crosses the
     // cloud shell, cached with the patch (planet frame). Shadows are soft:
     // fewer octaves than the clouds. The sun direction is the one at
