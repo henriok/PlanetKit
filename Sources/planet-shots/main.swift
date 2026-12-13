@@ -134,6 +134,7 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
                 renderer.sunDirection = simd_normalize(-cam + SIMD3(0.25, 0.1, 0) - simd_dot(SIMD3(0.25, 0.1, 0), cam) * cam)
             }
         }
+        if ProcessInfo.processInfo.environment["NO_CIV"] != nil { renderer.spec.population = 0 }
         let sz = s.cities.map(\.size)
         print("civ: sizes top10", sz.prefix(10).map { String(format: "%.2f", $0) }.joined(separator: " "),
               "| >0.3:", sz.filter { $0 > 0.3 }.count, ">0.1:", sz.filter { $0 > 0.1 }.count, "<0.03:", sz.filter { $0 < 0.03 }.count,

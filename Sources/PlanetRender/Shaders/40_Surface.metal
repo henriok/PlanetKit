@@ -36,6 +36,7 @@ struct VOut {
     float4 style;           // forest, plains, sand, rock weights
     float cloudShadow;      // 1 = full sun, lower under clouds
     float lights;           // night emission from settlements
+    float urban;            // built-up share
 };
 
 // Per-pixel relief below the vertex grid: octaves of gradient noise from the
@@ -103,7 +104,46 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.style = float4(v.style);
     o.cloudShadow = v.shadow;
     o.lights = v.lights;
+    o.urban = v.urban;
     return o;
+}
+
+
+// City fabric: a cellular pattern of blocks separated by streets, at two
+// scales (districts ~2 km, blocks ~250 m), each block a different roof tone
+// (concrete, tar, tile, parks). Grid orientation changes per district, as
+// real cities grow in pieces. Faded by pixel footprint so it never shimmers.
+// Returns albedo multiplier in rgb, street mask in w.
+inline float4 cityFabric(float3 ld, float footprint, float radiusKm, float3 sd) {
+    float3 acc = float3(1.0); float street = 0.0;
+    for (int s = 0; s < 2; s++) {
+        float km = s == 0 ? 2.0 : 0.25;
+        float scale = radiusKm / km;            // cells per planet radius
+        float cellPx = 1.0 / max(footprint * scale, 1e-6);
+        float vis = smoothstep(2.0, 8.0, cellPx);
+        if (vis <= 0.0) continue;
+        float3 q = ld * scale + sd * float(s + 1);
+        // Rotate the lattice per district for varied street directions.
+        int3 dc = int3(floor(ld * radiusKm / 6.0 + sd));
+        float ang = (hashVec(dc).x + 1.0) * 1.5708;
+        float ca = cos(ang), sa = sin(ang);
+        q = float3(q.x * ca - q.z * sa, q.y, q.x * sa + q.z * ca);
+        float3 cell = floor(q), f = fract(q);
+        float3 h = hashVec(int3(cell) + int3(s * 131, 7, 3));
+        // Streets: distance to the nearest cell face (two dominant axes).
+        float e = min(min(f.x, 1.0 - f.x), min(f.z, 1.0 - f.z));
+        float width = s == 0 ? 0.06 : 0.12;
+        float st = 1.0 - smoothstep(width * 0.6, width, e);
+        float3 tone;
+        if (h.x > 0.75) tone = float3(0.55, 0.85, 0.50);       // park, greener
+        else if (h.x > 0.35) tone = float3(1.25, 1.2, 1.15);   // concrete
+        else if (h.x > 0.0) tone = float3(0.75, 0.72, 0.70);   // tar roofs
+        else tone = float3(1.15, 0.85, 0.70);                   // tile
+        tone *= 0.85 + 0.3 * (h.y * 0.5 + 0.5);
+        acc *= mix(float3(1.0), tone, vis * (s == 0 ? 0.6 : 0.8));
+        street = max(street, st * vis);
+    }
+    return float4(acc, street);
 }
 
 fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [[buffer(1)]]) {
@@ -148,6 +188,15 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
             float k = w.x * 0.55 * (0.5 + rough) + w.y * 0.14 + snow * 0.1 + w.z * 0.25 + w.w * 0.8;
             float a = w.x * (0.18 + 0.22 * rough) + w.y * 0.05 + snow * 0.025 + w.z * 0.07 + w.w * 0.35;
             g = m.xyz * k; cav = m.w * a;
+        }
+        // Built-up ground: flat, crisp city fabric instead of canopy relief.
+        if (in.urban > 0.01) {
+            float4 cf = cityFabric(ld, footprint, P.radiusKm, sd);
+            float u = smoothstep(0.0, 0.6, in.urban);
+            float3 city = albedo * cf.rgb;
+            city = mix(city, float3(0.09, 0.09, 0.095), cf.w * 0.8);   // asphalt streets
+            albedo = mix(albedo, city, u);
+            g *= 1.0 - u; cav *= 1.0 - u;
         }
         float3 gw = R * g;
         gw -= up * dot(gw, up);

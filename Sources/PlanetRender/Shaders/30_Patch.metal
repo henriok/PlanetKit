@@ -24,6 +24,7 @@ struct SurfaceVertex {
     packed_float4 style;    // micro-relief weights: forest, plains, sand, rock (all 0 = snow/water)
     float shadow;           // cloud shadow, 1 = full sun (cached with the patch)
     float lights;           // night-side emission 0...~2 (cities, roads, farms)
+    float urban;            // built-up share 0...1 (city pattern in the fragment shader)
 };
 
 inline float3 cubeToSphere(float3 c) {
@@ -410,7 +411,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     bool water = h < P.waterLevel || inLake || river > 0.5;
     // Civilisation: farmland, towns and roads from the global settlement
     // field. Day: tilled fields and grey built-up ground; night: lights.
-    float lights = 0.0;
+    float lights = 0.0, urbanOut = 0.0;
     if (P.kind == 0 && P.population > 0.001 && P.fieldN > 0 && !water) {
         FieldSample cs = sampleField(up, F, P.fieldN);
         float3 sd = P.seedOffset;
@@ -426,8 +427,12 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         float patch = fbm(up / cellRad * 14.0 + sd + 41.0, 3);
         float3 field = mix(col, col * float3(1.35, 1.2, 0.8) * (0.85 + 0.3 * patch), 0.6);
         col = mix(col, field, farms * 0.5 * (1.0 - urban));
-        float3 built = float3(0.20, 0.19, 0.18) * (0.8 + 0.4 * fbm(up / cellRad * 25.0 + sd, 3));
-        col = mix(col, built, urban * 0.85);
+        // Built-up ground from afar: light, warm grey (concrete, roofs) that
+        // stands out against dark forest; denser cores lighter still. Only a
+        // faint broad variation, no canopy-like speckle.
+        float3 built = mix(float3(0.24, 0.23, 0.21), float3(0.34, 0.32, 0.29), saturate(cs.urban * 1.4))
+                       * (0.92 + 0.16 * fbm(up / cellRad * 6.0 + sd, 2));
+        col = mix(col, built, urban * 0.9);
         col = mix(col, float3(0.30, 0.28, 0.25), road * 0.7 * (1.0 - urban));
         // Night: city cores brightest, a grid of streets inside, roads as
         // thin strings, scattered farm and village lights.
@@ -436,7 +441,8 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         float village = cs.rural * smoothstep(0.55, 0.75, fbm(up / cellRad * 9.0 + sd + 7.0, 3) + 0.25 * cs.rural);
         lights = urban * (0.4 + 1.6 * urban) * streets + road * 0.45 + farms * 0.18 + village * 0.9;
         lights *= P.population > 0 ? (0.4 + 0.6 * P.population) : 0.0;
-        styleW *= 1.0 - urban * 0.8;
+        styleW *= 1.0 - urban;
+        urbanOut = urban;
     }
     // Alpha: 1 = water (specular). Land carries a roughness 0...0.45 for the
     // per-pixel relief in the fragment shader: steep, high and rocky ground is
@@ -454,6 +460,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     // (style.w > 0 only on sea vertices, which carry spec = 1).
     v.style = water ? sea : styleW;
     v.lights = lights;
+    v.urban = urbanOut;
     // Cloud shadow: cloud density where the ray towards the sun crosses the
     // cloud shell, cached with the patch (planet frame). Shadows are soft:
     // fewer octaves than the clouds. The sun direction is the one at
