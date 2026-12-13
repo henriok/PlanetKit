@@ -104,6 +104,19 @@ import Testing
         #expect(Catalogue.systems.first == "Sol")
     }
 
+    @Test func protoplanetExamplesAreRenderable() {
+        let protos = Catalogue.entries.filter { $0.system == "Protoplanets" }
+        #expect(protos.count >= 6)
+        #expect(Catalogue.entry(named: "Proto-Earth")?.code.description == "NEA")
+        #expect(Catalogue.entry(named: "Proto-Jupiter")?.code.description == "OFA")
+        for e in protos {
+            let s = e.spec()
+            #expect(!s.findings.hasErrors, "\(e.name): \(s.findings.errors)")
+            #expect(s.name == e.name)
+        }
+        #expect(Catalogue.entry(named: "Proto-Earth")?.spec().hasRings == true)
+    }
+
     /// Presets for every generated catalogue code must be renderable and
     /// consistent with their own code.
     @Test func presetsForCatalogueCodesAreConsistent() {

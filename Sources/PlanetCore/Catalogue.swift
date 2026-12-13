@@ -9,6 +9,18 @@ public struct CatalogueEntry: Hashable, Sendable {
     /// `*` in the document: lore too thin to lock A/B; F is reliable.
     public let uncertain: Bool
     public let note: String
+    /// Overrides on top of the FAB preset (illustrative examples only).
+    public var radiusKm: Double? = nil
+    public var debrisRing: Bool = false
+
+    /// The preset for this body with its overrides applied.
+    public func spec(seed: UInt64 = PlanetSpec.defaultSeed) -> PlanetSpec {
+        var s = PlanetSpec.preset(code, seed: seed)
+        s.name = name
+        if let r = radiusKm { s.radiusKm = r }
+        if debrisRing { s.hasRings = true }
+        return s
+    }
 }
 
 public enum Catalogue {
@@ -16,7 +28,30 @@ public enum Catalogue {
         let text = row.code.replacingOccurrences(of: "*", with: "")
         guard let code = FABCode(text) else { preconditionFailure("Catalogue code \(row.code) for \(row.name) is malformed") }
         return CatalogueEntry(name: row.name, system: row.system, code: code, uncertain: row.code.hasSuffix("*"), note: row.note)
-    }
+    } + protoplanets
+
+    /// Illustrative protoplanets (F:N, F:O): the document's calibration
+    /// bodies plus examples across sizes and atmospheres.
+    private static let protoplanets: [CatalogueEntry] = [
+        .init(name: "Proto-Earth", system: "Protoplanets", code: FABCode("NEA")!, uncertain: false,
+              note: "Earth just after the Theia impact (~4.5 Ga): steam over a magma ocean, debris ring. → F.",
+              radiusKm: 6_371, debrisRing: true),
+        .init(name: "Proto-Venus", system: "Protoplanets", code: FABCode("NGA")!, uncertain: false,
+              note: "Young Venus: rock vapour and CO₂ over a cooling magma ocean. → E.", radiusKm: 6_052),
+        .init(name: "Proto-Mars", system: "Protoplanets", code: FABCode("NEA")!, uncertain: false,
+              note: "Mars-sized embryo, steam atmosphere, crust forming quickly. → E.", radiusKm: 3_390),
+        .init(name: "Hot planetesimal", system: "Protoplanets", code: FABCode("NCA")!, uncertain: false,
+              note: "Mini body, magma ocean in near vacuum; outgassing lost to space. → A.", radiusKm: 1_200),
+        .init(name: "Proto-super-Earth", system: "Protoplanets", code: FABCode("NGA")!, uncertain: false,
+              note: "Super-Earth embryo after a giant collision, thick rock vapour, wide debris ring. → J.",
+              radiusKm: 10_500, debrisRing: true),
+        .init(name: "Proto-Jupiter", system: "Protoplanets", code: FABCode("OFA")!, uncertain: false,
+              note: "Jupiter during accretion: swollen, glowing H/He envelope. → T.", radiusKm: 140_000),
+        .init(name: "Proto-Saturn", system: "Protoplanets", code: FABCode("OFA")!, uncertain: false,
+              note: "Smaller accreting giant, cooler glow. → S.", radiusKm: 95_000),
+        .init(name: "Proto-super-Jupiter", system: "Protoplanets", code: FABCode("OFA")!, uncertain: false,
+              note: "Massive accreting giant, about 3 RJ, bright formation heat. → U.", radiusKm: 210_000)
+    ]
 
     public static func entry(named name: String) -> CatalogueEntry? {
         entries.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
