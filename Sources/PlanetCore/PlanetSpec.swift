@@ -50,6 +50,16 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     /// 1 = modern electric (bright, sodium/LED mix).
     public var techLevel: Float = 1
 
+    /// Cloud albedo tint (linear RGB): white water clouds, yellow-white sulphuric
+    /// acid (Venus), orange organic haze (Titan).
+    public var cloudColor: SIMD3<Float> = [1, 1, 1]
+    /// Diffuse haze layer (0...1) above and between the clouds; dense on Titan.
+    public var haze: Float = 0
+    /// Active volcanism (0...1): sulphur plains, dark calderas, plume rings and
+    /// hot spots glowing at night (Io).
+    public var volcanism: Float = 0
+    /// Aurora strength (0...1): polar ovals on the night side.
+    public var aurora: Float = 0
     public static let defaultSeed: UInt64 = 0x5EED
 
     public static func preset(_ fab: FABCode, seed: UInt64 = defaultSeed) -> PlanetSpec {
@@ -113,7 +123,9 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
         case "B": s.atmosphereDensity = 0.15; s.cloudCoverage = 0.05; s.atmosphereColor = [0.8, 0.55, 0.4]
         case "D": s.atmosphereDensity = 1.8; s.cloudCoverage = 0.65
         case "E": s.atmosphereDensity = 4; s.cloudCoverage = 1; s.atmosphereColor = [0.9, 0.75, 0.45]
+            s.cloudColor = [1.0, 0.93, 0.74]; s.haze = 0.35
         case "G": s.atmosphereDensity = 1.5; s.cloudCoverage = 0.4; s.atmosphereColor = [0.85, 0.6, 0.3]
+            s.cloudColor = [0.95, 0.62, 0.30]; s.haze = 0.85
         default: break
         }
         // Physical axis for solid bodies
@@ -149,6 +161,7 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
             // forms a moon), off by default: radii inside ~3 planet radii,
             // around the Roche zone where the Moon accreted from Theia debris.
             s.hasRings = false; s.ringInnerRadii = 1.3; s.ringOuterRadii = 3.0
+            s.cloudColor = [1.0, 0.95, 0.9]; s.haze = 0.2
         default: break
         }
         // Biology axis
@@ -172,6 +185,10 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
             default: s.population = 0
             }
         }
+        // Aurora: needs a magnetic field (proxy: active interior, i.e. plates,
+        // or a giant's metallic core) and some air to glow in.
+        if s.fab.isGiant && !fab.isProtoplanet { s.aurora = 0.5 }
+        else if s.plateCount > 0 && s.atmosphereDensity > 0.3 { s.aurora = 0.35 }
         return s
     }
 }

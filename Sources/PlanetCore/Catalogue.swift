@@ -19,8 +19,45 @@ public struct CatalogueEntry: Hashable, Sendable {
         s.name = name
         if let r = radiusKm { s.radiusKm = r }
         if debrisRing { s.hasRings = true }
+        Self.bodyOverrides[name]?(&s)
         return s
     }
+}
+
+extension CatalogueEntry {
+    /// Real-body look for well-known Sol bodies on top of the FAB preset:
+    /// the FAB class says what kind of world it is, these say what it looks like.
+    static let bodyOverrides: [String: @Sendable (inout PlanetSpec) -> Void] = [
+        "Mars": { s in
+            s.radiusKm = 3_390; s.rockColor = [0.50, 0.26, 0.14]; s.atmosphereDensity = 0.12
+            s.atmosphereColor = [0.85, 0.6, 0.45]; s.cloudCoverage = 0.04; s.iceCoverage = 0.04
+            s.plateCount = 7; s.mountainHeightKm = 21; s.craterDensity = 0.35; s.vegetation = 0
+            s.axialTiltDeg = 25.2; s.aurora = 0
+        },
+        "Venus": { s in
+            s.radiusKm = 6_052; s.cloudCoverage = 1; s.cloudColor = [1.0, 0.92, 0.70]
+            s.atmosphereColor = [0.95, 0.80, 0.50]; s.haze = 0.4; s.axialTiltDeg = 177; s.aurora = 0
+        },
+        "Titan": { s in
+            s.radiusKm = 2_575; s.cloudCoverage = 0.3; s.cloudColor = [0.88, 0.46, 0.16]
+            s.atmosphereColor = [0.90, 0.50, 0.20]; s.atmosphereDensity = 1.5; s.haze = 0.9
+            s.waterCoverage = 0.05; s.oceanColor = [0.04, 0.03, 0.02]; s.aurora = 0
+        },
+        "Europa": { s in
+            // Young ice shell: few craters; long ridge belts and broad
+            // plates instead (tectonic-like ice), smooth between them.
+            s.radiusKm = 1_561; s.craterDensity = 0.06; s.plateCount = 12; s.mountainHeightKm = 2.5
+            s.rockColor = [0.80, 0.76, 0.70]
+        },
+        "Io": { s in
+            s.radiusKm = 1_822; s.craterDensity = 0; s.volcanism = 0.85; s.plateCount = 0
+            s.mountainHeightKm = 10; s.rockColor = [0.78, 0.68, 0.30]; s.iceCoverage = 0
+            s.atmosphereDensity = 0.01
+        },
+        "Moon": { s in s.radiusKm = 1_737 },
+        "Neptune": { s in s.radiusKm = 24_622 },
+        "Saturn": { s in s.ringInnerRadii = 1.24; s.ringOuterRadii = 2.27 }
+    ]
 }
 
 public enum Catalogue {
@@ -69,6 +106,7 @@ public enum Catalogue {
         ("Sol", "Mars", "EBA", ""),
         ("Sol", "Venus", "EEA", ""),
         ("Sol", "Europa", "CCA", ""),
+        ("Sol", "Io", "ACA", "Most volcanic body known: sulphur plains, lava lakes, plumes."),
         ("Sol", "Titan", "BGA", ""),
         ("Sol", "Phobos", "MCA", ""),
         ("Sol", "Jupiter", "TFA", ""),

@@ -35,6 +35,12 @@ struct PlanetParams {
     float population;      // settled share 0...1
     float techLevel;       // 0 fire, 1 electric
     int proto;             // 0 settled body, 1 solid protoplanet (F:N), 2 gas protoplanet (F:O)
+    float3 cloudColor;     // cloud albedo tint
+    float haze;            // diffuse haze layer 0...1
+    float volcanism;       // Io-like volcanism 0...1
+    float aurora;          // polar aurora strength 0...1
+    int surfaceStyle;      // 0 default, 1 dry desert world, 2 ice shell
+    float pad0;
 };
 
 // Integer hash (PCG-like), stable across GPUs.

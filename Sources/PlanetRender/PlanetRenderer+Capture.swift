@@ -8,6 +8,17 @@ extension PlanetRenderer {
     /// Renders offscreen at the given size and writes a PNG. Frames are
     /// repeated until patch generation has converged so detail is complete.
     public func capturePNG(to url: URL, width: Int, height: Int, sampleCount: Int = 4, maxFrames: Int = 240) throws {
+        let image = try captureImage(width: width, height: height, sampleCount: sampleCount, maxFrames: maxFrames)
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            throw RenderError.noDevice
+        }
+        CGImageDestinationAddImage(dest, image, nil)
+        CGImageDestinationFinalize(dest)
+    }
+
+    /// Renders until patch generation settles and returns the frame (used by
+    /// screenshots and the Quick Look extension). Call `prepareOffscreen` first.
+    public func captureImage(width: Int, height: Int, sampleCount: Int = 4, maxFrames: Int = 240) throws -> CGImage {
         let color = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
         color.usage = [.renderTarget]
         color.storageMode = .private
@@ -45,22 +56,20 @@ extension PlanetRenderer {
             stable = cache.entryCount == before ? stable + 1 : 0
             if stable >= 3 { break }
         }
-        try writePNG(texture: rt, url: url)
+        return try makeImage(texture: rt)
     }
 
-    private func writePNG(texture: MTLTexture, url: URL) throws {
+    private func makeImage(texture: MTLTexture) throws -> CGImage {
         let w = texture.width, h = texture.height
         var bytes = [UInt8](repeating: 0, count: w * h * 4)
         texture.getBytes(&bytes, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
         let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
         guard let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue),
-              let image = ctx.makeImage(),
-              let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+              let image = ctx.makeImage() else {
             throw RenderError.noDevice
         }
-        CGImageDestinationAddImage(dest, image, nil)
-        CGImageDestinationFinalize(dest)
+        return image
     }
 
     /// Average GPU frame time in ms for a converged view (no generation).

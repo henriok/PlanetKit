@@ -19,6 +19,8 @@ inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Pl
         float uplift = max(t.convergence, 0.0) * border;
         float rift = max(-t.convergence, 0.0) * border;
         float ranges = ridged(p * 9.0 + s, 6) * uplift * 1.4;
+        // Desert worlds: sharper, higher crests (no water erosion rounds them off).
+        if (P.surfaceStyle == 1) ranges = pow(ranges, 1.4) * 1.5;
         // Plate history: a moving continent is pushed up and crumpled along
         // its leading edge (young cordillera, like the Andes) and thins
         // into broad shelves and lowland at its trailing edge (passive margin).
@@ -58,6 +60,11 @@ inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Pl
     float3 w = p + 0.02 * float3(gnoise(p * 40 + s), gnoise(p * 40 + s + 3.1), gnoise(p * 40 + s + 6.7));
     float detail = 0, amp = 0.05, freq = 60.0, coarseDetail = 0;
     float roughness = 0.4 + 0.6 * saturate(h * 2.0);   // mountains rougher than plains
+    if (P.surfaceStyle == 1) {
+        // Dry desert world (Mars): wind and dust have smoothed the lowlands into
+        // broad flat plains, while highlands and ranges stay sharp and jagged.
+        roughness = mix(0.06, 1.35, smoothstep(0.08, 0.4, h));
+    }
     for (int i = 0; i < lodOctaves; i++) {
         float n = 1.0 - abs(gnoise(w * freq + s + float(i) * 13.0));
         if (i == coarseOctaves) coarseDetail = detail;
@@ -87,6 +94,11 @@ inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Pl
         float cr = craters(p, P.craterDensity, s, co, P.radiusKm, craterBright) * toUnits * keep;
         h += cr;
         hc += cc == co ? cr : craters(p, P.craterDensity, s, cc, P.radiusKm, bc) * toUnits * keep;
+    }
+    if (P.volcanism > 0.001) {
+        // Calderas are physical depressions (km), like craters.
+        float v = volcanoes(p, s, P.volcanism).x / max(P.mountainScale, 1e-5);
+        h += v; hc += v;
     }
     return float2(h, hc);
 }
@@ -122,6 +134,32 @@ inline float cloudDensity(float3 dir, constant PlanetParams &P, int octaves = 7)
     float cov = P.cloudCoverage;
     // Threshold chosen so the covered fraction roughly follows `cov`.
     float thr = mix(0.78, 0.30, cov);
-    return smoothstep(thr, thr + 0.12, n * belt);
+    float d = smoothstep(thr, thr + 0.12, n * belt);
+    // Cumulus fields: small puffy cells in the fair-weather gaps between the
+    // large systems, densest in the subtropics and over the trade winds.
+    // Skipped for soft shadow lookups (few octaves) and overcast worlds.
+    if (octaves >= 6 && cov > 0.05 && cov < 0.85 && d < 0.95) {
+        float3 cu = dir * 38.0 + s + 7.0;
+        float puffs = smoothstep(0.62, 0.78, fbm(cu, 3) * 0.5 + 0.5 + 0.12 * gnoise(cu * 2.3));
+        d = max(d, puffs * saturate(cov * 1.6) * (0.55 + 0.45 * cos(lat * 4.0)) * 0.75);
+    }
+    // Overcast worlds (Venus, Titan): a closed deck, but with structure —
+    // a darker, lighter banded/V-shaped pattern carried by the zonal wind.
+    if (cov > 0.85) {
+        float deck = 0.82 + 0.18 * (fbm(float3(dir.x * 2.0, lat * 9.0, dir.z * 2.0) + w * 0.6 + s, 5) * 0.5 + 0.5);
+        d = mix(d, deck, smoothstep(0.85, 1.0, cov));
+    }
+    return d;
+}
+
+// Cloud tone variation for overcast decks: returns a brightness/tint mix
+// factor 0...1 (0 = darker, more saturated band; 1 = bright top).
+inline float cloudTone(float3 dir, constant PlanetParams &P) {
+    float3 s = P.seedOffset;
+    // Zonal bands with a Venus-like 'Y' shear: longitude offset grows with latitude.
+    float lat = dir.y;
+    float lon = atan2(dir.z, dir.x);
+    float3 q = float3(cos(lon + abs(lat) * 2.2) , lat * 3.0, sin(lon + abs(lat) * 2.2));
+    return saturate(fbm(q * 2.5 + s + 5.0, 5) * 0.8 + 0.5);
 }
 

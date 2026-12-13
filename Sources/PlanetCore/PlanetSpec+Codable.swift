@@ -10,7 +10,7 @@ extension PlanetSpec {
         case craterDensity, cloudCoverage, axialTiltDeg, iceCoverage, atmosphereDensity
         case rockColor, vegetationColor, oceanColor, atmosphereColor
         case bandColorA, bandColorB, hasRings, ringInnerRadii, ringOuterRadii, starTemperatureK
-        case population, techLevel
+        case population, techLevel, cloudColor, haze, volcanism, aurora
     }
 
     public init(from decoder: Decoder) throws {
@@ -44,6 +44,10 @@ extension PlanetSpec {
         try read(.starTemperatureK, into: &s.starTemperatureK)
         try read(.population, into: &s.population)
         try read(.techLevel, into: &s.techLevel)
+        try read(.cloudColor, into: &s.cloudColor)
+        try read(.haze, into: &s.haze)
+        try read(.volcanism, into: &s.volcanism)
+        try read(.aurora, into: &s.aurora)
         self = s
     }
 
@@ -74,6 +78,10 @@ extension PlanetSpec {
         try c.encode(starTemperatureK, forKey: .starTemperatureK)
         try c.encode(population, forKey: .population)
         try c.encode(techLevel, forKey: .techLevel)
+        try c.encode(cloudColor, forKey: .cloudColor)
+        try c.encode(haze, forKey: .haze)
+        try c.encode(volcanism, forKey: .volcanism)
+        try c.encode(aurora, forKey: .aurora)
     }
 }
 
@@ -99,8 +107,11 @@ public extension PlanetSpec {
         range("Star temperature (K)", starTemperatureK, 2000...40_000)
         range("Population", population, 0...1)
         range("Tech level", techLevel, 0...1)
+        range("Haze", haze, 0...1)
+        range("Volcanism", volcanism, 0...1)
+        range("Aurora", aurora, 0...1)
         for (name, c) in [("Rock", rockColor), ("Vegetation", vegetationColor), ("Ocean", oceanColor),
-                          ("Atmosphere", atmosphereColor), ("Band A", bandColorA), ("Band B", bandColorB)]
+                          ("Atmosphere", atmosphereColor), ("Band A", bandColorA), ("Band B", bandColorB), ("Cloud", cloudColor)]
         where c.min() < 0 || c.max() > 1 {
             out.append(.init(.error, "\(name) colour components must be within 0…1."))
         }

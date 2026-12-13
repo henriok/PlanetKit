@@ -107,6 +107,16 @@ extension PlanetRenderer {
         p.proto = s.fab.physical == "N" ? 1 : (s.fab.physical == "O" ? 2 : 0)
         if p.proto != 0 { p.population = 0 }
         if p.proto == 2 { p.giantClass = 4 }
+        p.cloudColor = s.cloudColor
+        p.haze = s.haze
+        p.volcanism = s.fab.isGiant ? 0 : s.volcanism
+        p.aurora = s.aurora
+        // Dry rocky worlds with air but no water (F:E/I): wind-shaped deserts.
+        // Icy worlds (F:C/D/H/L): a cracked ice shell instead of rock.
+        if !s.fab.isGiant && p.proto == 0 {
+            if "AEI".contains(s.fab.physical) && s.atmosphereDensity > 0.05 && s.waterCoverage < 0.02 { p.surfaceStyle = 1 }
+            if "CDHL".contains(s.fab.physical) && s.waterCoverage < 0.02 { p.surfaceStyle = 2 }
+        }
         p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * 1.7
         p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))
         return p

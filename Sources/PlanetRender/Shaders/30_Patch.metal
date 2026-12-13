@@ -199,6 +199,19 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         else classOut = vb.r > vb.b * 1.6 ? 2 : 4;
     }
     if (saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6) > 0.5) classOut = 4;
+    if (P.surfaceStyle == 1) {
+        // Dry desert world: no vegetation classes at all. Smooth lowland plains
+        // become sand seas with dunes, highlands and slopes bare jagged rock.
+        float dunes = smoothstep(0.4, 0.6, fbm(dir * 7.0 + s + 15.0, 4) * 0.5 + 0.5);
+        bool high = above > 0.22 || slope > 0.35;
+        classOut = high ? 4 : (dunes > 0.5 || above < 0.05 ? 2 : 4);
+        // Dust plains: ochre-tan, paler on dune fields; darker basaltic rock above.
+        float3 dust = P.rockColor * float3(1.25, 1.05, 0.85);
+        float3 dark = P.rockColor * float3(0.62, 0.55, 0.52);
+        float3 dc = high ? mix(dust, dark, saturate((above - 0.15) * 3.0 + slope)) : mix(dust, dust * float3(1.12, 1.0, 0.88), dunes);
+        col = mix(col, dc, 0.8);
+    }
+    if (P.surfaceStyle == 2) classOut = above > 0.25 || slope > 0.4 ? 4 : 1;
     if (ice > 0.5) classOut = 3;
     (void)temp;
     col = mix(col, float3(0.92, 0.94, 0.97), ice);
@@ -444,11 +457,54 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         float cb = scratch[g * g + y * g + x].z;
         float airless = 1.0 - saturate(P.atmoDensity * 4.0);
         // Maria: dark, slightly bluish-grey basalt against bright highlands.
+        // Flows of different age and titanium content differ in tone (bluish
+        // high-Ti, browner low-Ti), so overlapping basins read as separate.
         float mare = scratch[g * g + y * g + x].w;
-        col = mix(col, col * float3(0.42, 0.43, 0.47) * (0.92 + 0.16 * fbm(up * 30.0 + P.seedOffset, 3)), mare);
+        float3 sm = P.seedOffset;
+        float flow = fbm(up * 4.0 + sm + 13.0, 3) * 0.5 + 0.5;
+        float lobes = smoothstep(0.35, 0.65, fbm(up * 11.0 + sm + 29.0, 4) * 0.5 + 0.5);
+        float3 mareTint = mix(float3(0.47, 0.44, 0.42), float3(0.38, 0.42, 0.50), saturate(flow * 0.7 + lobes * 0.5));
+        mareTint *= 0.88 + 0.24 * lobes;
+        col = mix(col, col * mareTint * (0.92 + 0.16 * fbm(up * 30.0 + sm, 3)), mare);
         col *= 1.0 + saturate(cb) * mix(0.25, 0.9, airless);
     }
     bool water = h < P.waterLevel || inLake || river > 0.5;
+    // Io: sulphur and SO₂ frost plains in yellow, cream and orange, dark
+    // calderas with black lava lakes, reddish plume rings; hot lava glows.
+    float volcLight = 0.0;
+    if (P.volcanism > 0.001 && P.kind == 0 && !water) {
+        float3 sv = P.seedOffset;
+        float4 vc = volcanoes(up, sv, P.volcanism);
+        float t1 = fbm(up * 3.0 + sv + 70.0, 5) * 0.5 + 0.5;
+        float t2 = fbm(up * 9.0 + sv + 90.0, 4) * 0.5 + 0.5;
+        float3 sulphur = mix(float3(0.80, 0.62, 0.16), float3(0.86, 0.76, 0.46), smoothstep(0.35, 0.7, t1));
+        sulphur = mix(sulphur, float3(0.70, 0.42, 0.18), smoothstep(0.6, 0.85, t2) * 0.7);
+        // Poles darker and redder (radiation-altered sulphur).
+        sulphur = mix(sulphur, float3(0.42, 0.30, 0.22), smoothstep(0.55, 0.85, abs(up.y)) * 0.7);
+        float3 ioCol = mix(sulphur, float3(0.72, 0.30, 0.16), vc.z * 0.8);   // red plume rings
+        ioCol = mix(ioCol, float3(0.06, 0.05, 0.045), vc.y);                // dark paterae
+        float k = saturate(P.volcanism * 1.5);
+        col = mix(col, ioCol, k);
+        volcLight = vc.w * (0.6 + 0.4 * fbm(up * 120.0 + sv, 2)) * k;
+    }
+    // Ice shell (Europa): bright water ice criss-crossed by long reddish-brown
+    // lineae (double ridges) and mottled chaos terrain.
+    if (P.surfaceStyle == 2 && P.kind == 0 && !water) {
+        float3 se = P.seedOffset;
+        float lin = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float3 a = normalize(hashVec(int3(i, 61, int(se.x))) + 1e-4);
+            float band = abs(dot(up, a) + 0.15 * fbm(up * 2.0 + se + float(i) * 5.0, 3));
+            float wav = fract(band * (6.0 + float(i) * 3.0));
+            lin = max(lin, 1.0 - smoothstep(0.0, 0.05, abs(wav - 0.5) * 2.0 - 0.92));
+        }
+        float fine = 1.0 - smoothstep(0.0, 0.12, abs(gnoise(up * 30.0 + se + 3.0)));
+        float chaos = smoothstep(0.55, 0.75, fbm(up * 5.0 + se + 44.0, 4) * 0.5 + 0.5);
+        float3 iceCol = mix(float3(0.86, 0.84, 0.80), float3(0.76, 0.72, 0.66), fbm(up * 12.0 + se, 3) * 0.5 + 0.5);
+        iceCol = mix(iceCol, float3(0.52, 0.36, 0.24), saturate(lin * 0.8 + fine * 0.35));
+        iceCol = mix(iceCol, float3(0.60, 0.48, 0.38), chaos * 0.6);
+        col = mix(col, iceCol, 0.85);
+    }
     // Solid protoplanet (F:N): a magma ocean under a thin, foundering crust.
     // Large molten seas, dark crust rafts broken by glowing cracks, fresh
     // impact scars still hot. Emission (day and night) goes in `lights`;
@@ -541,6 +597,8 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.urban = urbanOut;
     v.skyglow = skyglow;
     if (P.proto == 1) { v.lights = magma; v.skyglow = magmaBroad * 0.45; }
+    // Volcanic hot spots: negative lights = lava glow (shaded orange-red).
+    if (volcLight > 0.001) v.lights = -volcLight;
     // Cloud shadow: cloud density where the ray towards the sun crosses the
     // cloud shell, cached with the patch (planet frame). Shadows are soft:
     // fewer octaves than the clouds. The sun direction is the one at

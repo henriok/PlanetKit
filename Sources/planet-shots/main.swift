@@ -18,6 +18,8 @@ struct Shot {
     let name: String; let fab: String; let altitude: Double; let yaw: Double; let pitch: Double; let tilt: Double
     /// Switches on the preset's optional ring (for example the F:N impact debris ring).
     var rings = false
+    /// Catalogue body whose look overrides the FAB preset (Mars, Io, ...).
+    var body: String? = nil
 }
 let shots: [Shot] = [
     // Sun near azimuth 0.33 rad; close shots sit nearer the terminator for raking light.
@@ -50,9 +52,27 @@ let shots: [Shot] = [
     Shot(name: "P1-NEA-orbit", fab: "NEA", altitude: 1.3, yaw: 2.2, pitch: 0.2, tilt: 0),
     Shot(name: "P2-OFA-orbit", fab: "OFA", altitude: 1.4, yaw: 1.6, pitch: 0.1, tilt: 0),
     Shot(name: "P3-NEA-close", fab: "NEA", altitude: 0.03, yaw: 1.9, pitch: -0.2, tilt: 0.5),
-    Shot(name: "P4-NEA-debris", fab: "NEA", altitude: 4.0, yaw: 1.2, pitch: 0.4, tilt: 0, rings: true)
+    Shot(name: "P4-NEA-debris", fab: "NEA", altitude: 4.0, yaw: 1.2, pitch: 0.4, tilt: 0, rings: true),
+    // Sol bodies with their own look on top of the FAB class.
+    Shot(name: "S1-Mars", fab: "EBA", altitude: 1.3, yaw: 0.9, pitch: 0.2, tilt: 0, body: "Mars"),
+    Shot(name: "S2-Mars-region", fab: "EBA", altitude: 0.05, yaw: 1.2, pitch: 0.2, tilt: 0.5, body: "Mars"),
+    Shot(name: "S3-Venus", fab: "EEA", altitude: 1.3, yaw: 0.9, pitch: 0.2, tilt: 0, body: "Venus"),
+    Shot(name: "S4-Titan", fab: "BGA", altitude: 1.3, yaw: 0.9, pitch: 0.2, tilt: 0, body: "Titan"),
+    Shot(name: "S5-Europa", fab: "CCA", altitude: 1.3, yaw: 0.9, pitch: 0.2, tilt: 0, body: "Europa"),
+    Shot(name: "S6-Io", fab: "ACA", altitude: 1.3, yaw: 0.9, pitch: 0.2, tilt: 0, body: "Io"),
+    Shot(name: "S7-Io-night", fab: "ACA", altitude: 1.3, yaw: 3.0, pitch: 0.2, tilt: 0, body: "Io"),
+    Shot(name: "S8-Moon-maria", fab: "ACA", altitude: 1.3, yaw: 1.2, pitch: 0.2, tilt: 0, body: "Moon"),
+    Shot(name: "S9-FAC-aurora", fab: "FAC", altitude: 1.0, yaw: 3.9, pitch: 1.3, tilt: 0)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
+// EXPORT_PLANETS=Mars,Io,... writes catalogue bodies as .planet files (Quick Look testing).
+if let list = ProcessInfo.processInfo.environment["EXPORT_PLANETS"] {
+    for name in list.split(separator: ",") {
+        guard let e = Catalogue.entry(named: String(name)) else { continue }
+        try PlanetDocument(spec: e.spec()).encoded().write(to: outDir.appendingPathComponent("\(e.name).planet"))
+    }
+    exit(0)
+}
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
 if let list = ProcessInfo.processInfo.environment["REVIEW"] {
     let n = Int(ProcessInfo.processInfo.environment["REVIEW_SEEDS"] ?? "10") ?? 10
@@ -63,6 +83,7 @@ if let list = ProcessInfo.processInfo.environment["REVIEW"] {
 }
 for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     var spec = PlanetSpec.preset(FABCode(shot.fab)!, seed: 0x5EED)
+    if let b = shot.body, let e = Catalogue.entry(named: b) { spec = e.spec(seed: 0x5EED) }
     if shot.fab == "SFA" { spec.axialTiltDeg = 22 }
     if shot.rings && ProcessInfo.processInfo.environment["NO_RINGS"] == nil { spec.hasRings = true; spec.axialTiltDeg = 18 }
     // Debug: inspect the ground without clouds or air.

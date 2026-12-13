@@ -182,6 +182,7 @@ extension PlanetRenderer {
             enc.setVertexBuffer(meshes.ring, offset: 0, index: 0)
             enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
             enc.setVertexBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 2)
+            enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
             enc.drawIndexedPrimitives(type: .triangle, indexCount: meshes.ringIndexCount, indexType: .uint32,
                                       indexBuffer: meshes.ringIndices, indexBufferOffset: 0)
         }

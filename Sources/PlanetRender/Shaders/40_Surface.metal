@@ -250,6 +250,10 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         col += magmaEm;
         lc = float3(1.0, 0.38, 0.12);
         night = 1.0;  // the envelope glows from below everywhere
+    } else if (in.lights < -0.001) {
+        // Active lava (Io): glows on both sides, brightest at night.
+        float e = -in.lights;
+        col += mix(float3(0.6, 0.08, 0.01), float3(1.0, 0.45, 0.1), e) * e * mix(0.35, 1.2, night);
     } else if (in.lights > 0.001) {
         col += lc * in.lights * night * 0.9 * streetLight;
     }
@@ -268,10 +272,14 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     float dist = length(in.viewDir);
     float path = min(dist, thick / max(cosV, sqrt(2.0 * thick)));
     float haze = 1.0 - exp(-path / thick * 0.12 * P.atmoDensity);
+    // Thick aerosol haze (Titan) veils the ground in its own tint.
+    float hazeK = P.haze * P.haze;
+    haze = saturate(haze + hazeK * 0.6 * (1.0 - haze) * (0.6 + 0.4 * saturate(path / thick)));
     // Steam / rock-vapour envelope of a magma world: thick, but its haze is
     // pierced by the glow below rather than lit grey by the sun.
     if (P.proto == 1) haze *= 0.5;
     float3 hazeCol = P.atmoColor * P.sunColor * saturate(dot(up, l) + 0.15) * 0.35;
+    hazeCol = mix(hazeCol, P.cloudColor * P.sunColor * saturate(dot(up, l) + 0.1) * 0.45, saturate(hazeK * 1.5));
     // Light pollution: the air over cities glows, most where the view runs
     // through a long, low path (city glow on the horizon in low flight, a
     // soft halo around lights from orbit).

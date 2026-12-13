@@ -199,6 +199,7 @@ import Testing
             s.atmosphereColor = [0.15, 0.25, 0.35]; s.bandColorA = [0.45, 0.55, 0.65]; s.bandColorB = [0.75, 0.85, 0.95]
             s.hasRings = true; s.ringInnerRadii = 1.37; s.ringOuterRadii = 2.91
             s.starTemperatureK = 4321; s.population = 0.66; s.techLevel = 0.12
+            s.cloudColor = [0.9, 0.6, 0.3]; s.haze = 0.41; s.volcanism = 0.52; s.aurora = 0.73
             let back = try PlanetDocument.decode(try PlanetDocument(spec: s).encoded()).spec
             #expect(back == s, "\(code) did not round-trip")
         }

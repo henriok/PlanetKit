@@ -35,6 +35,13 @@ struct GPUPlanetParams {
     var techLevel: Float = 1
     /// 0 settled body, 1 solid protoplanet (F:N), 2 gas protoplanet (F:O).
     var proto: Int32 = 0
+    var cloudColor = SIMD3<Float>(1, 1, 1)
+    var haze: Float = 0
+    var volcanism: Float = 0
+    var aurora: Float = 0
+    /// Surface style: 0 default, 1 dry desert world (Mars), 2 ice shell (Europa).
+    var surfaceStyle: Int32 = 0
+    var pad0: Float = 0
 }
 
 struct GPUPlate {

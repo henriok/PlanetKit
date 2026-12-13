@@ -121,11 +121,35 @@ fragment float4 atmoFragment(AtmoOut in [[stage_in]],
     float2 fc = in.position.xy;
     float jit = fract(52.9829189 * fract(dot(fc, float2(0.06711056, 0.00583715))));
     float3 sum = 0; float odView = 0;
+    float3 aur = 0;
+    // Magnetic poles: spin axis tilted by a seeded ~10° offset.
+    float3 spin = normalize((P.planetRot * float4(0, 1, 0, 0)).xyz);
+    float3 magAxis = normalize(spin + 0.17 * normalize(cross(spin, float3(0.3, 0.1, 0.9))));
     for (int i = 0; i < N; i++) {
         float t = t0 + (float(i) + jit) * dt;
         float3 x = rd * t - C;                          // relative to planet centre
         float r = length(x);
         float dens = exp(-(r - 1.0) / H);
+        if (P.aurora > 0.001) {
+            // Auroral oval at ~70° magnetic latitude, curtains in a thin
+            // height band, rippled along the oval; only out of sunlight.
+            // Cheap rejects first: most samples are far from the oval or lit.
+            float3 xn = x / r;
+            float ml = abs(dot(xn, magAxis));
+            float dark = 1.0 - smoothstep(-0.15, 0.05, dot(xn, l));
+            float hgt = (r - 1.0) / max(top - 1.0, 1e-4);
+            float band = smoothstep(0.08, 0.2, hgt) * (1.0 - smoothstep(0.35, 0.75, hgt));
+            if (ml > 0.84 && dark * band > 0.001) {
+                float3 tang = normalize(cross(magAxis, xn) + 1e-5);
+                float wob = gnoise(tang * 6.0 + P.seedOffset + P.time * 0.05) * 0.04;
+                float oval = exp(-pow((ml - 0.94 - wob) / 0.022, 2.0));
+                float curtain = 0.5 + 0.5 * gnoise(tang * 40.0 + P.seedOffset * 2.0 + P.time * 0.2);
+                // Green oxygen line low, red higher up.
+                float3 ac = mix(float3(0.15, 1.0, 0.45), float3(0.9, 0.2, 0.35), smoothstep(0.25, 0.6, hgt));
+                if (P.kind != 0) ac = float3(0.55, 0.35, 1.0);   // H₂ aurora on giants: violet
+                aur += ac * oval * band * curtain * dark * dt;
+            }
+        }
         odView += dens * dt;
         // Optical depth towards the sun: Chapman-like closed form.
         float mu = dot(x / r, l);
@@ -139,6 +163,10 @@ fragment float4 atmoFragment(AtmoOut in [[stage_in]],
         sum += dens * dt * tr * lit;
     }
     float3 col = P.sunColor * sum * beta * (phaseR + phaseM) * 0.8 * groundW;
+    // Haze (Titan, Venus): a thick, coloured aerosol layer. Adds light
+    // scattered by the haze in its own tint, broadest at the limb.
+    col += P.cloudColor * P.sunColor * sum * P.haze * 0.9 * (0.3 + phaseM * 2.0) / max(H, 1e-4) * 0.02 * groundW;
+    col += aur * P.aurora * 14.0 / max(top - 1.0, 1e-4);
     // Output dither of ±0.5 LSB in display (sRGB-like) space, so it hides the
     // 8-bit steps of the smooth twilight gradient without adding grain to
     // the dark night side.
@@ -187,6 +215,12 @@ vertex ShellOut cloudPatchVertex(device const SurfaceVertex *verts [[buffer(0)]]
     float shade = mix(1.0, mix(0.85, 0.35, thick), below);
     // Top side: thicker clouds a touch brighter (multiple scattering).
     float3 c = P.sunColor * sunTint * (light * (0.75 + 0.3 * thick) + glow * 0.25) * shade;
+    // Cloud albedo: tinted per world (yellow-white sulphuric acid on Venus,
+    // orange tholin haze on Titan) with darker, more saturated bands in
+    // overcast decks so the planet is not a single-coloured ball.
+    float tone = P.cloudCoverage > 0.85 ? cloudTone(local, P) : 1.0;
+    float3 tint = mix(P.cloudColor * P.cloudColor * 0.7, P.cloudColor, tone);
+    c *= mix(tint, P.cloudColor, 0.15 * thick);
     // Ambient sky light keeps undersides from going black.
     c += P.atmoColor * 0.04 * P.atmoDensity * saturate(mu + 0.3);
     // City glow on cloud bases at night: thick decks above cities light up
@@ -208,24 +242,30 @@ vertex ShellOut cloudPatchVertex(device const SurfaceVertex *verts [[buffer(0)]]
 // a 1D hash along radius, so detail is in vertex colour, not an image.
 struct RingVertex { packed_float2 rt; }; // radius in planet radii, angle
 
-vertex ShellOut ringVertex(device const RingVertex *verts [[buffer(0)]],
-                           constant PlanetParams &P [[buffer(1)]],
-                           constant ShellUniforms &U [[buffer(2)]],
-                           uint vid [[vertex_id]]) {
+// Ring vertices carry colour and density; the planet's shadow is evaluated
+// per fragment from the interpolated ring-plane position, so its edge is a
+// smooth curve with a penumbra instead of steps along the mesh segments.
+struct RingOut {
+    float4 position [[position]];
+    float4 color;        // lit colour (premultiplied by density), alpha
+    float3 emit;         // light that does not depend on the sun (magma underlight)
+    float3 world;        // point relative to the planet centre (world frame, radii)
+};
+
+vertex RingOut ringVertex(device const RingVertex *verts [[buffer(0)]],
+                          constant PlanetParams &P [[buffer(1)]],
+                          constant ShellUniforms &U [[buffer(2)]],
+                          uint vid [[vertex_id]]) {
     float x = verts[vid].rt.x, t = verts[vid].rt.y;
     float r = mix(P.ringInner, P.ringOuter, x);
     float3 local = float3(cos(t) * r, 0, sin(t) * r);
     float3 p = (P.planetRot * float4(local, 0)).xyz;
     float3 camRel = U.camRelCentre + p;
-    ShellOut o;
+    RingOut o;
     o.position = P.viewProj * float4(camRel, 1);
-    o.pointSize = 1;
+    o.world = p;
     float dens = ringDensity(x, P);
-    // Planet shadow on the rings.
     float3 toSun = P.sunDir;
-    float along = dot(p, toSun);
-    float perp = length(p - toSun * along);
-    float shadow = (along < 0 && perp < 1.0) ? 0.05 : 1.0;
     float3 col = mix(P.bandA, float3(0.9, 0.85, 0.78), 0.5) * (0.6 + 0.4 * gnoise(float3(x * 90.0, 1, 2)));
     float lit = 0.5 + 0.5 * abs(dot(normalize((P.planetRot * float4(0, 1, 0, 0)).xyz), toSun));
     float3 emit = 0;
@@ -242,8 +282,21 @@ vertex ShellOut ringVertex(device const RingVertex *verts [[buffer(0)]],
         // with distance from the planet (planet-facing sides of the clods).
         emit = float3(1.0, 0.36, 0.10) * 0.10 / (r * r) * (0.7 + 0.6 * grain);
     }
-    o.color = float4((col * P.sunColor * lit * shadow + emit) * dens, dens * 0.9);
+    o.color = float4(col * P.sunColor * lit * dens, dens * 0.9);
+    o.emit = emit * dens;
     return o;
+}
+
+fragment float4 ringFragment(RingOut in [[stage_in]], constant PlanetParams &P [[buffer(1)]]) {
+    // Planet shadow: distance of the sun ray through this point from the
+    // planet centre. Penumbra ~1 % of the radius (the sun's disc plus a
+    // little atmosphere), wide enough to stay smooth at any zoom.
+    float3 p = in.world;
+    float along = dot(p, P.sunDir);
+    float perp = length(p - P.sunDir * along);
+    float shadow = along < 0 ? mix(0.05, 1.0, smoothstep(0.985, 1.01, perp)) : 1.0;
+    float3 c = in.color.rgb * shadow + in.emit;
+    return float4(toneMap(c), in.color.a);
 }
 
 // Orientation guides: equator ring and spin axis as thin line strips. Drawn

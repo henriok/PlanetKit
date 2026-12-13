@@ -107,6 +107,47 @@ inline float mariaAmount(constant PlanetParams &P) {
     return saturate((u - 0.3) / 0.7);
 }
 
+// Io-like volcanism: scattered paterae (flat-floored calderas, often with a
+// dark lava lake), resurfaced plains and plume deposit rings. Returns
+// (height offset in radii, caldera 0...1, plume ring 0...1, hot spot 0...1).
+inline float4 volcanoes(float3 p, float3 seed, float amount) {
+    if (amount <= 0.0) return float4(0);
+    float h = 0, cal = 0, ring = 0, hot = 0;
+    float scale = 7.0;
+    for (int l = 0; l < 2; l++) {
+        float3 c = p * scale + seed + 41.0;
+        int3 cell = int3(floor(c));
+        for (int dz = -1; dz <= 1; dz++)
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++) {
+            int3 k = cell + int3(dx, dy, dz);
+            uint hv = hash3(k + int3(l * 57 + 300));
+            if (float(hv & 255u) / 255.0 > amount * 0.75) continue;
+            float3 centre = float3(k) + 0.5 + 0.4 * hashVec(k + int3(19));
+            float3 off = c - centre;
+            float lr = length(off);
+            if (lr > 1.0) continue;
+            float window = 1.0 - smoothstep(0.7, 1.0, lr);
+            float r = 0.06 + 0.12 * float((hv >> 8) & 255u) / 255.0;
+            // Irregular, scalloped caldera outline.
+            float edge = 1.0 + 0.25 * gnoise(normalize(off + 1e-5) * 3.0 + float3(k));
+            float d = lr / (r * edge);
+            float pit = 1.0 - smoothstep(0.85, 1.0, d);
+            h -= pit * r / scale * 0.05 * window;
+            cal = max(cal, pit * window);
+            // Plume deposit: a broad pale ring several caldera radii out.
+            float active = float((hv >> 16) & 255u) / 255.0;
+            if (active > 0.55) {
+                float pr = d / 5.0;
+                ring = max(ring, exp(-pow((pr - 1.0) * 3.0, 2.0)) * window * (active - 0.55) * 2.2);
+                hot = max(hot, pit * window * smoothstep(0.55, 0.9, active));
+            }
+        }
+        scale *= 2.6;
+    }
+    return float4(h, cal, saturate(ring), hot);
+}
+
 // Multi-scale impact craters. Each level has 2.7x smaller craters on a 2.7x
 // finer lattice, so counts grow ~7x per level: N(>D) ∝ D^-2, like real
 // cratered surfaces. Depth follows crater size (not mountain height): small
