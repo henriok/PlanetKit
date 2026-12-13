@@ -145,6 +145,10 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
             s.cloudCoverage = min(s.cloudCoverage, 0.3)
             s.atmosphereDensity = min(s.atmosphereDensity, 1.5)
             s.atmosphereColor = [1.0, 0.55, 0.32]
+            // Optional debris ring from the giant impact (the material that
+            // forms a moon), off by default: radii inside ~3 planet radii,
+            // around the Roche zone where the Moon accreted from Theia debris.
+            s.hasRings = false; s.ringInnerRadii = 1.3; s.ringOuterRadii = 3.0
         default: break
         }
         // Biology axis

@@ -45,7 +45,8 @@ let shots: [Shot] = [
     // Protoplanets: magma ocean (Earth after Theia) and an accreting gas giant.
     Shot(name: "P1-NEA-orbit", fab: "NEA", altitude: 1.3, yaw: 2.2, pitch: 0.2, tilt: 0),
     Shot(name: "P2-OFA-orbit", fab: "OFA", altitude: 1.4, yaw: 1.6, pitch: 0.1, tilt: 0),
-    Shot(name: "P3-NEA-close", fab: "NEA", altitude: 0.03, yaw: 1.9, pitch: -0.2, tilt: 0.5)
+    Shot(name: "P3-NEA-close", fab: "NEA", altitude: 0.03, yaw: 1.9, pitch: -0.2, tilt: 0.5),
+    Shot(name: "P4-NEA-debris", fab: "NEA", altitude: 4.0, yaw: 1.2, pitch: 0.4, tilt: 0)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.

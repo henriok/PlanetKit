@@ -214,6 +214,11 @@ inline float ringDensity(float x, constant PlanetParams &P) {
     float f = 6.0, a = 0.5;
     for (int i = 0; i < 6; i++) { dens += a * gnoise(float3(x * f + P.seedOffset.x, 0.5, 0.5)); f *= 2.3; a *= 0.6; }
     dens = saturate(dens + 0.55);
+    if (P.proto == 1) {
+        // Fresh impact debris (F:N): a broad, dusty band, densest inside, no
+        // sharp ringlets or divisions yet.
+        return saturate(0.5 * smoothstep(0.0, 0.12, x) * (1.0 - smoothstep(0.45, 1.0, x)) + dens * 0.12);
+    }
     dens *= smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.94, x);
     dens *= 1.0 - 0.9 * exp(-pow((x - 0.62) * 40.0, 2.0));
     return dens;

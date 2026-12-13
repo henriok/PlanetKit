@@ -228,7 +228,17 @@ vertex ShellOut ringVertex(device const RingVertex *verts [[buffer(0)]],
     float shadow = (along < 0 && perp < 1.0) ? 0.05 : 1.0;
     float3 col = mix(P.bandA, float3(0.9, 0.85, 0.78), 0.5) * (0.6 + 0.4 * gnoise(float3(x * 90.0, 1, 2)));
     float lit = 0.5 + 0.5 * abs(dot(normalize((P.planetRot * float4(0, 1, 0, 0)).xyz), toSun));
-    o.color = float4(col * P.sunColor * lit * shadow * dens, dens * 0.9);
+    float3 emit = 0;
+    if (P.proto == 1) {
+        // Impact debris around a magma world: a broad, clumpy, dusty ring
+        // instead of sharp ringlets; dark rock and glass, the inner part
+        // still glowing from the impact heat, fading outwards.
+        float clump = gnoise(float3(x * 7.0 + P.seedOffset.y, t * 3.0, 4.0)) * 0.5 + 0.5;
+        dens *= mix(0.5, 1.5, clump);
+        col = P.rockColor * 2.2 * (0.7 + 0.6 * gnoise(float3(x * 40.0, t * 8.0, 2)));
+        emit = float3(1.0, 0.30, 0.08) * 0.35 * (1.0 - smoothstep(0.0, 0.45, x)) * (0.6 + 0.8 * clump);
+    }
+    o.color = float4((col * P.sunColor * lit * shadow + emit) * dens, dens * 0.9);
     return o;
 }
 
