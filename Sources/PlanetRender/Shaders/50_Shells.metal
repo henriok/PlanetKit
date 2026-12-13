@@ -173,11 +173,24 @@ vertex ShellOut cloudPatchVertex(device const SurfaceVertex *verts [[buffer(0)]]
     (void)oct;
     float d = verts[vid].cloud;
     float mu = dot(dir, P.sunDir);
+    float3 view = normalize(camRel);
+    // Thickness from density: thin veils (cirrus-like) are translucent and
+    // bright; dense cores are opaque, and seen from below (low flight) they
+    // show a dark, grey underside.
+    float thick = smoothstep(0.15, 0.9, d);
     float light = saturate(mu * 1.1 + 0.1);
-    float3 sunTint = mix(float3(1.0, 0.45, 0.2), float3(1), saturate(mu * 4.0));
-    // Thicker clouds are darker underneath and brighter on top.
-    float3 c = P.sunColor * sunTint * light * (0.75 + 0.25 * d);
-    o.color = float4(c * d, d * 0.97);
+    // Twilight: light grazing through the long air path reddens; the cloud
+    // tops keep the sun a little past the ground terminator.
+    float3 sunTint = mix(float3(1.0, 0.42, 0.18), float3(1), saturate(mu * 4.0));
+    float glow = smoothstep(-0.08, 0.02, mu) * (1.0 - smoothstep(0.02, 0.15, mu));
+    float below = saturate(dot(view, dir));          // looking up at the cloud base
+    float shade = mix(1.0, mix(0.85, 0.35, thick), below);
+    // Top side: thicker clouds a touch brighter (multiple scattering).
+    float3 c = P.sunColor * sunTint * (light * (0.75 + 0.3 * thick) + glow * 0.25) * shade;
+    // Ambient sky light keeps undersides from going black.
+    c += P.atmoColor * 0.04 * P.atmoDensity * saturate(mu + 0.3);
+    float alpha = d * mix(0.55, 0.98, thick);
+    o.color = float4(c * alpha, alpha);
     return o;
 }
 

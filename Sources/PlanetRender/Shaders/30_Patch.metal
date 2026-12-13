@@ -22,6 +22,7 @@ struct SurfaceVertex {
     float cloud;            // cloud density above this vertex (cached with the patch)
     packed_float3 morph;    // offset to the parent patch's shape at this vertex (geomorphing)
     packed_float4 style;    // micro-relief weights: forest, plains, sand, rock (all 0 = snow/water)
+    float shadow;           // cloud shadow, 1 = full sun (cached with the patch)
 };
 
 inline float3 cubeToSphere(float3 c) {
@@ -302,6 +303,21 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.normal = water ? up : n;
     v.color = float4(col, spec);
     v.style = styleW;
+    // Cloud shadow: cloud density where the ray towards the sun crosses the
+    // cloud shell, cached with the patch (planet frame). Shadows are soft:
+    // fewer octaves than the clouds. The sun direction is the one at
+    // generation time; spin is slow, and patches are regenerated often.
+    v.shadow = 1.0;
+    if (P.kind == 0 && P.cloudCoverage > 0.01) {
+        float3x3 R = float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz);
+        float3 sunL = transpose(R) * P.sunDir;
+        float mu = dot(up, sunL);
+        if (mu > -0.05) {
+            float alt = 9.0 / P.radiusKm + P.mountainScale * 0.2;
+            float3 q = normalize(up + (sunL - up * mu) * (alt / max(mu, 0.08)));
+            v.shadow = 1.0 - 0.65 * cloudDensity(q, P, clamp(3 + I.depth, 5, 9)) * smoothstep(-0.05, 0.1, mu);
+        }
+    }
     v.cloud = (P.kind == 0 && P.cloudCoverage > 0.01) ? cloudDensity(up, P, clamp(5 + I.depth, 6, 13)) : 0.0;
     out[gid.y * N + gid.x] = v;
     // Skirts: a lowered copy of each edge vertex hides cracks between LOD levels.

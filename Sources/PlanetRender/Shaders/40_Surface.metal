@@ -34,6 +34,7 @@ struct VOut {
     float3 worldDir;
     float spacing [[flat]]; // patch vertex spacing in planet radii
     float4 style;           // forest, plains, sand, rock weights
+    float cloudShadow;      // 1 = full sun, lower under clouds
 };
 
 // Per-pixel relief below the vertex grid: octaves of gradient noise from the
@@ -99,6 +100,7 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.worldDir = normalize(camRel + P.cameraRel);
     o.spacing = 2.0 / float(1 << max(D.depth, 0)) * 0.9 / 32.0;
     o.style = float4(v.style);
+    o.cloudShadow = v.shadow;
     return o;
 }
 
@@ -140,6 +142,8 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     // Soft terminator: the ground still receives a little sky light past the terminator.
     float sky = saturate(dot(up, l) * 0.5 + 0.5) * P.atmoDensity * 0.08;
     float3 trans = P.atmoDensity > 0 ? sunTransmittance(up, P) : float3(1);
+    // Clouds block direct sun (and its glint); sky light still reaches.
+    trans *= in.cloudShadow;
     float3 col = albedo * (P.sunColor * trans * ndl + P.atmoColor * sky + 0.004);
     if (in.spec > 0.5) {
         float3 h = normalize(l + vdir);
