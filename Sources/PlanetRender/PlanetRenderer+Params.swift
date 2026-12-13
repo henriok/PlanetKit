@@ -103,6 +103,10 @@ extension PlanetRenderer {
         p.population = s.fab.isGiant ? 0 : s.population
         p.techLevel = s.techLevel
         if s.fab.isGiant, let i = Array("QRSTUVW").firstIndex(of: s.fab.physical) { p.giantClass = Int32(i) }
+        // Protoplanets: no settlements; F:O uses Jupiter-like banding (class T) plus its own glow.
+        p.proto = s.fab.physical == "N" ? 1 : (s.fab.physical == "O" ? 2 : 0)
+        if p.proto != 0 { p.population = 0 }
+        if p.proto == 2 { p.giantClass = 4 }
         p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * 1.7
         p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))
         return p

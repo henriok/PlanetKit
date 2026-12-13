@@ -143,7 +143,7 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
             s.plateCount = 0; s.mountainHeightKm = 1.5; s.craterDensity = 0.35
             s.rockColor = [0.09, 0.075, 0.07]
             s.cloudCoverage = min(s.cloudCoverage, 0.3)
-            s.atmosphereDensity = min(s.atmosphereDensity, 2)
+            s.atmosphereDensity = min(s.atmosphereDensity, 1.5)
             s.atmosphereColor = [1.0, 0.55, 0.32]
         default: break
         }

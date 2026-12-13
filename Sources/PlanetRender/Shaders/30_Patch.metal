@@ -305,6 +305,17 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) 
 // night side, brown dwarfs glow everywhere with darker, cooler bands.
 inline float3 giantEmission(float3 dir, constant PlanetParams &P) {
     int gc = P.giantClass;
+    if (P.proto == 2) {
+        // Gas protoplanet (F:O): glowing from its own contraction heat, with
+        // churning convective cells and hotter, brighter belts; accretion
+        // hot spots near the poles where infalling gas strikes.
+        float3 s = P.seedOffset;
+        float cells = fbm(dir * 9.0 + s + 5.0, 6) * 0.5 + 0.5;
+        float band = sin((dir.y + 0.05 * fbm(dir * 3.0 + s, 4)) * 22.0 + s.y) * 0.5 + 0.5;
+        float polar = smoothstep(0.75, 0.97, abs(dir.y)) * (0.6 + 0.4 * cells);
+        float t = mix(0.55, 1.1, band) * mix(0.6, 1.4, cells) + polar * 1.2;
+        return mix(float3(1.0, 0.30, 0.10), float3(1.0, 0.62, 0.30), saturate(t - 0.8)) * 0.6 * t;
+    }
     if (gc != 5 && gc != 6) return 0;
     float3 s = P.seedOffset;
     float lat = dir.y;
@@ -416,6 +427,37 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         col *= 1.0 + saturate(cb) * mix(0.25, 0.9, airless);
     }
     bool water = h < P.waterLevel || inLake || river > 0.5;
+    // Solid protoplanet (F:N): a magma ocean under a thin, foundering crust.
+    // Large molten seas, dark crust rafts broken by glowing cracks, fresh
+    // impact scars still hot. Emission (day and night) goes in `lights`;
+    // its broad share in `skyglow` lights the steam clouds and haze from below.
+    float magma = 0.0, magmaBroad = 0.0;
+    if (P.proto == 1) {
+        float3 s = P.seedOffset;
+        int oct = clamp(4 + I.depth / 2, 4, 9);
+        float3 warp = float3(fbm(up * 3.0 + s + 61.0, 3), fbm(up * 3.0 + s + 67.0, 3), fbm(up * 3.0 + s + 71.0, 3)) * 0.35;
+        // Molten seas: where the crust has foundered, broad and low-lying.
+        float sea = fbm(up * 1.8 + s + 50.0 + warp, 5) - h * 0.15;
+        float melt = smoothstep(0.10, 0.22, sea);
+        // Crust rafts: polygonal cracks at two scales, wider near the seas.
+        float c1 = 1.0 - smoothstep(0.0, 0.05 + 0.05 * melt, abs(gnoise(up * 9.0 + s + warp * 3.0)));
+        float c2 = 1.0 - smoothstep(0.0, 0.04, abs(fbm(up * 34.0 + s + 13.0 + warp * 6.0, max(oct - 3, 2))));
+        // Fine fissures for close views (fade in with patch depth).
+        float c3 = (1.0 - smoothstep(0.0, 0.05, abs(fbm(up * 260.0 + s + 29.0, 3)))) * smoothstep(5.0, 9.0, float(I.depth));
+        float cracks = max(max(c1, c2 * 0.7), c3 * 0.6) * smoothstep(-0.35, 0.05, sea);
+        // Fresh impacts: craters still glow at the floor.
+        float cb = scratch[g * g + y * g + x].z;
+        float impact = saturate(cb) * 0.8;
+        float pulse = 0.75 + 0.5 * (fbm(up * 14.0 + s + 5.0, oct) * 0.5 + 0.5);
+        magma = saturate(max(max(melt, cracks * 0.85), impact)) * pulse;
+        magmaBroad = smoothstep(-0.1, 0.15, sea);
+        // Day albedo: cooled black-brown crust with a glassy sheen, crusted-over
+        // magma skin slightly redder; the glow itself is emitted, not reflected.
+        float3 crust = P.rockColor * (0.7 + 0.5 * (fbm(up * 40.0 + s, 4) * 0.5 + 0.5));
+        float3 skin = P.rockColor * float3(1.6, 0.9, 0.7);
+        col = mix(crust, skin, saturate(melt + cracks * 0.5));
+        styleW = float4(0, 0, 0, 1 - melt);   // rough rock on crust, smooth on melt
+    }
     // Civilisation: farmland, towns and roads from the global settlement
     // field. Day: tilled fields and grey built-up ground; night: lights.
     float lights = 0.0, urbanOut = 0.0, skyglow = 0.0;
@@ -476,6 +518,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.lights = lights;
     v.urban = urbanOut;
     v.skyglow = skyglow;
+    if (P.proto == 1) { v.lights = magma; v.skyglow = magmaBroad * 0.45; }
     // Cloud shadow: cloud density where the ray towards the sun crosses the
     // cloud shell, cached with the patch (planet frame). Shadows are soft:
     // fewer octaves than the clouds. The sun direction is the one at

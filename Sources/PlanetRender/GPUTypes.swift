@@ -33,6 +33,8 @@ struct GPUPlanetParams {
     var giantClass: Int32 = -1
     var population: Float = 0
     var techLevel: Float = 1
+    /// 0 settled body, 1 solid protoplanet (F:N), 2 gas protoplanet (F:O).
+    var proto: Int32 = 0
 }
 
 struct GPUPlate {

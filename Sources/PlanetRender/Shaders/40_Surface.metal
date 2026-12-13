@@ -238,7 +238,21 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     // twilight. The cloud shell, drawn above, dims them where it is thick.
     float night = 1.0 - smoothstep(-0.12, 0.05, dot(up, l));
     float3 lc = cityLightColor(P);
-    if (in.lights > 0.001) col += lc * in.lights * night * 0.9 * streetLight;
+    float3 magmaEm = 0.0;
+    if (P.proto == 1) {
+        // Magma ocean: emitted on day and night side alike (the day side is
+        // simply washed out more by sunlight). Hottest melt yellow-orange,
+        // cooler cracks deep red; dimmed slightly through the hot envelope.
+        float e = in.lights;
+        float3 hot = mix(float3(0.45, 0.04, 0.005), float3(1.0, 0.32, 0.05), saturate(e));
+        hot = mix(hot, float3(1.0, 0.62, 0.22), saturate(e * 2.0 - 1.6));
+        magmaEm = hot * e * 1.1 * mix(1.0, 0.7, saturate(P.atmoDensity * 0.25));
+        col += magmaEm;
+        lc = float3(1.0, 0.38, 0.12);
+        night = 1.0;  // the envelope glows from below everywhere
+    } else if (in.lights > 0.001) {
+        col += lc * in.lights * night * 0.9 * streetLight;
+    }
     // Water mirrors the lit shore and city rivers: a soft reflection of the
     // glow, stronger at a slant (Fresnel), broken up by ripples.
     if (in.spec > 0.5 && in.skyglow > 0.001) {
@@ -254,12 +268,18 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     float dist = length(in.viewDir);
     float path = min(dist, thick / max(cosV, sqrt(2.0 * thick)));
     float haze = 1.0 - exp(-path / thick * 0.12 * P.atmoDensity);
+    // Steam / rock-vapour envelope of a magma world: thick, but its haze is
+    // pierced by the glow below rather than lit grey by the sun.
+    if (P.proto == 1) haze *= 0.5;
     float3 hazeCol = P.atmoColor * P.sunColor * saturate(dot(up, l) + 0.15) * 0.35;
     // Light pollution: the air over cities glows, most where the view runs
     // through a long, low path (city glow on the horizon in low flight, a
     // soft halo around lights from orbit).
-    hazeCol += lc * in.skyglow * night * 0.35 * P.atmoDensity;
+    hazeCol += lc * in.skyglow * night * (P.proto == 1 ? 0.12 : 0.35) * P.atmoDensity;
     col = mix(col, hazeCol, haze);
+    // Magma glow is far brighter than the steam it shines through: most of it
+    // survives the haze, so the cracks stay sharp under the envelope.
+    col += magmaEm * haze * 0.7;
     col += lc * in.skyglow * night * 0.04 * min(P.atmoDensity, 2.0);
     return float4(toneMap(col), 1);
 }

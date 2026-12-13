@@ -34,6 +34,7 @@ struct PlanetParams {
     int giantClass;        // 0..6 = Q..W for giants, -1 otherwise
     float population;      // settled share 0...1
     float techLevel;       // 0 fire, 1 electric
+    int proto;             // 0 settled body, 1 solid protoplanet (F:N), 2 gas protoplanet (F:O)
 };
 
 // Integer hash (PCG-like), stable across GPUs.

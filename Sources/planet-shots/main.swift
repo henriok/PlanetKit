@@ -41,7 +41,11 @@ let shots: [Shot] = [
     // Phase 7: night side and a city by day (CIV=1 aims at the largest city).
     Shot(name: "C1-FAC-night", fab: "FAC", altitude: 1.3, yaw: 3.6, pitch: 0.25, tilt: 0),
     Shot(name: "C2-FFC-night", fab: "FFC", altitude: 1.3, yaw: 3.6, pitch: 0.25, tilt: 0),
-    Shot(name: "C3-FAC-city", fab: "FAC", altitude: 0.01, yaw: 0, pitch: 0, tilt: 0.4)
+    Shot(name: "C3-FAC-city", fab: "FAC", altitude: 0.01, yaw: 0, pitch: 0, tilt: 0.4),
+    // Protoplanets: magma ocean (Earth after Theia) and an accreting gas giant.
+    Shot(name: "P1-NEA-orbit", fab: "NEA", altitude: 1.3, yaw: 2.2, pitch: 0.2, tilt: 0),
+    Shot(name: "P2-OFA-orbit", fab: "OFA", altitude: 1.4, yaw: 1.6, pitch: 0.1, tilt: 0),
+    Shot(name: "P3-NEA-close", fab: "NEA", altitude: 0.03, yaw: 1.9, pitch: -0.2, tilt: 0.5)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
@@ -65,6 +69,9 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     renderer.camera.yaw = shot.yaw
     renderer.camera.pitch = shot.pitch
     renderer.camera.horizonTilt = shot.tilt
+    // Debug: override the camera angles (framing studies).
+    if let v = ProcessInfo.processInfo.environment["YAW"].flatMap(Double.init) { renderer.camera.yaw = v }
+    if let v = ProcessInfo.processInfo.environment["PITCH"].flatMap(Double.init) { renderer.camera.pitch = v }
     renderer.spinSpeed = 0
     if let f = ProcessInfo.processInfo.environment["GRAZING"].flatMap(Double.init) { renderer.grazingDetailFloor = f }
     if let f = ProcessInfo.processInfo.environment["CLOUD_DETAIL"].flatMap(Double.init) { renderer.cloudDetailFactor = f }

@@ -194,7 +194,10 @@ vertex ShellOut cloudPatchVertex(device const SurfaceVertex *verts [[buffer(0)]]
     float glowC = verts[vid].skyglow;
     if (glowC > 0.001) {
         float night = 1.0 - smoothstep(-0.12, 0.05, mu);
-        c += cityLightColor(P) * glowC * night * mix(0.15, 0.5, thick) * mix(0.6, 1.0, below);
+        // Magma oceans light the steam decks from below on both sides.
+        float3 lc = P.proto == 1 ? float3(1.0, 0.38, 0.12) : cityLightColor(P);
+        if (P.proto == 1) night = 1.0;
+        c += lc * glowC * night * mix(0.15, 0.5, thick) * mix(0.6, 1.0, below);
     }
     float alpha = d * mix(0.55, 0.98, thick);
     o.color = float4(c * alpha, alpha);
