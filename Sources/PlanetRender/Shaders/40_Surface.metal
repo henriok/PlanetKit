@@ -110,6 +110,20 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     float3 l = P.sunDir;
     float3 vdir = normalize(in.viewDir);
     float3 albedo = in.color;
+    if (in.spec > 0.5 && in.style.w > 0.002 && P.kind == 0) {
+        // Shallow sea, view-dependent: looking straight down the seabed shows
+        // through; at a slant the light path through water grows (refracted
+        // ray, Snell with n = 1.33), so the seabed fades into water colour.
+        float cosV = saturate(dot(up, vdir));
+        float cosR = sqrt(1.0 - (1.0 - cosV * cosV) / 1.77);
+        float w = saturate(in.style.w / 0.85);
+        // Extra path relative to nadir, doubled: light reach is already exaggerated
+        // so shelves read from orbit, and the slant fade must keep up with it.
+        float f = pow(max(w, 1e-4), (1.0 / max(cosR, 0.05) - 1.0) * 2.0);
+        // Only where all of the triangle is sea: land vertices use style for relief weights.
+        float k = smoothstep(0.95, 1.0, in.spec);
+        albedo = mix(albedo, in.style.rgb + (albedo - in.style.rgb) * f, k);
+    }
     if (in.spec < 0.5 && P.kind == 0) {
         // Land: perturb the normal with sub-vertex relief and shade cavities,
         // so terrain reads even under a high sun. Character per surface class:

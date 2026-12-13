@@ -59,9 +59,10 @@ inline float3 freshWater(constant PlanetParams &P, float depth) {
 }
 
 inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F,
-                           thread float &waterOut, thread int &classOut) {
+                           thread float &waterOut, thread int &classOut, thread float4 &seaOut) {
     waterOut = 0.0;
     classOut = 1;
+    seaOut = 0.0;
     float3 s = P.seedOffset;
     float lat = abs(dir.y);
     // Height above sea level; worlds without oceans use the datum instead.
@@ -115,6 +116,9 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         water *= 1.0 - 0.18 * saturate(slope * 0.6) * (1.0 - shelf);
         water *= 1.0 + 0.06 * fbm(dir * 40.0 + s + 31.0, 3) * shelf;
         col = mix(water, seabed * 0.9, tr * 0.85);
+        // For view-dependent transparency in the fragment shader: the water
+        // colour without seabed, and how much seabed shows looking straight down.
+        seaOut = float4(water, tr * 0.85);
         if (useField) {
             float t = fs.temperature;
             // Coral reefs: warm, clear, very shallow water; turquoise lagoons
@@ -318,8 +322,8 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float h = scratch[y * g + x].w;
     float lakeLevel = scratch[g * g + y * g + x].y;
     bool inLake = h < lakeLevel && h >= P.waterLevel;
-    float river = 0.0; int cls = 1;
-    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls) : giantColor(up, P, clamp(5 + I.depth / 2, 5, 9));
+    float river = 0.0; int cls = 1; float4 sea = 0.0;
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls, sea) : giantColor(up, P, clamp(5 + I.depth / 2, 5, 9));
     float4 styleW = float4(0);  // forest, plains, sand, rock; snow = none of them
     if (P.kind == 0 && !(h < P.waterLevel) && !inLake && river < 0.5) {
         // Curvature from the height Laplacian, relative to vertex spacing:
@@ -388,7 +392,9 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.morph = coarse - c;
     v.normal = water ? up : n;
     v.color = float4(col, spec);
-    v.style = styleW;
+    // Land: micro-relief weights. Sea: water colour and nadir seabed weight
+    // (style.w > 0 only on sea vertices, which carry spec = 1).
+    v.style = water && !inLake && river < 0.5 ? sea : styleW;
     // Cloud shadow: cloud density where the ray towards the sun crosses the
     // cloud shell, cached with the patch (planet frame). Shadows are soft:
     // fewer octaves than the clouds. The sun direction is the one at
@@ -437,8 +443,8 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
     float lat = M_PI_2_F - (float(gid.y) + 0.5) / float(size.y) * M_PI_F;
     float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
     float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 6) : 0.0;
-    float wtr; int cls;
-    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls) : giantColor(d, P);
+    float wtr; int cls; float4 sea;
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea) : giantColor(d, P);
     c = pow(saturate(c), 1.0 / 2.2);
     out[gid.y * size.x + gid.x] = uchar4(uchar3(c * 255.0), 255);
 }
