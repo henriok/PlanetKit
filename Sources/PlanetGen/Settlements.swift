@@ -24,6 +24,8 @@ public struct Settlements: Sendable {
     public let cities: [City]
     /// Road segments as cell-index pairs (adjacent cells), deduplicated.
     public let roads: [(Int, Int)]
+    /// Development 0...1 per cell (heartlands high, frontier low).
+    public var region: [Float] = []
 
     public struct Parameters: Sendable {
         public var population: Float = 0.45
@@ -75,60 +77,102 @@ public struct Settlements: Sendable {
         let ref = max(landSuit.isEmpty ? 1 : landSuit[Int(Double(landSuit.count - 1) * 0.95)], 1e-6)
         for c in 0..<n { suit[c] = min(1, suit[c] / ref) }
 
-        // Rural density: suitability shaped by population (more people → more land settled).
-        let density = (0..<n).map { c -> Float in
-            guard land[c] else { return 0 }
-            let threshold = 0.55 - 0.45 * p.population
-            return smooth(threshold, threshold + 0.35, suit[c]) * (0.3 + 0.7 * p.population)
+        // Development: people cluster in a few heartlands (history, trade,
+        // politics), not evenly over all good land. Seeded blobs of varied
+        // reach and weight; low population gives fewer, more isolated cores.
+        let landCells = (0..<n).filter { land[$0] && suit[$0] > 0.4 }
+        var region = [Float](repeating: 0.06, count: n)
+        if !landCells.isEmpty {
+            let cores = 4 + Int(p.population * 14)
+            for k in 0..<cores {
+                let c = landCells[Int(hash01(UInt64(k) &* 7919, p.seed) * Float(landCells.count - 1))]
+                let centre = grid.direction(c)
+                let reach = 0.12 + 0.35 * Double(hash01(UInt64(k) &* 104_729, p.seed))
+                let weight = 0.3 + 0.7 * hash01(UInt64(k) &* 15_485_863, p.seed)
+                let cosMax = cos(reach * 2.5)
+                for c2 in 0..<n where land[c2] {
+                    let dot = simd_dot(grid.direction(c2), centre)
+                    guard dot > cosMax else { continue }
+                    let a = acos(min(1, dot)) / reach
+                    region[c2] = max(region[c2], weight * Float(exp(-a * a)))
+                }
+            }
         }
 
-        // Cities: greedy by suitability with minimum spacing (radians).
+        // Rural density: suitability within developed regions.
+        let density = (0..<n).map { c -> Float in
+            guard land[c] else { return 0 }
+            let v = suit[c] * region[c]
+            let threshold = 0.25 - 0.18 * p.population
+            return smooth(threshold, threshold + 0.4, v) * (0.3 + 0.7 * p.population)
+        }
+
+        // Cities: greedy by suitability × development. Spacing is tight in
+        // the heartlands and wide in the periphery, so cores grow dense
+        // urban clusters while the frontier has a few lonely towns.
         let landCount = land.filter { $0 }.count
-        // About 4 cities per 5000 land cells (n = 192) at low population, up to ~45.
-        let target = max(3, Int(Float(landCount) / 5000 * (4 + 90 * p.population * p.population)))
-        let spacing = 0.06 * Double(1.6 - p.population)
-        let order = (0..<n).filter { land[$0] && suit[$0] > 0.25 }.sorted { suit[$0] > suit[$1] }
+        let target = max(3, Int(Float(landCount) / 5000 * (6 + 120 * p.population * p.population)))
+        let base = 0.05 * Double(1.6 - p.population)
+        let score = (0..<n).map { suit[$0] * (0.15 + 0.85 * region[$0]) }
+        let order = (0..<n).filter { land[$0] && score[$0] > 0.05 }.sorted { score[$0] > score[$1] }
         var picked: [Int] = []
         var pickedDirs: [SIMD3<Double>] = []
         for c in order {
             if picked.count >= target { break }
             let d = grid.direction(c)
-            let cosMin = cos(spacing)
+            let cosMin = cos(base * Double(1.8 - 1.4 * region[c]))
             if pickedDirs.contains(where: { simd_dot($0, d) > cosMin }) { continue }
             picked.append(c); pickedDirs.append(d)
         }
-        // Rank–size: k-th city ~ 1 / k^0.9, scaled by local suitability.
+        // Sizes: steep rank–size (Zipf exponent ~1.1) with lognormal-like
+        // scatter, then a primacy boost for each heartland's best city, so a
+        // few metropolises dwarf a long tail of towns.
+        var sizes = picked.enumerated().map { k, c -> Float in
+            let jitter = Float(exp(Double(hash01(UInt64(c), p.seed &+ 99) - 0.5) * 1.6))
+            return Float(pow(Double(k + 1), -1.1)) * jitter * (0.3 + 0.7 * region[c])
+        }
+        let byRank = sizes.indices.sorted { sizes[$0] > sizes[$1] }
         var cities: [City] = []
-        for (k, c) in picked.enumerated() {
-            let size = max(0.12, Float(pow(Double(k + 1), -0.7))) * (0.6 + 0.4 * suit[c])
-            cities.append(City(cell: c, direction: pickedDirs[k], size: size, coastal: coastal[c]))
+        let m = max(sizes[byRank.first ?? 0], 1e-6)
+        for i in sizes.indices { sizes[i] = min(1, sizes[i] / m) }
+        for (i, c) in picked.enumerated() {
+            cities.append(City(cell: c, direction: pickedDirs[i], size: sizes[i], coastal: coastal[c]))
         }
-        if let m = cities.map(\.size).max(), m > 0 {
-            cities = cities.map { City(cell: $0.cell, direction: $0.direction, size: $0.size / m, coastal: $0.coastal) }
-        }
+        cities.sort { $0.size > $1.size }
 
-        // Roads: each city to its 2–3 nearest (by angle), cheapest land path (Dijkstra, bounded).
+        // Roads, hierarchical: every town joins its nearest larger city; the
+        // big cities (top 15 %) also join their two nearest big neighbours.
+        // This gives trunk lines between metropolises and spurs to towns,
+        // instead of an even mesh.
         var roadSet = Set<Int64>()
-        let links = p.population > 0.5 ? 3 : 2
-        for (i, a) in cities.enumerated() {
-            let near = cities.indices.filter { $0 != i }
-                .sorted { simd_dot(cities[$0].direction, a.direction) > simd_dot(cities[$1].direction, a.direction) }
-                .prefix(links)
-            for j in near where j > i || !near.contains(i) {
-                let b = cities[j]
-                // Skip links across oceans or very far.
-                if acos(min(1, simd_dot(a.direction, b.direction))) > spacing * 4 { continue }
-                if let path = landPath(from: a.cell, to: b.cell, grid: grid, heights: heights, land: land,
-                                       river: river, nb: nb, kmPerUnit: p.kmPerUnit, limit: spacing * 5) {
-                    for (u, v) in zip(path, path.dropFirst()) {
-                        let key = Int64(min(u, v)) << 32 | Int64(max(u, v))
-                        roadSet.insert(key)
-                    }
+        func link(_ a: City, _ b: City, _ limit: Double) {
+            let ang = acos(min(1, simd_dot(a.direction, b.direction)))
+            if ang > limit { return }
+            if let path = landPath(from: a.cell, to: b.cell, grid: grid, heights: heights, land: land,
+                                   river: river, nb: nb, kmPerUnit: p.kmPerUnit, limit: ang * 1.3 + 0.02) {
+                for (u, v) in zip(path, path.dropFirst()) {
+                    roadSet.insert(Int64(min(u, v)) << 32 | Int64(max(u, v)))
                 }
             }
         }
+        let bigCount = max(2, cities.count * 15 / 100)
+        for i in 1..<max(cities.count, 1) {
+            let a = cities[i]
+            // Towns in the periphery are often unconnected.
+            if a.size < 0.02 && region[a.cell] < 0.15 { continue }
+            if let j = (0..<i).max(by: { simd_dot(cities[$0].direction, a.direction) < simd_dot(cities[$1].direction, a.direction) }) {
+                link(a, cities[j], base * 3)
+            }
+        }
+        for i in 0..<min(bigCount, cities.count) {
+            let a = cities[i]
+            let near = (0..<min(bigCount, cities.count)).filter { $0 != i }
+                .sorted { simd_dot(cities[$0].direction, a.direction) > simd_dot(cities[$1].direction, a.direction) }
+                .prefix(2)
+            for j in near where j > i { link(a, cities[j], base * 6) }
+        }
         let roads = roadSet.sorted().map { (Int($0 >> 32), Int($0 & 0xFFFF_FFFF)) }
-        return Settlements(density: density, cities: cities, roads: roads)
+        return Settlements(density: density, cities: cities, roads: roads, region: region)
     }
 
     /// Dijkstra over land cells; cost grows with slope, river crossings cost a bridge.

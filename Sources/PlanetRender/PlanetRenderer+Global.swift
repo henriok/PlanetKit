@@ -171,14 +171,17 @@ extension PlanetRenderer {
         let cellRad = 2.0 / Double(f.grid.n)
         let nb = f.grid.neighbours()
         for city in f.settlements.cities {
-            let r = cellRad * (0.6 + 3.0 * Double(city.size))
+            // Area grows with population, so radius ~ sqrt(size): a metropolis
+            // spreads over several cells, a market town is a sub-cell speck.
+            let r = cellRad * (0.35 + 5.5 * Double(city.size).squareRoot())
+            let peak = Float(0.35 + 0.65 * Double(city.size).squareRoot())
             // Flood outwards from the centre cell within the radius.
             var stack = [city.cell], seen: Set<Int> = [city.cell]
             while let c = stack.popLast() {
                 let dist = acos(min(1, simd_dot(f.grid.direction(c), city.direction)))
                 guard dist < r * 1.5 else { continue }
                 let v = Float(max(0, 1 - dist / (r * 1.5)))
-                if f.heights[c] > f.seaLevel { u[c] = max(u[c], v * (0.5 + 0.5 * city.size)) }
+                if f.heights[c] > f.seaLevel { u[c] = max(u[c], v * peak) }
                 for k in 0..<8 { let d = Int(nb[c * 8 + k]); if seen.insert(d).inserted { stack.append(d) } }
             }
         }
