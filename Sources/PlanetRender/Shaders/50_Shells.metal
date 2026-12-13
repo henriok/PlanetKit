@@ -230,13 +230,17 @@ vertex ShellOut ringVertex(device const RingVertex *verts [[buffer(0)]],
     float lit = 0.5 + 0.5 * abs(dot(normalize((P.planetRot * float4(0, 1, 0, 0)).xyz), toSun));
     float3 emit = 0;
     if (P.proto == 1) {
-        // Impact debris around a magma world: a broad, clumpy, dusty ring
-        // instead of sharp ringlets; dark rock and glass, the inner part
-        // still glowing from the impact heat, fading outwards.
-        float clump = gnoise(float3(x * 7.0 + P.seedOffset.y, t * 3.0, 4.0)) * 0.5 + 0.5;
-        dens *= mix(0.5, 1.5, clump);
-        col = P.rockColor * 2.2 * (0.7 + 0.6 * gnoise(float3(x * 40.0, t * 8.0, 2)));
-        emit = float3(1.0, 0.30, 0.08) * 0.35 * (1.0 - smoothstep(0.0, 0.45, x)) * (0.6 + 0.8 * clump);
+        // Impact debris around a magma world: a broad, clumpy, dusty band of
+        // dark grey-brown rock and glass instead of Saturn-like ringlets.
+        float2 q = local.xz;
+        dens = debrisDensity(x, q, P);
+        float grain = gnoise(float3(q * 22.0 + P.seedOffset.xy, 5.0)) * 0.5 + 0.5;
+        col = mix(float3(0.16, 0.14, 0.12), float3(0.24, 0.18, 0.13), grain) * (0.8 + 0.4 * grain);
+        // Dusty particles scatter little and evenly: flatter lighting than ice.
+        lit = 0.55 + 0.25 * lit;
+        // Faint orange underlight from the glowing magma surface, falling off
+        // with distance from the planet (planet-facing sides of the clods).
+        emit = float3(1.0, 0.36, 0.10) * 0.10 / (r * r) * (0.7 + 0.6 * grain);
     }
     o.color = float4((col * P.sunColor * lit * shadow + emit) * dens, dens * 0.9);
     return o;

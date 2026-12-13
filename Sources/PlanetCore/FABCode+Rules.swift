@@ -45,10 +45,14 @@ public extension FABCode {
         if giant && "ABCDH".contains(atmosphere) {
             out.append(.init(.error, "Giants and brown dwarfs (F:Q–W) use A:F, or A:G when cloud chemistry is the point; not A:\(atmosphere)."))
         }
-        if physical == "N" && "AF".contains(atmosphere) {
-            out.append(.init(.error, atmosphere == "A"
-                ? "A magma ocean world (F:N) has no air-like standard atmosphere (A:A); use A:E or A:G (steam, rock vapour)."
-                : "A solid protoplanet (F:N) with an H/He envelope (A:F) is a gas protoplanet: use F:O."))
+        if physical == "N" && "AFH".contains(atmosphere) {
+            let message: String
+            switch atmosphere {
+            case "A": message = "A magma ocean world (F:N) has no air-like standard atmosphere (A:A); use A:E or A:G (steam, rock vapour)."
+            case "F": message = "A solid protoplanet (F:N) with an H/He envelope (A:F) is a gas protoplanet: use F:O."
+            default: message = "Terraforming pockets (A:H) are meaningless on a magma ocean (F:N); use A:E or A:G."
+            }
+            out.append(.init(.error, message))
         }
         if physical == "O" && atmosphere != "F" {
             out.append(.init(.error, "A gas protoplanet (F:O) always has A:F, not A:\(atmosphere)."))
@@ -74,6 +78,9 @@ public extension FABCode {
         // Unlikely but allowed: needs a sentence in the lore.
         if physical == "A" && atmosphere == "A" {
             out.append(.init(.unlikely, "A small dry world with Earth-like air (F:A + A:A) needs a sentence of lore."))
+        }
+        if physical == "N" && atmosphere == "C" {
+            out.append(.init(.unlikely, "A magma ocean in practical vacuum (F:N + A:C) only fits a mini body or planetesimal that loses its outgassing fast; state the size in the note."))
         }
         if giant && biology == "C" {
             out.append(.init(.unlikely, "Complex life in giant or brown dwarf clouds (F:Q–W + B:C) needs a sentence of lore."))

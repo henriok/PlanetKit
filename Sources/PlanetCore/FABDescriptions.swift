@@ -16,7 +16,7 @@ public extension FABCode {
         "J": "Super-Earth, continents and oceans (Mesa)",
         "K": "Super-Earth ocean world",
         "L": "Super-Earth ice world",
-        "N": "Solid protoplanet: glowing magma ocean, thin or no crust (Earth after Theia)",
+        "N": "Solid protoplanet: glowing magma ocean, thin or no crust, steam / rock vapour / CO₂ on top (Earth after Theia)",
         "O": "Gas protoplanet: hot, swollen H/He envelope still accreting (young Jupiter)",
         "Q": "Ice giant, cold (Uranus, Neptune)",
         "R": "Ice giant, warm (hot Neptune)",

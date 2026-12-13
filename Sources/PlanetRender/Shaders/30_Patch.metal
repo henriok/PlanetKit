@@ -214,14 +214,25 @@ inline float ringDensity(float x, constant PlanetParams &P) {
     float f = 6.0, a = 0.5;
     for (int i = 0; i < 6; i++) { dens += a * gnoise(float3(x * f + P.seedOffset.x, 0.5, 0.5)); f *= 2.3; a *= 0.6; }
     dens = saturate(dens + 0.55);
-    if (P.proto == 1) {
-        // Fresh impact debris (F:N): a broad, dusty band, densest inside, no
-        // sharp ringlets or divisions yet.
-        return saturate(0.5 * smoothstep(0.0, 0.12, x) * (1.0 - smoothstep(0.45, 1.0, x)) + dens * 0.12);
-    }
     dens *= smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.94, x);
     dens *= 1.0 - 0.9 * exp(-pow((x - 0.62) * 40.0, 2.0));
     return dens;
+}
+
+// Impact debris ring around a solid protoplanet (F:N): fresh, unsorted rock
+// and dust, so no ringlets or divisions. A broad band, densest inside, with
+// clumps and a ragged outer edge. `q` is the point in the ring plane (planet
+// frame, planet radii), so the clumps are seamless around the ring.
+inline float debrisDensity(float x, float2 q, constant PlanetParams &P) {
+    if (x <= 0.0 || x >= 1.0) return 0.0;
+    float3 s = P.seedOffset;
+    float edge = 0.55 + 0.3 * gnoise(float3(q * 1.3 + s.xy, 7.0));
+    float band = smoothstep(0.0, 0.12, x) * (1.0 - smoothstep(edge, 1.0, x));
+    // Coarse clumps (forming moonlets) and finer streaky clods.
+    float clump = gnoise(float3(q * 3.2 + s.yz, 1.0)) * 0.6 + gnoise(float3(q * 8.0 + s.zx, 3.0)) * 0.3;
+    // Weak, irregular radial structure: a few wide lanes, not ringlets.
+    float lanes = gnoise(float3(x * 9.0 + s.x, 0.5, 2.5)) * 0.25;
+    return saturate(band * (0.55 + clump + lanes)) * 0.85;
 }
 
 // Fraction of sunlight reaching a point on the planet (world frame, unit
@@ -235,6 +246,12 @@ inline float ringShadow(float3 up, constant PlanetParams &P) {
     if (t <= 0.0) return 1.0;
     float r = length(up + P.sunDir * t);
     float x = (r - P.ringInner) / max(P.ringOuter - P.ringInner, 1e-4);
+    if (P.proto == 1) {
+        // Debris clumps depend on the position in the ring plane.
+        float3x3 rot = float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz);
+        float3 local = transpose(rot) * (up + P.sunDir * t);
+        return 1.0 - 0.85 * debrisDensity(x, local.xz, P);
+    }
     return 1.0 - 0.85 * ringDensity(x, P);
 }
 

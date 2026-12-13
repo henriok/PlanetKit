@@ -14,7 +14,11 @@ try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories:
 
 guard let device = MTLCreateSystemDefaultDevice() else { fatalError("No Metal device") }
 
-struct Shot { let name: String; let fab: String; let altitude: Double; let yaw: Double; let pitch: Double; let tilt: Double }
+struct Shot {
+    let name: String; let fab: String; let altitude: Double; let yaw: Double; let pitch: Double; let tilt: Double
+    /// Switches on the preset's optional ring (for example the F:N impact debris ring).
+    var rings = false
+}
 let shots: [Shot] = [
     // Sun near azimuth 0.33 rad; close shots sit nearer the terminator for raking light.
     Shot(name: "A1-FAC-orbit", fab: "FAC", altitude: 1.3, yaw: 0.9, pitch: 0.25, tilt: 0),
@@ -46,7 +50,7 @@ let shots: [Shot] = [
     Shot(name: "P1-NEA-orbit", fab: "NEA", altitude: 1.3, yaw: 2.2, pitch: 0.2, tilt: 0),
     Shot(name: "P2-OFA-orbit", fab: "OFA", altitude: 1.4, yaw: 1.6, pitch: 0.1, tilt: 0),
     Shot(name: "P3-NEA-close", fab: "NEA", altitude: 0.03, yaw: 1.9, pitch: -0.2, tilt: 0.5),
-    Shot(name: "P4-NEA-debris", fab: "NEA", altitude: 4.0, yaw: 1.2, pitch: 0.4, tilt: 0)
+    Shot(name: "P4-NEA-debris", fab: "NEA", altitude: 4.0, yaw: 1.2, pitch: 0.4, tilt: 0, rings: true)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
@@ -60,6 +64,7 @@ if let list = ProcessInfo.processInfo.environment["REVIEW"] {
 for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     var spec = PlanetSpec.preset(FABCode(shot.fab)!, seed: 0x5EED)
     if shot.fab == "SFA" { spec.axialTiltDeg = 22 }
+    if shot.rings && ProcessInfo.processInfo.environment["NO_RINGS"] == nil { spec.hasRings = true; spec.axialTiltDeg = 18 }
     // Debug: inspect the ground without clouds or air.
     if ProcessInfo.processInfo.environment["NO_CLOUDS"] != nil { spec.cloudCoverage = 0 }
     if ProcessInfo.processInfo.environment["NO_AIR"] != nil { spec.atmosphereDensity = 0 }

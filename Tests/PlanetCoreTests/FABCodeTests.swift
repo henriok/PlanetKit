@@ -35,7 +35,7 @@ import Testing
     }
 
     /// Document calibration: Earth after Theia = NEA, accreting Jupiter = OFA.
-    @Test(arguments: ["NEA", "NGA", "NCA", "NBA", "NDA", "NHA", "OFA"])
+    @Test(arguments: ["NEA", "NGA", "NCA", "NBA", "NDA", "OFA"])
     func protoplanetCodesAreAllowed(_ text: String) throws {
         #expect(!(try #require(FABCode(text))).findings.hasErrors, "\(text)")
     }
@@ -45,7 +45,7 @@ import Testing
                       "QAA", "RBA", "SCA", "TDA", "UHA", "WAA",       // giant + A:A/B/C/D/H
                       "FCA", "JCC",                                   // surface ocean + vacuum
                       "MAA", "MDA",                                   // micro + thick air
-                      "NAA", "NFA",                                   // solid proto + air-like / H/He
+                      "NAA", "NFA", "NHA",                            // solid proto + air-like / H/He / patchy
                       "OAA", "OEA", "OGA",                            // gas proto without A:F
                       "NEB", "NGC", "OFC", "OFF"])                    // proto + life
     func forbiddenCombinationsAreErrors(_ text: String) throws {
@@ -58,7 +58,7 @@ import Testing
         #expect(!(try #require(FABCode(text))).findings.hasErrors)
     }
 
-    @Test(arguments: ["AAA", "TFC", "QFC"])
+    @Test(arguments: ["AAA", "TFC", "QFC", "NCA"])
     func unlikelyCombinationsAreFlagged(_ text: String) throws {
         let findings = try #require(FABCode(text)).findings
         #expect(!findings.hasErrors)
@@ -74,7 +74,7 @@ import Testing
             let proto = "NO".contains(p)
             let expected = (!giant && !proto && a == "F") || (giant && "ABCDH".contains(a))
                 || ("FJ".contains(p) && a == "C") || (p == "M" && "AD".contains(a))
-                || (p == "N" && "AF".contains(a)) || (p == "O" && a != "F") || (proto && b != "A")
+                || (p == "N" && "AFH".contains(a)) || (p == "O" && a != "F") || (proto && b != "A")
             #expect(code.findings.hasErrors == expected, "\(code)")
             if expected { forbidden += 1 }
         } } }
@@ -136,6 +136,18 @@ import Testing
         #expect(n.plateCount == 0 && n.iceCoverage == 0)
         // Gas protoplanets are swollen, ~1.5–3 RJ (RJ = 69 911 km).
         #expect(o.radiusKm > 1.5 * 69_911 && o.radiusKm < 3 * 69_911)
+    }
+
+    /// F:N may carry an optional impact debris ring: off by default, inside
+    /// the Roche zone, and allowed by the spec checks when switched on.
+    @Test func protoplanetDebrisRingIsOptional() {
+        var n = PlanetSpec.preset(FABCode("NEA")!)
+        #expect(!n.hasRings)
+        #expect(n.ringInnerRadii > 1 && n.ringOuterRadii <= 3.0 && n.ringInnerRadii < n.ringOuterRadii)
+        n.hasRings = true
+        #expect(!n.findings.hasErrors, "\(n.findings.errors)")
+        #expect(n.findings.filter { $0.severity == .note }.isEmpty)
+        #expect(!PlanetSpec.preset(FABCode("OFA")!).hasRings)
     }
 
     @Test func outOfRangeValuesAreErrors() {
