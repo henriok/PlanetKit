@@ -71,6 +71,31 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
         case .micro, .solid:
             break
         }
+        // Giant classes: colours and size per physical letter.
+        switch fab.physical {
+        case "Q": // cold ice giant: hazy, faint bands (Uranus/Neptune)
+            s.bandColorA = [0.55, 0.78, 0.86]; s.bandColorB = [0.38, 0.60, 0.80]
+        case "R": // warm ice giant: deeper blue, more visible storms
+            s.bandColorA = [0.30, 0.48, 0.80]; s.bandColorB = [0.18, 0.30, 0.65]
+            s.atmosphereColor = [0.35, 0.55, 1.0]
+        case "S": // cold gas giant: pale butterscotch, soft bands, rings (Saturn)
+            s.radiusKm = 58_232
+            s.bandColorA = [0.88, 0.80, 0.62]; s.bandColorB = [0.74, 0.62, 0.42]
+        case "T": // Jupiter: high-contrast belts and zones, red spot
+            break
+        case "U": // super-Jupiter: more bands, darker belts
+            s.radiusKm = 75_000
+            s.bandColorA = [0.80, 0.72, 0.62]; s.bandColorB = [0.45, 0.32, 0.25]
+        case "V": // hot Jupiter: dark, glowing night side, thermal colours
+            s.radiusKm = 95_000
+            s.bandColorA = [0.32, 0.22, 0.20]; s.bandColorB = [0.16, 0.10, 0.10]
+            s.atmosphereColor = [0.6, 0.4, 0.5]
+        case "W": // brown dwarf: self-luminous magenta-red
+            s.radiusKm = 70_000
+            s.bandColorA = [0.45, 0.16, 0.18]; s.bandColorB = [0.22, 0.06, 0.10]
+            s.atmosphereColor = [0.6, 0.25, 0.35]
+        default: break
+        }
         // Atmosphere axis
         switch fab.atmosphere {
         case "C": s.atmosphereDensity = 0; s.cloudCoverage = 0

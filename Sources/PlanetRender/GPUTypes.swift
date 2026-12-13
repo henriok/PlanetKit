@@ -30,6 +30,7 @@ struct GPUPlanetParams {
     var ringOuter: Float = 0
     var hasRings: Int32 = 0
     var fieldN: Int32 = 0
+    var giantClass: Int32 = -1
 }
 
 struct GPUPlate {

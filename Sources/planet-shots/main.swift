@@ -24,7 +24,15 @@ let shots: [Shot] = [
     Shot(name: "B1-ACA-orbit", fab: "ACA", altitude: 1.3, yaw: 1.2, pitch: 0.2, tilt: 0),
     Shot(name: "B2-ACA-close", fab: "ACA", altitude: 0.03, yaw: 1.55, pitch: 0.2, tilt: 0.6),
     Shot(name: "B3-SFA-rings", fab: "SFA", altitude: 3.5, yaw: 0.9, pitch: 0.35, tilt: 0),
-    Shot(name: "B4-TFA-jupiter", fab: "TFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0)
+    Shot(name: "B4-TFA-jupiter", fab: "TFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0),
+    // Phase 6 giants, one per class.
+    Shot(name: "G1-QFA", fab: "QFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0),
+    Shot(name: "G2-RFA", fab: "RFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0),
+    Shot(name: "G3-SFA", fab: "SFA", altitude: 1.6, yaw: 0.6, pitch: 0.45, tilt: 0),
+    Shot(name: "G4-TFA-spot", fab: "TFA", altitude: 0.25, yaw: 1.0, pitch: -0.3, tilt: 0),
+    Shot(name: "G5-UFA", fab: "UFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0),
+    Shot(name: "G6-VFA", fab: "VFA", altitude: 1.4, yaw: 2.2, pitch: 0.1, tilt: 0),
+    Shot(name: "G7-WFA", fab: "WFA", altitude: 1.4, yaw: 0.9, pitch: 0.1, tilt: 0)
 ]
 let only = ProcessInfo.processInfo.environment["SHOT"]
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.

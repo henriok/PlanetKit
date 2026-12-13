@@ -169,30 +169,116 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     return col;
 }
 
-// Gas and ice giants: latitude bands sheared by zonal jets, with turbulent
-// eddies along band edges and a few large storm ovals.
-inline float3 giantColor(float3 dir, constant PlanetParams &P) {
+// Ring optical density at normalised radius x in [0, 1] (inner..outer edge):
+// ringlets from a 1D noise spectrum and a Cassini-like division. Shared by the
+// ring mesh and the ring shadow cast on the planet.
+inline float ringDensity(float x, constant PlanetParams &P) {
+    if (x <= 0.0 || x >= 1.0) return 0.0;
+    float dens = 0;
+    float f = 6.0, a = 0.5;
+    for (int i = 0; i < 6; i++) { dens += a * gnoise(float3(x * f + P.seedOffset.x, 0.5, 0.5)); f *= 2.3; a *= 0.6; }
+    dens = saturate(dens + 0.55);
+    dens *= smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.94, x);
+    dens *= 1.0 - 0.9 * exp(-pow((x - 0.62) * 40.0, 2.0));
+    return dens;
+}
+
+// Fraction of sunlight reaching a point on the planet (world frame, unit
+// sphere around the centre) after passing through the ring plane.
+inline float ringShadow(float3 up, constant PlanetParams &P) {
+    if (P.hasRings == 0) return 1.0;
+    float3 nr = normalize((P.planetRot * float4(0, 1, 0, 0)).xyz);
+    float denom = dot(P.sunDir, nr);
+    if (abs(denom) < 1e-4) return 1.0;
+    float t = -dot(up, nr) / denom;
+    if (t <= 0.0) return 1.0;
+    float r = length(up + P.sunDir * t);
+    float x = (r - P.ringInner) / max(P.ringOuter - P.ringInner, 1e-4);
+    return 1.0 - 0.85 * ringDensity(x, P);
+}
+
+// Gas and ice giants, per class (Q..W): zonal jets shear the bands, eddies
+// (Kelvin–Helmholtz) curl along band edges, and storms (a great red spot,
+// white ovals, dark ice-giant spots, polar hexagon on cold gas giants) sit on
+// the bands. Detail grows with LOD via `octaves`. Returns linear albedo; the
+// emissive glow of hot and self-luminous classes is in `giantEmission`.
+inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) {
     float3 s = P.seedOffset;
+    int gc = max(P.giantClass, 3);
     float lat = dir.y;
     float lon = atan2(dir.z, dir.x);
-    // Zonal wind shear displaces longitude by latitude.
-    float shear = sin(lat * 18.0 + s.x) * 0.6;
+    // Per-class banding: count, contrast and turbulence.
+    float nBands = gc == 0 ? 8.0 : gc == 1 ? 12.0 : gc == 2 ? 18.0 : gc == 4 ? 30.0 : gc == 6 ? 14.0 : 22.0;
+    float contrast = gc <= 1 ? 0.25 : gc == 2 ? 0.55 : gc == 6 ? 0.7 : 1.0;
+    float turbAmt = gc <= 1 ? 0.4 : gc == 2 ? 0.6 : gc == 5 ? 1.6 : 1.0;
+    // Zonal jets: alternating east/west flow, faster near the equator.
+    float jet = sin(lat * nBands * 0.5 + s.x) * (1.0 - 0.5 * abs(lat));
+    float shear = jet * 0.8;
     float3 q = float3(cos(lon + shear), lat * 3.0, sin(lon + shear));
-    float turb = fbm(q * 3.0 + s, 6);
-    float warped = lat + 0.035 * turb + 0.01 * fbm(dir * 40.0 + s, 4);
-    float bands = sin(warped * 22.0 + s.y) * 0.5 + 0.5;
-    bands = mix(bands, sin(warped * 61.0 + s.z) * 0.5 + 0.5, 0.3);
-    float3 col = mix(P.bandA, P.bandB, smoothstep(0.2, 0.8, bands));
-    // Storm ovals.
-    for (int i = 0; i < 3; i++) {
-        float3 c = normalize(hashVec(int3(int(s.x * 10.0) + i, 3, 9)) * float3(1, 0.5, 1));
+    float turb = fbm(q * 3.0 + s, octaves);
+    // Eddies concentrate at band edges, where shear is strongest.
+    float edge = abs(cos(lat * nBands * 0.5 + s.x));
+    float3 qe = float3(cos(lon * 2.0 + shear * 3.0), lat * 12.0, sin(lon * 2.0 + shear * 3.0));
+    float eddy = fbm(qe * 4.0 + s + 11.0 + turb * 2.0, max(octaves - 1, 3)) * edge;
+    float warped = lat + 0.03 * turb * turbAmt + 0.012 * eddy * turbAmt + 0.006 * fbm(dir * 40.0 + s, max(octaves - 2, 2));
+    float bands = sin(warped * nBands + s.y) * 0.5 + 0.5;
+    bands = mix(bands, sin(warped * nBands * 2.8 + s.z) * 0.5 + 0.5, 0.3);
+    float b = mix(0.5, smoothstep(0.2, 0.8, bands), contrast);
+    float3 col = mix(P.bandA, P.bandB, b);
+    // Polar regions: darker, bluer haze on gas giants; ice giants stay smooth.
+    col = mix(col, col * float3(0.75, 0.8, 0.95), smoothstep(0.65, 0.95, abs(lat)) * (gc >= 2 ? 0.7 : 0.3));
+    // Storms.
+    uint sd = uint(s.x * 10.0);
+    int nStorms = gc <= 1 ? 2 : (gc == 5 ? 1 : 5);
+    for (int i = 0; i < nStorms; i++) {
+        uint h = hash3(int3(int(sd) + i, 3, 9));
+        float sLat = (float(h & 255u) / 255.0 - 0.5) * 1.1;
+        if (gc == 3 && i == 0) sLat = -0.36;                // Great Red Spot latitude
+        float sLon = float((h >> 8) & 1023u) / 1023.0 * 6.2832;
+        float3 c = float3(cos(sLon) * sqrt(1 - sLat * sLat), sLat, sin(sLon) * sqrt(1 - sLat * sLat));
+        float size = (i == 0 ? 0.11 : 0.035 + 0.03 * float((h >> 20) & 15u) / 15.0) * (gc == 3 && i == 0 ? 1.2 : 1.0);
         float3 d = dir - c;
-        float e = length(d * float3(1.0, 2.2, 1.0)) / (0.06 + 0.05 * float(i == 0));
-        float swirl = fbm(float3(e * 3.0, atan2(d.z, d.x) + e * 4.0, float(i)), 4);
-        col = mix(col, mix(P.bandB * 1.3, float3(0.95, 0.9, 0.85), swirl * 0.5 + 0.5), saturate(1.2 - e) * 0.85);
+        float e = length(d * float3(1.0, 2.0, 1.0)) / size;
+        if (e > 1.6) continue;
+        // Anticyclonic swirl: spiral arms in the noise lookup.
+        float ang = atan2(d.y * 2.0, dot(d, normalize(float3(-c.z, 0, c.x))));
+        float swirl = fbm(float3(e * 3.0, ang + e * 5.0, float(i) + s.z), 4) * 0.5 + 0.5;
+        float3 sc;
+        if (gc <= 1) sc = mix(P.bandB * 0.45, P.bandB * 0.7, swirl);              // dark spot
+        else if (gc == 3 && i == 0) sc = mix(float3(0.62, 0.28, 0.18), float3(0.80, 0.48, 0.32), swirl); // red spot
+        else sc = mix(P.bandA * 1.1, float3(0.96, 0.93, 0.88), swirl);             // white oval
+        float m = (1.0 - smoothstep(0.6, 1.2, e)) * 0.9;
+        // Collar: a bright ring of disturbed cloud around the storm.
+        float collar = exp(-pow((e - 1.1) * 4.0, 2.0)) * 0.25;
+        col = mix(col, sc, m);
+        col = mix(col, P.bandA * 1.15, collar);
+        // Companion bright clouds next to ice-giant dark spots.
+        if (gc <= 1) col = mix(col, float3(0.95, 0.97, 1.0), exp(-pow(length(d - float3(0, size * 0.9, 0)) / (size * 0.35), 2.0)) * 0.7);
+    }
+    // Hexagonal polar jet on cold, ringed gas giants (Saturn).
+    if (gc == 2 && dir.y > 0.8) {
+        float a = atan2(dir.z, dir.x);
+        float r = sqrt(1.0 - dir.y * dir.y);
+        float hex = r * cos(3.14159 / 6.0) / cos(fmod(a + 6.2832, 1.0472) - 0.5236);
+        col = mix(col, P.bandB * 0.8, (1.0 - smoothstep(0.0, 0.03, abs(hex - 0.42))) * 0.6);
     }
     return col * (0.92 + 0.12 * turb);
 }
+
+// Emitted light (not lit by the star): hot Jupiters glow deep red on the
+// night side, brown dwarfs glow everywhere with darker, cooler bands.
+inline float3 giantEmission(float3 dir, constant PlanetParams &P) {
+    int gc = P.giantClass;
+    if (gc != 5 && gc != 6) return 0;
+    float3 s = P.seedOffset;
+    float lat = dir.y;
+    float cells = fbm(dir * 12.0 + s + 5.0, 5) * 0.5 + 0.5;    // convective cells
+    float band = sin((lat + 0.03 * fbm(dir * 3.0 + s, 4)) * 14.0 + s.y) * 0.5 + 0.5;
+    float t = mix(0.6, 1.0, band) * mix(0.7, 1.3, cells);
+    float3 hot = float3(1.0, 0.32, 0.12);
+    return (gc == 6 ? hot * 0.55 : hot * 0.22) * t;
+}
+
 
 kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
                           device const FieldCell *F [[buffer(6)]],
@@ -233,7 +319,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float lakeLevel = scratch[g * g + y * g + x].y;
     bool inLake = h < lakeLevel && h >= P.waterLevel;
     float river = 0.0; int cls = 1;
-    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls) : giantColor(up, P);
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls) : giantColor(up, P, clamp(5 + I.depth / 2, 5, 9));
     float4 styleW = float4(0);  // forest, plains, sand, rock; snow = none of them
     if (P.kind == 0 && !(h < P.waterLevel) && !inLake && river < 0.5) {
         // Curvature from the height Laplacian, relative to vertex spacing:

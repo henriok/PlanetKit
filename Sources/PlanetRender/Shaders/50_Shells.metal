@@ -210,12 +210,7 @@ vertex ShellOut ringVertex(device const RingVertex *verts [[buffer(0)]],
     ShellOut o;
     o.position = P.viewProj * float4(camRel, 1);
     o.pointSize = 1;
-    float dens = 0;
-    float f = 6.0, a = 0.5;
-    for (int i = 0; i < 6; i++) { dens += a * gnoise(float3(x * f + P.seedOffset.x, 0.5, 0.5)); f *= 2.3; a *= 0.6; }
-    dens = saturate(dens + 0.55);
-    dens *= smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.94, x);
-    dens *= 1.0 - 0.9 * exp(-pow((x - 0.62) * 40.0, 2.0)); // Cassini-like division
+    float dens = ringDensity(x, P);
     // Planet shadow on the rings.
     float3 toSun = P.sunDir;
     float along = dot(p, toSun);

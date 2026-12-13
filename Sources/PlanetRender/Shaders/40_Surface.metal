@@ -144,7 +144,18 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     float3 trans = P.atmoDensity > 0 ? sunTransmittance(up, P) : float3(1);
     // Clouds block direct sun (and its glint); sky light still reaches.
     trans *= in.cloudShadow;
+    // Ring shadow: per pixel, so the ringlet pattern stays sharp on the disc.
+    trans *= ringShadow(up, P);
     float3 col = albedo * (P.sunColor * trans * ndl + P.atmoColor * sky + 0.004);
+    if (P.kind != 0) {
+        // Giants: no solid limb. Limb darkening from the cloud deck's haze,
+        // a soft terminator from deep scattering, and internal heat glow.
+        float mu = saturate(dot(n, vdir));
+        float wrap = saturate((dot(n, l) + 0.08) / 1.08);
+        col = albedo * (P.sunColor * trans * wrap * mix(0.55, 1.0, sqrt(mu)) + 0.004);
+        float3 em = giantEmission(normalize((transpose(float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz))) * up), P);
+        col += em * mix(0.6, 1.0, mu) * (P.giantClass == 5 ? 1.0 - smoothstep(-0.1, 0.3, dot(up, l)) * 0.7 : 1.0);
+    }
     if (in.spec > 0.5) {
         float3 h = normalize(l + vdir);
         float fres = 0.02 + 0.98 * pow(1 - saturate(dot(n, vdir)), 5.0);
