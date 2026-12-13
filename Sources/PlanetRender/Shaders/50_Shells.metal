@@ -189,6 +189,13 @@ vertex ShellOut cloudPatchVertex(device const SurfaceVertex *verts [[buffer(0)]]
     float3 c = P.sunColor * sunTint * (light * (0.75 + 0.3 * thick) + glow * 0.25) * shade;
     // Ambient sky light keeps undersides from going black.
     c += P.atmoColor * 0.04 * P.atmoDensity * saturate(mu + 0.3);
+    // City glow on cloud bases at night: thick decks above cities light up
+    // orange from below, as seen from orbit and from the ground.
+    float glowC = verts[vid].skyglow;
+    if (glowC > 0.001) {
+        float night = 1.0 - smoothstep(-0.12, 0.05, mu);
+        c += cityLightColor(P) * glowC * night * mix(0.15, 0.5, thick) * mix(0.6, 1.0, below);
+    }
     float alpha = d * mix(0.55, 0.98, thick);
     o.color = float4(c * alpha, alpha);
     return o;

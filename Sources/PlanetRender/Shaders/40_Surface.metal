@@ -37,6 +37,7 @@ struct VOut {
     float cloudShadow;      // 1 = full sun, lower under clouds
     float lights;           // night emission from settlements
     float urban;            // built-up share
+    float skyglow;          // broad settlement light
 };
 
 // Per-pixel relief below the vertex grid: octaves of gradient noise from the
@@ -105,6 +106,7 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.cloudShadow = v.shadow;
     o.lights = v.lights;
     o.urban = v.urban;
+    o.skyglow = v.skyglow;
     return o;
 }
 
@@ -114,8 +116,8 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
 // (concrete, tar, tile, parks). Grid orientation changes per district, as
 // real cities grow in pieces. Faded by pixel footprint so it never shimmers.
 // Returns albedo multiplier in rgb, street mask in w.
-inline float4 cityFabric(float3 ld, float footprint, float radiusKm, float3 sd) {
-    float3 acc = float3(1.0); float street = 0.0;
+inline float4 cityFabric(float3 ld, float footprint, float radiusKm, float3 sd, thread float &visOut) {
+    float3 acc = float3(1.0); float street = 0.0; visOut = 0.0;
     for (int s = 0; s < 2; s++) {
         float km = s == 0 ? 2.0 : 0.25;
         float scale = radiusKm / km;            // cells per planet radius
@@ -142,6 +144,7 @@ inline float4 cityFabric(float3 ld, float footprint, float radiusKm, float3 sd) 
         tone *= 0.85 + 0.3 * (h.y * 0.5 + 0.5);
         acc *= mix(float3(1.0), tone, vis * (s == 0 ? 0.6 : 0.8));
         street = max(street, st * vis);
+        visOut = max(visOut, vis);
     }
     return float4(acc, street);
 }
@@ -166,6 +169,7 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         float k = smoothstep(0.95, 1.0, in.spec);
         albedo = mix(albedo, in.style.rgb + (albedo - in.style.rgb) * f, k);
     }
+    float streetLight = 1.0;
     if (in.spec < 0.5 && P.kind == 0) {
         // Land: perturb the normal with sub-vertex relief and shade cavities,
         // so terrain reads even under a high sun. Character per surface class:
@@ -191,8 +195,11 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         }
         // Built-up ground: flat, crisp city fabric instead of canopy relief.
         if (in.urban > 0.01) {
-            float4 cf = cityFabric(ld, footprint, P.radiusKm, sd);
+            float fv;
+            float4 cf = cityFabric(ld, footprint, P.radiusKm, sd, fv);
             float u = smoothstep(0.0, 0.6, in.urban);
+            // Close up, city light sits on the streets; blocks stay dim.
+            streetLight = mix(1.0, 0.2 + 2.2 * cf.w, fv * u);
             float3 city = albedo * cf.rgb;
             city = mix(city, float3(0.09, 0.09, 0.095), cf.w * 0.8);   // asphalt streets
             albedo = mix(albedo, city, u);
@@ -228,13 +235,17 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         col = mix(col, P.atmoColor * sky * 2.0, fres * 0.6);
     }
     // Night lights: settlements glow where the sun has set, fading in through
-    // twilight. Fire-lit worlds glow dim orange; electric ones mix warm sodium
-    // and cooler white. The cloud shell, drawn above, dims them where it is thick.
-    if (in.lights > 0.001) {
-        float night = 1.0 - smoothstep(-0.12, 0.05, dot(up, l));
-        float3 warm = float3(1.0, 0.55, 0.22), cool = float3(1.0, 0.85, 0.65);
-        float3 lc = mix(float3(1.0, 0.42, 0.12) * 0.35, mix(warm, cool, 0.35), P.techLevel);
-        col += lc * in.lights * night * 0.9;
+    // twilight. The cloud shell, drawn above, dims them where it is thick.
+    float night = 1.0 - smoothstep(-0.12, 0.05, dot(up, l));
+    float3 lc = cityLightColor(P);
+    if (in.lights > 0.001) col += lc * in.lights * night * 0.9 * streetLight;
+    // Water mirrors the lit shore and city rivers: a soft reflection of the
+    // glow, stronger at a slant (Fresnel), broken up by ripples.
+    if (in.spec > 0.5 && in.skyglow > 0.001) {
+        float fres = 0.02 + 0.98 * pow(1 - saturate(dot(n, vdir)), 5.0);
+        float ripple = 0.6 + 0.8 * saturate(gnoise(transpose(float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz,
+                                    P.planetRot[2].xyz)) * up * P.radiusKm * 2.0) + 0.3);
+        col += lc * in.skyglow * night * (0.08 + 0.9 * fres) * ripple * 0.6;
     }
     // Aerial perspective from the optical path through the air shell, not
     // camera distance, so orbit views stay crisp and the limb hazes over.
@@ -244,6 +255,11 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     float path = min(dist, thick / max(cosV, sqrt(2.0 * thick)));
     float haze = 1.0 - exp(-path / thick * 0.12 * P.atmoDensity);
     float3 hazeCol = P.atmoColor * P.sunColor * saturate(dot(up, l) + 0.15) * 0.35;
+    // Light pollution: the air over cities glows, most where the view runs
+    // through a long, low path (city glow on the horizon in low flight, a
+    // soft halo around lights from orbit).
+    hazeCol += lc * in.skyglow * night * 0.35 * P.atmoDensity;
     col = mix(col, hazeCol, haze);
+    col += lc * in.skyglow * night * 0.04 * min(P.atmoDensity, 2.0);
     return float4(toneMap(col), 1);
 }

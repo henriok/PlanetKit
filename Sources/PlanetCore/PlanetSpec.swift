@@ -101,6 +101,10 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
             s.radiusKm = 70_000
             s.bandColorA = [0.45, 0.16, 0.18]; s.bandColorB = [0.22, 0.06, 0.10]
             s.atmosphereColor = [0.6, 0.25, 0.35]
+        case "O": // gas protoplanet: swollen (~2 RJ), hot from its own formation heat
+            s.radiusKm = 140_000; s.axialTiltDeg = 8
+            s.bandColorA = [0.62, 0.34, 0.18]; s.bandColorB = [0.30, 0.13, 0.08]
+            s.atmosphereColor = [0.9, 0.5, 0.3]
         default: break
         }
         // Atmosphere axis
@@ -130,6 +134,17 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
             s.craterDensity = 0.4
         case "G", "K":
             s.waterCoverage = 0.95
+        case "N":
+            // Solid protoplanet: magma ocean under a thin, broken crust. No
+            // water, ice or plates yet; low relief (the crust founders), fresh
+            // impact scars, a hot steam / rock-vapour envelope that still lets
+            // the glow through.
+            s.radiusKm = 6000; s.waterCoverage = 0; s.vegetation = 0; s.iceCoverage = 0
+            s.plateCount = 0; s.mountainHeightKm = 1.5; s.craterDensity = 0.35
+            s.rockColor = [0.09, 0.075, 0.07]
+            s.cloudCoverage = min(s.cloudCoverage, 0.3)
+            s.atmosphereDensity = min(s.atmosphereDensity, 2)
+            s.atmosphereColor = [1.0, 0.55, 0.32]
         default: break
         }
         // Biology axis
@@ -143,7 +158,7 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
         }
         // Civilisation follows biology: settled where complex life thrives,
         // densest on managed (terraformed) worlds, sparse and dim on collapsed ones.
-        if !fab.isGiant {
+        if !fab.isGiant && !fab.isProtoplanet {
             switch fab.biology {
             case "C": s.population = 0.45; s.techLevel = 1
             case "D": s.population = 0.2; s.techLevel = 0.8

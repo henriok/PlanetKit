@@ -5,8 +5,11 @@ import Testing
 @Suite struct FABCodeTests {
     @Test func malformedCodesReportWhy() {
         #expect(FABCode.parse("XX") == .failure(.wrongLength(2)))
-        #expect(FABCode.parse("NAA") == .failure(.reservedPhysical("N")))
+        #expect(FABCode.parse("PAA") == .failure(.reservedPhysical("P")))
         #expect(FABCode.parse("ZAA") == .failure(.reservedPhysical("Z")))
+        #expect(FABCode.parse("XFA") == .failure(.reservedPhysical("X")))
+        #expect(FABCode("NEA") != nil)
+        #expect(FABCode("OFA") != nil)
         #expect(FABCode.parse("FIA") == .failure(.unknownAtmosphere("I")))
         #expect(FABCode.parse("FAZ") == .failure(.unknownBiology("Z")))
         #expect(FABCode(" fac ")?.description == "FAC")
@@ -25,13 +28,26 @@ import Testing
         #expect(FABCode("QFA")!.sizeClass == .iceGiant)
         #expect(FABCode("UFA")!.sizeClass == .superGas)
         #expect(FABCode("WFA")!.kind == .brownDwarf)
+        #expect(FABCode("NEA")!.sizeClass == .protoplanet)
+        #expect(FABCode("NEA")!.kind == .solid)
+        #expect(FABCode("OFA")!.kind == .gasGiant)
+        #expect(FABCode("OFA")!.isProtoplanet && !FABCode("FAC")!.isProtoplanet)
+    }
+
+    /// Document calibration: Earth after Theia = NEA, accreting Jupiter = OFA.
+    @Test(arguments: ["NEA", "NGA", "NCA", "NBA", "NDA", "NHA", "OFA"])
+    func protoplanetCodesAreAllowed(_ text: String) throws {
+        #expect(!(try #require(FABCode(text))).findings.hasErrors, "\(text)")
     }
 
     // Each forbidden row of the document, with one code per letter it names.
     @Test(arguments: ["AFA", "EFA", "LFA", "MFA",                     // solid/micro + A:F
                       "QAA", "RBA", "SCA", "TDA", "UHA", "WAA",       // giant + A:A/B/C/D/H
                       "FCA", "JCC",                                   // surface ocean + vacuum
-                      "MAA", "MDA"])                                  // micro + thick air
+                      "MAA", "MDA",                                   // micro + thick air
+                      "NAA", "NFA",                                   // solid proto + air-like / H/He
+                      "OAA", "OEA", "OGA",                            // gas proto without A:F
+                      "NEB", "NGC", "OFC", "OFF"])                    // proto + life
     func forbiddenCombinationsAreErrors(_ text: String) throws {
         let code = try #require(FABCode(text))
         #expect(code.findings.hasErrors, "\(text) should be forbidden")
@@ -55,8 +71,10 @@ import Testing
         for p in FABCode.physicalLetters { for a in FABCode.atmosphereLetters { for b in FABCode.biologyLetters {
             let code = FABCode(String([p, a, b]))!
             let giant = "QRSTUVW".contains(p)
-            let expected = (!giant && a == "F") || (giant && "ABCDH".contains(a))
+            let proto = "NO".contains(p)
+            let expected = (!giant && !proto && a == "F") || (giant && "ABCDH".contains(a))
                 || ("FJ".contains(p) && a == "C") || (p == "M" && "AD".contains(a))
+                || (p == "N" && "AF".contains(a)) || (p == "O" && a != "F") || (proto && b != "A")
             #expect(code.findings.hasErrors == expected, "\(code)")
             if expected { forbidden += 1 }
         } } }
@@ -105,6 +123,21 @@ import Testing
         #expect(PlanetSpec.preset(FABCode("FAC")!).waterCoverage > 0.5)
     }
 
+    @Test(arguments: ["NEA", "NGA", "NCA", "OFA"])
+    func protoplanetPresetsAreConsistent(_ text: String) throws {
+        let s = PlanetSpec.preset(try #require(FABCode(text)))
+        #expect(!s.findings.hasErrors, "\(text): \(s.findings.errors)")
+        #expect(s.findings.filter { $0.severity == .note }.isEmpty, "\(text)")
+        #expect(s.population == 0 && s.vegetation == 0 && s.waterCoverage == 0)
+    }
+
+    @Test func protoplanetPresetsFollowTheDocument() {
+        let n = PlanetSpec.preset(FABCode("NEA")!), o = PlanetSpec.preset(FABCode("OFA")!)
+        #expect(n.plateCount == 0 && n.iceCoverage == 0)
+        // Gas protoplanets are swollen, ~1.5–3 RJ (RJ = 69 911 km).
+        #expect(o.radiusKm > 1.5 * 69_911 && o.radiusKm < 3 * 69_911)
+    }
+
     @Test func outOfRangeValuesAreErrors() {
         var s = PlanetSpec.preset(FABCode("FAC")!)
         s.waterCoverage = 1.5
@@ -149,7 +182,7 @@ import Testing
         }
         #expect(error(#"{"format":"other","version":1,"spec":{"fab":"FAC"}}"#) == .notAPlanetFile("other"))
         #expect(error(#"{"format":"plangen3.planet","version":99,"spec":{"fab":"FAC"}}"#) == .unsupportedVersion(99))
-        if case .invalid(let reason) = error(#"{"format":"plangen3.planet","version":1,"spec":{"fab":"NAA"}}"#) {
+        if case .invalid(let reason) = error(#"{"format":"plangen3.planet","version":1,"spec":{"fab":"PAA"}}"#) {
             #expect(reason.contains("reserved"))
         } else { Issue.record("expected invalid") }
         if case .invalid = error("not json") {} else { Issue.record("expected invalid") }

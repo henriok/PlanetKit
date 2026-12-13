@@ -7,11 +7,11 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
     public let atmosphere: Character
     public let biology: Character
 
-    public static let physicalLetters = "ABCDEFGHIJKLMQRSTUVW"
+    public static let physicalLetters = "ABCDEFGHIJKLMNOQRSTUVW"
     public static let atmosphereLetters = "ABCDEFGH"
     public static let biologyLetters = "ABCDEFG"
-    /// Reserved F letters: N–P populations, X–Z megastructures. Not planets.
-    public static let reservedPhysicalLetters = "NOPXYZ"
+    /// Reserved F letters: P belts and swarms (populations), X–Z megastructures. Not planets.
+    public static let reservedPhysicalLetters = "PXYZ"
 
     public enum ParseError: Error, Equatable, Sendable, CustomStringConvertible {
         case wrongLength(Int)
@@ -23,8 +23,8 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
         public var description: String {
             switch self {
             case .wrongLength(let n): "A FAB code has three letters, not \(n)."
-            case .reservedPhysical(let c): "F:\(c) is reserved (N–P populations, X–Z megastructures), not a planet type."
-            case .unknownPhysical(let c): "F:\(c) is not a physical type (A–M, Q–W)."
+            case .reservedPhysical(let c): "F:\(c) is reserved (P belts and swarms, X–Z megastructures), not a planet type."
+            case .unknownPhysical(let c): "F:\(c) is not a physical type (A–O, Q–W)."
             case .unknownAtmosphere(let c): "A:\(c) is not an atmosphere type (A–H)."
             case .unknownBiology(let c): "B:\(c) is not a biology type (A–G)."
             }
@@ -67,7 +67,9 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
         try c.encode(description)
     }
 
-    public enum SizeClass: Sendable { case micro, mini, mid, superEarth, iceGiant, gasGiant, superGas, brownDwarf }
+    /// Size block. Protoplanets (N–O) form their own block: the document says
+    /// "proto beats size", so their eventual size lives in the note, not the code.
+    public enum SizeClass: Sendable { case micro, mini, mid, superEarth, protoplanet, iceGiant, gasGiant, superGas, brownDwarf }
 
     public var sizeClass: SizeClass {
         switch physical {
@@ -75,6 +77,7 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
         case "A", "B", "C", "D": .mini
         case "E", "F", "G", "H": .mid
         case "I", "J", "K", "L": .superEarth
+        case "N", "O": .protoplanet
         case "Q", "R": .iceGiant
         case "S", "T": .gasGiant
         case "U", "V": .superGas
@@ -84,10 +87,13 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
 
     public enum BodyKind: Sendable { case micro, solid, iceGiant, gasGiant, brownDwarf }
 
+    /// Render kind. F:N (magma ocean) renders as a solid body with molten
+    /// surface; F:O (accreting H/He envelope) renders as a gas giant.
     public var kind: BodyKind {
         switch sizeClass {
         case .micro: .micro
         case .mini, .mid, .superEarth: .solid
+        case .protoplanet: physical == "N" ? .solid : .gasGiant
         case .iceGiant: .iceGiant
         case .gasGiant, .superGas: .gasGiant
         case .brownDwarf: .brownDwarf
@@ -95,4 +101,7 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
     }
 
     public var isGiant: Bool { kind == .iceGiant || kind == .gasGiant || kind == .brownDwarf }
+
+    /// Unstabilised, self-glowing young body (F:N or F:O).
+    public var isProtoplanet: Bool { sizeClass == .protoplanet }
 }

@@ -33,14 +33,28 @@ public extension Array where Element == FABFinding {
 public extension FABCode {
     var findings: [FABFinding] {
         var out: [FABFinding] = []
-        let giant = isGiant
+        // Protoplanets have their own rows; the generic solid/giant rows exclude them.
+        let proto = isProtoplanet
+        let giant = isGiant && !proto
+        let solidOrMicro = !isGiant && !proto
 
         // Forbidden combinations.
-        if !giant && atmosphere == "F" {
+        if solidOrMicro && atmosphere == "F" {
             out.append(.init(.error, "Solid, icy and micro bodies (F:A–M) cannot have a gas giant atmosphere (A:F)."))
         }
         if giant && "ABCDH".contains(atmosphere) {
             out.append(.init(.error, "Giants and brown dwarfs (F:Q–W) use A:F, or A:G when cloud chemistry is the point; not A:\(atmosphere)."))
+        }
+        if physical == "N" && "AF".contains(atmosphere) {
+            out.append(.init(.error, atmosphere == "A"
+                ? "A magma ocean world (F:N) has no air-like standard atmosphere (A:A); use A:E or A:G (steam, rock vapour)."
+                : "A solid protoplanet (F:N) with an H/He envelope (A:F) is a gas protoplanet: use F:O."))
+        }
+        if physical == "O" && atmosphere != "F" {
+            out.append(.init(.error, "A gas protoplanet (F:O) always has A:F, not A:\(atmosphere)."))
+        }
+        if proto && biology != "A" {
+            out.append(.init(.error, "Protoplanets (F:N, O) are too hot and too young for life: use B:A, not B:\(biology)."))
         }
         if "FJ".contains(physical) && atmosphere == "C" {
             out.append(.init(.error, "F:\(physical) has surface seas, and a free surface ocean needs some atmosphere (not A:C)."))

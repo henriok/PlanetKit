@@ -25,7 +25,14 @@ struct SurfaceVertex {
     float shadow;           // cloud shadow, 1 = full sun (cached with the patch)
     float lights;           // night-side emission 0...~2 (cities, roads, farms)
     float urban;            // built-up share 0...1 (city pattern in the fragment shader)
+    float skyglow;          // broad settlement light 0...~1 (haze, cloud bases, water)
 };
+
+// Colour of artificial light by tech level: fire and oil lamps (dim, deep
+// orange) to electric (sodium-warm with some white).
+inline float3 cityLightColor(constant PlanetParams &P) {
+    return mix(float3(1.0, 0.42, 0.12) * 0.35, mix(float3(1.0, 0.55, 0.22), float3(1.0, 0.85, 0.65), 0.35), P.techLevel);
+}
 
 inline float3 cubeToSphere(float3 c) {
     // Area-preserving mapping keeps vertex density even across the face.
@@ -411,7 +418,14 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     bool water = h < P.waterLevel || inLake || river > 0.5;
     // Civilisation: farmland, towns and roads from the global settlement
     // field. Day: tilled fields and grey built-up ground; night: lights.
-    float lights = 0.0, urbanOut = 0.0;
+    float lights = 0.0, urbanOut = 0.0, skyglow = 0.0;
+    // Sky glow: light scattered by air, clouds and water around settlements.
+    // From the smooth field (no fractal edges), over land and water alike, so
+    // it spills past the coast and onto lakes and rivers inside cities.
+    if (P.kind == 0 && P.population > 0.001 && P.fieldN > 0 && P.atmoDensity > 0.01) {
+        FieldSample gs = sampleField(up, F, P.fieldN);
+        skyglow = (saturate(gs.urban * 1.6) + gs.rural * 0.25) * (0.4 + 0.6 * P.population);
+    }
     if (P.kind == 0 && P.population > 0.001 && P.fieldN > 0 && !water) {
         FieldSample cs = sampleField(up, F, P.fieldN);
         float3 sd = P.seedOffset;
@@ -461,6 +475,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.style = water ? sea : styleW;
     v.lights = lights;
     v.urban = urbanOut;
+    v.skyglow = skyglow;
     // Cloud shadow: cloud density where the ray towards the sun crosses the
     // cloud shell, cached with the patch (planet frame). Shadows are soft:
     // fewer octaves than the clouds. The sun direction is the one at
