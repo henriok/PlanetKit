@@ -221,6 +221,22 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
 // Ring optical density at normalised radius x in [0, 1] (inner..outer edge):
 // ringlets from a 1D noise spectrum and a Cassini-like division. Shared by the
 // ring mesh and the ring shadow cast on the planet.
+// Impact craters and maria on the albedo (shared by patches and the flat map).
+// Maria: dark, slightly bluish-grey basalt against bright highlands. Flows of
+// different age and titanium content differ in tone (bluish high-Ti, browner
+// low-Ti), so overlapping basins read as separate. Fresh ejecta and rays are
+// bright (immature regolith); strongest without air.
+inline float3 craterAlbedo(float3 col, float3 up, constant PlanetParams &P, float cb, float mare) {
+    float airless = 1.0 - saturate(P.atmoDensity * 4.0);
+    float3 sm = P.seedOffset;
+    float flow = fbm(up * 4.0 + sm + 13.0, 3) * 0.5 + 0.5;
+    float lobes = smoothstep(0.35, 0.65, fbm(up * 11.0 + sm + 29.0, 4) * 0.5 + 0.5);
+    float3 mareTint = mix(float3(0.47, 0.44, 0.42), float3(0.38, 0.42, 0.50), saturate(flow * 0.7 + lobes * 0.5));
+    mareTint *= 0.88 + 0.24 * lobes;
+    col = mix(col, col * mareTint * (0.92 + 0.16 * fbm(up * 30.0 + sm, 3)), mare);
+    return col * (1.0 + saturate(cb) * mix(0.25, 0.9, airless));
+}
+
 inline float ringDensity(float x, constant PlanetParams &P) {
     if (x <= 0.0 || x >= 1.0) return 0.0;
     float dens = 0;
@@ -454,19 +470,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     // Impact craters: fresh ejecta and rays are bright (immature regolith);
     // the space-weathered surroundings stay dark. Strongest without air.
     if (P.kind == 0 && P.craterDensity > 0.001 && !(h < P.waterLevel) && !inLake) {
-        float cb = scratch[g * g + y * g + x].z;
-        float airless = 1.0 - saturate(P.atmoDensity * 4.0);
-        // Maria: dark, slightly bluish-grey basalt against bright highlands.
-        // Flows of different age and titanium content differ in tone (bluish
-        // high-Ti, browner low-Ti), so overlapping basins read as separate.
-        float mare = scratch[g * g + y * g + x].w;
-        float3 sm = P.seedOffset;
-        float flow = fbm(up * 4.0 + sm + 13.0, 3) * 0.5 + 0.5;
-        float lobes = smoothstep(0.35, 0.65, fbm(up * 11.0 + sm + 29.0, 4) * 0.5 + 0.5);
-        float3 mareTint = mix(float3(0.47, 0.44, 0.42), float3(0.38, 0.42, 0.50), saturate(flow * 0.7 + lobes * 0.5));
-        mareTint *= 0.88 + 0.24 * lobes;
-        col = mix(col, col * mareTint * (0.92 + 0.16 * fbm(up * 30.0 + sm, 3)), mare);
-        col *= 1.0 + saturate(cb) * mix(0.25, 0.9, airless);
+        col = craterAlbedo(col, up, P, scratch[g * g + y * g + x].z, scratch[g * g + y * g + x].w);
     }
     bool water = h < P.waterLevel || inLake || river > 0.5;
     // Io: sulphur and SO₂ frost plains in yellow, cream and orange, dark
@@ -646,9 +650,15 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
     float lon = (float(gid.x) + 0.5) / float(size.x) * 2.0 * M_PI_F - M_PI_F;
     float lat = M_PI_2_F - (float(gid.y) + 0.5) / float(size.y) * M_PI_F;
     float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
-    float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 6) : 0.0;
+    float cb = 0, mare = 0;
+    float h = P.kind == 0 ? terrainHeightPairB(d, P, plates, F, 6, 6, cb, mare).x : 0.0;
     float wtr; int cls; float4 sea;
     float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea) : giantColor(d, P);
+    // Same crater/maria albedo as the globe (patchVertices), on dry land only.
+    float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(d, F, P.fieldN).lake : -1e9;
+    if (P.kind == 0 && P.craterDensity > 0.001 && !(h < P.waterLevel) && !(h < lake)) {
+        c = craterAlbedo(c, d, P, cb, mare);
+    }
     c = pow(saturate(c), 1.0 / 2.2);
     out[gid.y * size.x + gid.x] = uchar4(uchar3(c * 255.0), 255);
 }
