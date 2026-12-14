@@ -7,6 +7,9 @@ All notable changes to PlanetKit are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `PlanetSpec.preset(_:seed:civilisation:)`: `civilisation: false` gives a
+  planet with life but no cities, roads or night lights.
+  `applyCivilisationDefaults()` applies the B-code civilisation separately (#3).
 - `PlanetSystem.starLuminositySolar`, `starMassSolar` and `spectralClass`
   (defaults: one solar unit; older JSON still loads) (#2).
 - `PlanetSystem.periodYears(of:)` (Kepler III with the star mass),

@@ -54,3 +54,12 @@ swift test
 ```
 
 The render tests need a Metal device.
+
+## GitHub access
+
+Maintenance commands load the GitHub token from 1Password; see
+`github.env.example`:
+
+```sh
+op run --env-file=github.env -- gh issue list --repo henriok/PlanetKit
+```
