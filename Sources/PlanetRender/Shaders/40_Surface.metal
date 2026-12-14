@@ -53,12 +53,11 @@ inline float4 microRelief(float3 d, float spacing, float footprint, float3 seed,
         float fade = smoothstep(1.5, 4.0, lambda / max(footprint, 1e-9));
         if (fade <= 0.0) break;
         float3 p = d * stretch / lambda + seed + float(i) * 13.7;
-        const float e = 0.08;
-        float n0 = gnoise(p);
-        float3 dn = float3(gnoise(p + float3(e, 0, 0)), gnoise(p + float3(0, e, 0)), gnoise(p + float3(0, 0, e))) - n0;
+        float4 nd = gnoiseD(p);
+        float n0 = nd.x;
         // Ridged fold: |n| turns zero crossings into creases.
         float sgn = n0 >= 0 ? 1.0 : -1.0;
-        float3 grad = dn / e * stretch;
+        float3 grad = nd.yzw * stretch;
         grad = mix(grad, -sgn * grad, ridge);
         float val = mix(n0, 0.5 - abs(n0), ridge);
         // Height amplitude ∝ wavelength gives the same slope at every octave.

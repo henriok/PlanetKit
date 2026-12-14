@@ -33,6 +33,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var grazingDetailFloor: Double = 0.4
     /// Blend each patch towards its parent's shape near the split distance (no popping).
     public var geomorph = true
+    /// Profiling only: passes left out of the frame, to measure each pass's cost.
+    public var skippedPasses: Set<RenderPass> = []
     /// Ground patches drawn with a coarser stand-in in the last frame.
     public internal(set) var fallbackCount = 0
     /// Sum of missing depth levels over those stand-ins.

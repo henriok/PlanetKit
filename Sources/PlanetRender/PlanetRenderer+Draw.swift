@@ -3,6 +3,11 @@ import MetalKit
 import PlanetCore
 import simd
 
+/// Render passes that can be left out for profiling (`PlanetRenderer.skippedPasses`).
+public enum RenderPass: String, CaseIterable, Sendable {
+    case stars, surface, clouds, atmosphere, rings
+}
+
 extension PlanetRenderer {
     public func draw(in view: MTKView) {
         inflight.wait()
@@ -99,6 +104,7 @@ extension PlanetRenderer {
         enc.setFrontFacing(.counterClockwise)
 
         // Stars (infinitely far, no depth).
+        if !skippedPasses.contains(.stars) {
         enc.setRenderPipelineState(pipelines.stars)
         enc.setDepthStencilState(pipelines.noDepth)
         var starParams = p
@@ -106,16 +112,20 @@ extension PlanetRenderer {
         enc.setVertexBuffer(meshes.stars, offset: 0, index: 0)
         enc.setVertexBytes(&starParams, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
         enc.drawPrimitives(type: .point, vertexStart: 0, vertexCount: meshes.starCount)
+        }
 
         let camRelCentre = SIMD3<Float>(-camPos)
         // Rings behind the planet are drawn with depth test, so order does not matter much.
         // Surface patches.
+        if !skippedPasses.contains(.surface) {
         enc.setRenderPipelineState(pipelines.surface)
         enc.setDepthStencilState(pipelines.depthWrite)
         enc.setCullMode(.none)
         enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
         enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
-        for (key, entry) in drawn {
+        // Front to back (finest, nearest patches first), so early depth testing skips
+        // the expensive surface shading of everything hidden behind them.
+        for (key, entry) in drawn.sorted(by: { $0.0.depth > $1.0.depth }) {
             // Patch centre rotated and offset in doubles, then rounded once to float.
             var d = GPUDrawPatch(centreRel: SIMD3<Float>(rotD * entry.centre - camPos),
                                  centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth),
@@ -126,9 +136,10 @@ extension PlanetRenderer {
             enc.drawIndexedPrimitives(type: .triangle, indexCount: cache.indexCount, indexType: .uint32,
                                       indexBuffer: cache.indexBuffer, indexBufferOffset: 0)
         }
+        }
 
         // Clouds on the quadtree patches, offset to cloud altitude.
-        if spec.cloudCoverage > 0.01 && !spec.fab.isGiant {
+        if spec.cloudCoverage > 0.01 && !spec.fab.isGiant && !skippedPasses.contains(.clouds) {
             enc.setRenderPipelineState(pipelines.cloud)
             enc.setDepthStencilState(pipelines.depthRead)
             enc.setCullMode(.none)
@@ -158,7 +169,7 @@ extension PlanetRenderer {
         }
 
         // Atmosphere glow (additive, view-dependent).
-        if spec.atmosphereDensity > 0.01 {
+        if spec.atmosphereDensity > 0.01 && !skippedPasses.contains(.atmosphere) {
             enc.setRenderPipelineState(pipelines.atmosphere)
             enc.setDepthStencilState(pipelines.depthRead)
             enc.setCullMode(.none)
@@ -174,7 +185,7 @@ extension PlanetRenderer {
         }
 
         // Rings.
-        if spec.hasRings {
+        if spec.hasRings && !skippedPasses.contains(.rings) {
             enc.setRenderPipelineState(pipelines.ring)
             enc.setDepthStencilState(pipelines.depthRead)
             enc.setCullMode(.none)

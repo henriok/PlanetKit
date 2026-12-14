@@ -73,6 +73,40 @@ inline float gnoise(float3 p) {
     return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z) * 1.6;
 }
 
+// Gradient noise in [-1, 1], with its analytic gradient in yzw: one lattice
+// lookup instead of four for value plus finite differences.
+inline float4 gnoiseD(float3 p) {
+    int3 i = int3(floor(p));
+    float3 f = fract(p);
+    float3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float3 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    float3 g000 = hashVec(i + int3(0,0,0)), g100 = hashVec(i + int3(1,0,0));
+    float3 g010 = hashVec(i + int3(0,1,0)), g110 = hashVec(i + int3(1,1,0));
+    float3 g001 = hashVec(i + int3(0,0,1)), g101 = hashVec(i + int3(1,0,1));
+    float3 g011 = hashVec(i + int3(0,1,1)), g111 = hashVec(i + int3(1,1,1));
+    float n000 = dot(g000, f - float3(0,0,0)), n100 = dot(g100, f - float3(1,0,0));
+    float n010 = dot(g010, f - float3(0,1,0)), n110 = dot(g110, f - float3(1,1,0));
+    float n001 = dot(g001, f - float3(0,0,1)), n101 = dot(g101, f - float3(1,0,1));
+    float n011 = dot(g011, f - float3(0,1,1)), n111 = dot(g111, f - float3(1,1,1));
+    // Trilinear blend written as a polynomial in u, so its derivative is exact.
+    float k0 = n000, k1 = n100 - n000, k2 = n010 - n000, k3 = n001 - n000;
+    float k4 = n000 - n100 - n010 + n110, k5 = n000 - n010 - n001 + n011;
+    float k6 = n000 - n100 - n001 + n101;
+    float k7 = -n000 + n100 + n010 - n110 + n001 - n101 - n011 + n111;
+    float3 g0 = g000, g1 = g100 - g000, g2 = g010 - g000, g3 = g001 - g000;
+    float3 g4 = g000 - g100 - g010 + g110, g5 = g000 - g010 - g001 + g011;
+    float3 g6 = g000 - g100 - g001 + g101;
+    float3 g7 = -g000 + g100 + g010 - g110 + g001 - g101 - g011 + g111;
+    float v = k0 + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z
+            + k6 * u.z * u.x + k7 * u.x * u.y * u.z;
+    float3 d = g0 + g1 * u.x + g2 * u.y + g3 * u.z + g4 * u.x * u.y + g5 * u.y * u.z
+             + g6 * u.z * u.x + g7 * u.x * u.y * u.z
+             + du * float3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z,
+                           k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x,
+                           k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y);
+    return float4(v, d) * 1.6;
+}
+
 inline float fbm(float3 p, int octaves) {
     float sum = 0, amp = 0.5;
     for (int i = 0; i < octaves; i++) { sum += amp * gnoise(p); p = p * 2.03 + 17.1; amp *= 0.5; }
