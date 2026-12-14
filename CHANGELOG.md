@@ -7,6 +7,16 @@ All notable changes to PlanetKit are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Async, cacheable summaries (#5): `PlanetSummary.build(spec:device:options:)`
+  and a reusable `SummaryBuilder` build summaries off the main actor;
+  `SummaryOptions` (`.standard`, `.distant` = 128 px map, no global layer);
+  `PlanetSummary.placeholder(spec:)` (preset colour, atmosphere, rings);
+  `encoded()` / `init(cacheData:)` (versioned binary, `cacheVersion`) and
+  `cacheKey(spec:options:)` (SHA-256) for a host disk cache.
+  `SystemRenderer.loadSystem(_:options:optionsForBody:cached:built:)` shows
+  placeholders at once and swaps in each summary as it finishes;
+  `setSummary(_:at:)` replaces one body; `isBuildingSummaries`.
+  `setSystem` no longer builds a full `PlanetRenderer` per body.
 - Host mode for `PlanetRenderer` and `SystemRenderer` (#1):
   `prepareHost(format:)` with `RenderTargetFormat` (colour, depth, sample
   count), `encode(into:pass:size:options:)` that draws into the host's command

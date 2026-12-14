@@ -70,14 +70,22 @@ extension PlanetRenderer {
     }
 
     /// Normalised mountain amplitude in planet radii.
-    var mountainScale: Float {
+    var mountainScale: Float { Self.mountainScale(spec) }
+
+    nonisolated static func mountainScale(_ spec: PlanetSpec) -> Float {
         let km = spec.fab.isGiant ? 0 : spec.mountainHeightKm
         return km / Float(spec.radiusKm)
     }
 
     func baseParams() -> GPUPlanetParams {
+        Self.params(spec: spec, waterLevel: waterLevel, fieldN: fieldN, sunDirection: sunDirection)
+    }
+
+    /// Shader parameters for a spec; pure, so summaries can be built off the main actor.
+    nonisolated static func params(spec s: PlanetSpec, waterLevel: Float, fieldN: Int32,
+                                   sunDirection: SIMD3<Double>) -> GPUPlanetParams {
         var p = GPUPlanetParams()
-        let s = spec
+        let mountainScale = Self.mountainScale(s)
         var rng = SplitMix(seed: s.seed)
         p.seedOffset = SIMD3(Float(rng.unit() * 200), Float(rng.unit() * 200), Float(rng.unit() * 200))
         p.radiusKm = Float(s.radiusKm)
@@ -131,9 +139,9 @@ extension PlanetRenderer {
     }
 }
 
-enum StarColor {
+enum StarColor: Sendable {
     /// Approximate blackbody colour (Tanner Helland fit), normalised.
-    static func rgb(kelvin: Float) -> SIMD3<Float> {
+    nonisolated static func rgb(kelvin: Float) -> SIMD3<Float> {
         let t = kelvin / 100
         var r: Float, g: Float, b: Float
         if t <= 66 { r = 255; g = 99.47 * log(t) - 161.12 } else {

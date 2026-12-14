@@ -48,24 +48,31 @@ extension PlanetRenderer {
     }
 
     func globalInputs(n: Int) -> GlobalInputs {
+        // Raw global heights: field disabled so the sample is the uneroded terrain.
+        var p = baseParams()
+        p.fieldN = 0
+        return Self.globalInputs(spec: spec, n: n, waterLevel: waterLevel, ctx: gpu, plates: platesBuffer,
+                                 field: fieldBuffer, params: p)
+    }
+
+    nonisolated static func globalInputs(spec: PlanetSpec, n: Int, waterLevel: Float, ctx: GPUContext,
+                                         plates: MTLBuffer, field: MTLBuffer, params: GPUPlanetParams) -> GlobalInputs {
         let t0 = Date()
         let grid = CubeGrid(n: n)
         let dirs = (0..<grid.cellCount).map { SIMD3<Float>(grid.direction($0)) }
-        // Raw global heights: field disabled so the sample is the uneroded terrain.
-        let saved = fieldN
-        fieldN = 0
         var raw: [Float] = []
         raw.reserveCapacity(dirs.count)
         let batch = 65_536
         for start in stride(from: 0, to: dirs.count, by: batch) {
-            raw += terrainHeights(at: Array(dirs[start..<min(start + batch, dirs.count)]), octaves: 0)
+            raw += PlanetCompute.terrainHeights(at: Array(dirs[start..<min(start + batch, dirs.count)]), octaves: 0,
+                                                ctx: ctx, plates: plates, field: field, params: params)
         }
-        fieldN = saved
+        let mountainScale = Self.mountainScale(spec)
         let hasOcean = waterLevel > -1
         var cp = Climate.Parameters()
         cp.axialTiltDeg = spec.axialTiltDeg
         cp.kmPerUnit = mountainScale * Float(spec.radiusKm)
-        cp.meanTemperature = meanTemperature
+        cp.meanTemperature = Self.meanTemperature(spec)
         // Denser air carries more water (and warms; see meanTemperature).
         cp.humidity = hasOcean ? min(1.4, spec.atmosphereDensity.squareRoot()) : 0
         cp.recycling = 0.25 + 0.5 * (spec.fab.kind == .solid ? min(spec.vegetation * 1.5, 1) : 0)
@@ -223,7 +230,9 @@ extension PlanetRenderer {
     }
 
     /// Rough global mean surface temperature (°C) from the star and atmosphere.
-    var meanTemperature: Float {
+    var meanTemperature: Float { Self.meanTemperature(spec) }
+
+    nonisolated static func meanTemperature(_ spec: PlanetSpec) -> Float {
         // Earth-calibrated: 5778 K star → 15 °C; thicker air warms (greenhouse).
         let star = (spec.starTemperatureK / 5778 - 1) * 60
         // Stellar flux: equilibrium temperature scales with flux^¼ (288 K at Earth).
@@ -234,9 +243,16 @@ extension PlanetRenderer {
 
     /// Packs the fields into the GPU buffer read by `sampleField` (48 bytes per cell).
     func uploadGlobalFields(_ f: GlobalFields) {
+        guard let buf = Self.packFields(f, spec: spec, device: device) else { return }
+        fieldBuffer = buf
+        fieldN = Int32(f.grid.n)
+        globalFields = f
+    }
+
+    nonisolated static func packFields(_ f: GlobalFields, spec: PlanetSpec, device: MTLDevice) -> MTLBuffer? {
         let count = f.grid.cellCount
         let landVegetation = spec.fab.kind == .solid ? spec.vegetation : 0
-        guard let buf = device.makeBuffer(length: count * 48, options: .storageModeShared) else { return }
+        guard let buf = device.makeBuffer(length: count * 48, options: .storageModeShared) else { return nil }
         let urban = Self.urbanField(f)
         let roadMask = Self.roadMasks(f)
         let p = buf.contents().assumingMemoryBound(to: SIMD4<Float>.self)
@@ -260,8 +276,6 @@ extension PlanetRenderer {
             p[c * 3 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, f.lake[c], f.heights[c])
             p[c * 3 + 2] = SIMD4(f.settlements.density[c], urban[c], Float(roadMask[c]), 0)
         }
-        fieldBuffer = buf
-        fieldN = Int32(f.grid.n)
-        globalFields = f
+        return buf
     }
 }
