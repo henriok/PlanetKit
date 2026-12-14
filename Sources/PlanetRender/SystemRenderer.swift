@@ -79,6 +79,10 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     var maps: MTLTexture?, glows: MTLTexture?, rings: MTLTexture?
     var pso: SystemPipelines?
     var offscreenPSO: SystemPipelines?
+    var hostPSO: SystemPipelines?
+    public internal(set) var hostFormat: RenderTargetFormat?
+    /// Host mode can leave the star billboard out.
+    var drawStar = true
     var spin: Double = 0
     var focusBlend: Double = 1
     var lastTime = CACurrentMediaTime()
@@ -174,7 +178,9 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         cmd.commit()
     }
 
-    func advance(dt: Double) {
+    /// Moves simulated time, spin and the focus transition on by `dt` seconds.
+    /// The `MTKView` path calls this each frame; in host mode the host does.
+    public func advance(dt: Double) {
         years += dt * yearsPerSecond
         spin += dt * spinPerSecond
         if focusBlend < 1 { focusBlend = min(1, focusBlend + dt * 1.5) }

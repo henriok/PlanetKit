@@ -37,6 +37,32 @@ let planetView = try PlanetRenderer(device: device, spec: system.bodies[0].spec)
 try planetView.configure(view: otherMTKView)                  // one planet, up close
 ```
 
+### Host mode
+
+An app that owns the frame (its own sky behind, labels on top, one command
+buffer) skips `configure(view:)` and drives the renderers itself:
+
+```swift
+try planetView.prepareHost(format: RenderTargetFormat(color: .bgra8Unorm_srgb, depth: .depth32Float, sampleCount: 4))
+planetView.sunDirection = systemView.sunDirection(forBody: 0)   // same lighting as the system view
+
+// Each frame:
+drawSky(into: cmd, camera: planetView.cameraMatrices(size: size))
+pass.colorAttachments[0].loadAction = .load                     // keep the sky
+try planetView.encode(into: cmd, pass: pass, size: size)         // no present, no commit
+drawLabels(into: cmd)
+cmd.present(drawable); cmd.commit()
+planetView.advance(dt: paused ? 0 : dt)
+```
+
+Depth is reversed-Z (PlanetKit clears it to 0 and uses `greater`), so the
+host's own geometry in the same pass should follow that convention or draw
+in a separate pass. `PlanetRenderer.cameraMatrices` is camera-relative
+(world points minus `position`, planet radii, planet centre at the origin);
+`SystemRenderer.cameraMatrices` is in system units with the star at the
+origin. PlanetKit's own star field is off in host mode unless
+`HostFrameOptions(drawStars: true)` is passed.
+
 ## The `.planet` format
 
 ```json

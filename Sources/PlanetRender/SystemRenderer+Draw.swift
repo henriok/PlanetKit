@@ -53,10 +53,15 @@ extension SystemRenderer {
     }
 
     func viewProjection(size: CGSize) -> float4x4 {
+        let (proj, view) = projectionAndView(size: size)
+        return proj * view
+    }
+
+    func projectionAndView(size: CGSize) -> (float4x4, float4x4) {
         let aspect = Float(size.width / max(size.height, 1))
         let eye = SIMD3<Float>(camera.position)
         let proj = reversedInfinitePerspective(fovY: 45 * .pi / 180, aspect: aspect, near: 0.05)
-        return proj * lookAt(eye: eye, target: SIMD3<Float>(camera.target), up: SIMD3(0, 1, 0))
+        return (proj, lookAt(eye: eye, target: SIMD3<Float>(camera.target), up: SIMD3(0, 1, 0)))
     }
 
     /// Per-body uniforms for the current time.
@@ -124,10 +129,12 @@ extension SystemRenderer {
                 enc.drawPrimitives(type: .lineStrip, vertexStart: i * (orbitSegments + 1), vertexCount: orbitSegments + 1)
             }
         }
-        enc.setRenderPipelineState(pso.star)
-        var bb = billboard()
-        enc.setVertexBytes(&bb, length: MemoryLayout<float4x4>.stride, index: 3)
-        enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        if drawStar {
+            enc.setRenderPipelineState(pso.star)
+            var bb = billboard()
+            enc.setVertexBytes(&bb, length: MemoryLayout<float4x4>.stride, index: 3)
+            enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        }
         if n > 0, maps != nil {
             enc.setRenderPipelineState(pso.ring)
             enc.setVertexBuffer(ring, offset: 0, index: 0)

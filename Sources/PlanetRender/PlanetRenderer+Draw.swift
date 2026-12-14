@@ -17,7 +17,7 @@ extension PlanetRenderer {
         frameTimes.append(dt)
         if frameTimes.count > 60 { frameTimes.removeFirst() }
         fps = Double(frameTimes.count) / frameTimes.reduce(0, +)
-        time += dt
+        advance(dt: dt)
 
         guard let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable,
@@ -44,16 +44,25 @@ extension PlanetRenderer {
         else if lastGPUms < gpuBudgetMs * 0.7 { qualityScale = max(1.0, qualityScale / 1.01) }
     }
 
-    /// Encodes one frame. Shared by the on-screen view and offscreen capture.
-    func encode(cmd: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, using pipelines: Pipelines) {
-        var p = baseParams()
-        p.time = Float(time)
+    /// Camera and planet frame for one frame at the given drawable size.
+    struct FrameSetup {
+        var rot: simd_float4x4
+        var rotD: simd_double3x3
+        var camPos: SIMD3<Double>
+        var camLocal: SIMD3<Double>
+        var altitude: Double
+        var near: Float
+        var aspect: Float
+        var proj: simd_float4x4
+        var view: simd_float4x4
+        var forward: SIMD3<Double>
+    }
 
+    func frameSetup(size: CGSize) -> FrameSetup {
         // Planet orientation: axial tilt, then spin about the tilted axis.
         let tilt = rotation(axis: [0, 0, 1], angle: spec.axialTiltDeg * .pi / 180)
         let spin = rotation(axis: [0, 1, 0], angle: Float(time * spinSpeed))
         let rot = tilt * spin
-        p.planetRot = rot
         let rotD = simd_double3x3(
             SIMD3<Double>(Double(rot.columns.0.x), Double(rot.columns.0.y), Double(rot.columns.0.z)),
             SIMD3<Double>(Double(rot.columns.1.x), Double(rot.columns.1.y), Double(rot.columns.1.z)),
@@ -82,6 +91,18 @@ extension PlanetRenderer {
         let horizonBlend = camera.horizonTilt * max(0, 1 - altitude * 8)
         let forward = simd_normalize(toCentre * (1 - horizonBlend) + north * horizonBlend * 1.2)
         let view = lookAt(eye: .zero, target: SIMD3<Float>(forward), up: SIMD3<Float>(horizonBlend > 0.2 ? upW : north))
+        return FrameSetup(rot: rot, rotD: rotD, camPos: camPos, camLocal: camLocal, altitude: altitude,
+                          near: near, aspect: aspect, proj: proj, view: view, forward: forward)
+    }
+
+    /// Encodes one frame. Shared by the on-screen view, offscreen capture and host mode.
+    func encode(cmd: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, using pipelines: Pipelines) {
+        var p = baseParams()
+        p.time = Float(time)
+        let f = frameSetup(size: size)
+        let rotD = f.rotD, camPos = f.camPos, camLocal = f.camLocal, altitude = f.altitude
+        let aspect = f.aspect, proj = f.proj, view = f.view, forward = f.forward
+        p.planetRot = f.rot
         p.viewProj = proj * view
         p.cameraRel = SIMD3<Float>(camPos)
 
