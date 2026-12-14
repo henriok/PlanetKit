@@ -20,7 +20,7 @@ Implementation: `PlanetDocument` and `PlanetSpec` in `PlanetCore`.
 
 Only `fab` is required. Every missing field takes the value of the FAB
 preset for that code and seed, so a file can list just what differs from the
-preset. See [`examples/mesa.planet`](examples/mesa.planet).
+preset. See [`examples/super-earth.planet`](examples/super-earth.planet).
 
 | Field | Type | Range | Meaning |
 | --- | --- | --- | --- |
@@ -59,3 +59,28 @@ After loading, `PlanetSpec.findings` reports:
 - Changing a field's meaning or unit, or removing it, bumps `version` and adds
   a migration step in `PlanetDocument.decode`.
 - Readers reject versions newer than they support and ignore unknown fields.
+
+## Private catalogues
+
+PlanetKit ships only Sol and the protoplanet examples. Apps add their own
+bodies (for example world-building lore) at runtime from a folder outside
+the repository:
+
+```swift
+try Catalogue.load(directory: privateFolder)   // every *.json in the folder
+Catalogue.register([CatalogueEntry(name: "X", system: "Y", code: FABCode("FAC")!)])
+```
+
+Each JSON file is an array of bodies:
+
+```json
+[
+  { "system": "Example", "name": "Alpha, Beta", "fab": "DCA" },
+  { "system": "Example", "name": "Gamma", "fab": "ACA*", "note": "Lore is thin.", "radiusKm": 900, "debrisRing": false }
+]
+```
+
+`name` may list several bodies separated by commas; a trailing `*` on `fab`
+marks the code as uncertain. A registered body with the same name as a
+built-in one replaces it in `Catalogue.entry(named:)`. `planet-shots` reads
+the folder named by `PLANETKIT_CATALOGUE`.

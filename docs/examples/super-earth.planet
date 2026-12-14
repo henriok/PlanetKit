@@ -2,7 +2,7 @@
   "format": "planetgen.planet",
   "version": 1,
   "spec": {
-    "name": "Mesa",
+    "name": "Example super-Earth",
     "fab": "JDC",
     "seed": 1729,
     "radiusKm": 11500,

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Named bodies with their FAB codes, from the FAB document's calibration
-/// table (Sol) and the Koïnon catalogue. Used for tests and presets.
+/// table (Sol) and illustrative protoplanets. Used for tests and presets.
 public struct CatalogueEntry: Hashable, Sendable {
     public let name: String
     public let system: String
@@ -12,6 +12,13 @@ public struct CatalogueEntry: Hashable, Sendable {
     /// Overrides on top of the FAB preset (illustrative examples only).
     public var radiusKm: Double? = nil
     public var debrisRing: Bool = false
+
+    public init(name: String, system: String, code: FABCode, uncertain: Bool = false, note: String = "",
+                radiusKm: Double? = nil, debrisRing: Bool = false) {
+        self.name = name; self.system = system; self.code = code
+        self.uncertain = uncertain; self.note = note
+        self.radiusKm = radiusKm; self.debrisRing = debrisRing
+    }
 
     /// The preset for this body with its overrides applied.
     public func spec(seed: UInt64 = PlanetSpec.defaultSeed) -> PlanetSpec {
@@ -61,11 +68,76 @@ extension CatalogueEntry {
 }
 
 public enum Catalogue {
-    public static let entries: [CatalogueEntry] = raw.map { row in
+    /// Built-in bodies (Sol and protoplanets) followed by any registered at runtime.
+    public static var entries: [CatalogueEntry] { builtIn + registry.entries }
+
+    /// Bodies shipped with PlanetKit: Sol calibration bodies and protoplanet examples.
+    public static let builtIn: [CatalogueEntry] = raw.map { row in
         let text = row.code.replacingOccurrences(of: "*", with: "")
         guard let code = FABCode(text) else { preconditionFailure("Catalogue code \(row.code) for \(row.name) is malformed") }
         return CatalogueEntry(name: row.name, system: row.system, code: code, uncertain: row.code.hasSuffix("*"), note: row.note)
     } + protoplanets
+
+    /// Adds bodies from the app (for example a private world-building catalogue).
+    /// An entry with the same name as an existing one replaces it.
+    public static func register(_ new: [CatalogueEntry]) { registry.add(new) }
+
+    /// Removes every registered body; the built-in ones stay.
+    public static func removeRegistered() { registry.clear() }
+
+    /// Reads a JSON catalogue and registers its bodies; returns them.
+    /// Format: an array of `{ "system", "name", "fab", "uncertain"?, "note"?, "radiusKm"?, "debrisRing"? }`.
+    /// `fab` may end in `*` (uncertain), and `name` may list several bodies ("Pa, Ti").
+    @discardableResult
+    public static func load(from url: URL) throws -> [CatalogueEntry] {
+        let list = try decode(Data(contentsOf: url))
+        register(list)
+        return list
+    }
+
+    /// Registers every `*.json` catalogue in a folder (for example a private
+    /// world-building folder outside the repository); returns the bodies.
+    @discardableResult
+    public static func load(directory: URL) throws -> [CatalogueEntry] {
+        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension.lowercased() == "json" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return try files.flatMap { try load(from: $0) }
+    }
+
+    /// Parses a JSON catalogue without registering it.
+    public static func decode(_ data: Data) throws -> [CatalogueEntry] {
+        struct Row: Decodable {
+            var system: String, name: String, fab: String
+            var uncertain: Bool?, note: String?, radiusKm: Double?, debrisRing: Bool?
+        }
+        return try JSONDecoder().decode([Row].self, from: data).flatMap { row -> [CatalogueEntry] in
+            let text = row.fab.replacingOccurrences(of: "*", with: "")
+            guard let code = FABCode(text) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Invalid FAB code \(row.fab) for \(row.name)"))
+            }
+            return row.name.split(separator: ",").map {
+                CatalogueEntry(name: $0.trimmingCharacters(in: .whitespaces), system: row.system, code: code,
+                               uncertain: row.uncertain ?? row.fab.hasSuffix("*"), note: row.note ?? "",
+                               radiusKm: row.radiusKm, debrisRing: row.debrisRing ?? false)
+            }
+        }
+    }
+
+    private static let registry = Registry()
+
+    /// Registered entries, guarded by a lock (read from any thread).
+    private final class Registry: @unchecked Sendable {
+        private let lock = NSLock()
+        private var list: [CatalogueEntry] = []
+        var entries: [CatalogueEntry] { lock.lock(); defer { lock.unlock() }; return list }
+        func add(_ new: [CatalogueEntry]) {
+            lock.lock(); defer { lock.unlock() }
+            let names = Set(new.map { $0.name.lowercased() })
+            list = list.filter { !names.contains($0.name.lowercased()) } + new
+        }
+        func clear() { lock.lock(); list = []; lock.unlock() }
+    }
 
     /// Illustrative protoplanets (F:N, F:O): the document's calibration
     /// bodies plus examples across sizes and atmospheres.
@@ -91,7 +163,9 @@ public enum Catalogue {
     ]
 
     public static func entry(named name: String) -> CatalogueEntry? {
-        entries.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        // Registered bodies win over built-in ones with the same name.
+        let all = entries
+        return all.last { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
     public static var systems: [String] {
@@ -111,74 +185,7 @@ public enum Catalogue {
         ("Sol", "Phobos", "MCA", ""),
         ("Sol", "Jupiter", "TFA", ""),
         ("Sol", "Saturn", "SFA", ""),
-        ("Sol", "Neptune", "QFA", ""),
-
-        ("Tharam", "Thau", "ACA", "Hot mini rock, airless."),
-        ("Tharam", "Oru", "ACA", "Hot mini rock."),
-        ("Tharam", "Koru", "ACA", "Hot mini rock; 0.55 R⊕."),
-        ("Tharam", "Torum", "FAC", "1.8 bar, seasonal ice, sea and forest."),
-        ("Tharam", "Aui", "ABA", "Mini rock, Mars-thin CO₂, sterile surface."),
-        ("Tharam", "Thul", "ACA", "Cold mini rock."),
-        ("Tharam", "Rau", "BCA", "Mini rock and ice."),
-        ("Tharam", "Ormu", "QFA", "Cold ice giant."),
-        ("Tharam", "Iru", "CBA", "Mini subsurface ocean, thin N₂."),
-        ("Tharam", "Pa, Ti, Po, Ki, Om", "MCA", "Shepherds / ice rocks."),
-        ("Tharam", "Arum, Korum, Ulum", "DCA", "Outer ice dwarfs."),
-
-        ("Ak'dor", "Ak'dor-1", "ACA", "Hot, tidally locked, airless."),
-        ("Ak'dor", "Ak'dor-2", "EBA", "Mars class, thin CO₂, subsurface ice."),
-        ("Ak'dor", "Kyron", "FAC", "Home world."),
-        ("Ak'dor", "Kuron", "ACA*", "Large moon; surface not described."),
-        ("Ak'dor", "Dormek", "FAF", "Habitable; ecosystem managed by the Kyrosin."),
-        ("Ak'dor", "Lenik-Un", "TFA", "Jupiter with rings."),
-        ("Ak'dor", "Ak'dor-6", "QFA", "Metallic-coloured cold ice giant."),
-
-        ("Niva", "Elira", "VFA", "2.5 MJ at 0.7 AU around an A star; hot super-giant."),
-        ("Niva", "Shil'Nara", "VFA", "1.8 MJ, still hot."),
-        ("Niva", "Thaan", "ECA", "Cold Mars mass."),
-        ("Niva", "Rilani", "FAC", "Velari home world."),
-        ("Niva", "Ilora", "ACA*", "Large mini moon."),
-        ("Niva", "Renai", "ACA*", "Mini moon."),
-        ("Niva", "Morian-Lei", "ECA", "Cold mid rock."),
-        ("Niva", "Morian-Den", "ACA*", "Mini moon."),
-        ("Niva", "Ruë", "QFA", "Cold ice giant."),
-        ("Niva", "Mire", "QFA", "Cold ice giant."),
-
-        ("Vitas", "Vardis", "VFA", "Jupiter mass at 0.5 AU; hot."),
-        ("Vitas", "Mitla, Keua, Teska", "ACA*", "Mini, lunar mass."),
-        ("Vitas", "Mesa", "JDC", "Super, land and sea, thick air."),
-        ("Vitas", "Karnis", "HBG", "Cold mid, thin air, frozen ancient life."),
-        ("Vitas", "Serran", "KDB", "Super, subsurface ocean, dense air, subglacial ecology."),
-        ("Vitas", "Olmatzu, Neko", "ACA*", "Mini."),
-        ("Vitas", "Keldum", "QFA", "Cold ice giant."),
-
-        ("Karga Vagga", "Grunn", "UFA", "Cold super-Jupiter (~5 MJ); internal heat."),
-        ("Karga Vagga", "Rok", "EBC", "No surface sea; cold thin air; radiation flora, complex cave biosphere."),
-        ("Karga Vagga", "KV-2", "SFA", "Cold Saturn class."),
-        ("Karga Vagga", "KV-3", "QFA", "Cold ice giant."),
-
-        ("Selyx 3", "Zol", "ACA", "Hot mini, tidally locked, near vacuum."),
-        ("Selyx 3", "Tov", "EEA", "Mid, dense toxic sulphur/metal air."),
-        ("Selyx 3", "Sha", "ECA", "Mars mass, volcanic, negligible air."),
-        ("Selyx 3", "Rel, Sen", "MCA", "Irregular small moons."),
-        ("Selyx 3", "Sa-i", "FAG", "Terran, O₂ restored, collapsed megafauna."),
-        ("Selyx 3", "Nyrn", "GDD", "Ocean/wetland, thick fog, hyper-rich ecology."),
-        ("Selyx 3", "Ka-ir", "BCA", "Round belt dwarf."),
-        ("Selyx 3", "Sa-e, Neh", "MCA", "Irregular."),
-        ("Selyx 3", "Onet", "CCA", "Round, cryovolcanism."),
-        ("Selyx 3", "The-en", "BCA", "Round, surface organics."),
-        ("Selyx 3", "Vol", "UFA", "3 MJ, cold orbit."),
-        ("Selyx 3", "Minar", "ACA", "Tidally heated mini moon."),
-        ("Selyx 3", "Ha-e, Ku-e", "ACA*", "Small round ice moons."),
-        ("Selyx 3", "Muël, Mo-e", "CCA", "Mini ice pair, cryovolcanism."),
-        ("Selyx 3", "Yem", "DCA", "Mini ice dwarf, methane ice."),
-        ("Selyx 3", "Ren", "DCA", "Companion to Yem."),
-
-        ("Tal'Ashan", "Ketharis", "GAC", "Sea-island world, 0.8 g, temperate rainforest on islands and atolls."),
-        ("Tal'Ashan", "Ish'qen, Sair'vesh", "MCA", "Two inner irregular moons."),
-        ("Tal'Ashan", "Zhel'esk", "MCA", "Outer; a dead rock seen from the Zeltron base."),
-
-        ("Herisson's star", "Si-sila", "FAD", "Limestone islands, sinkholes, shallow water, hyper-rich jungle.")
+        ("Sol", "Neptune", "QFA", "")
     ])
 
     private static func expand(_ rows: [(String, String, String, String)]) -> [(system: String, name: String, code: String, note: String)] {

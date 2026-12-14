@@ -13,6 +13,10 @@ let height = args.count > 3 ? Int(args[3]) ?? 1000 : 1000
 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
 guard let device = MTLCreateSystemDefaultDevice() else { fatalError("No Metal device") }
+// PLANETKIT_CATALOGUE=<folder> registers private catalogue bodies (*.json) kept outside the repo.
+if let dir = ProcessInfo.processInfo.environment["PLANETKIT_CATALOGUE"] {
+    try Catalogue.load(directory: URL(fileURLWithPath: dir))
+}
 
 struct Shot {
     let name: String; let fab: String; let altitude: Double; let yaw: Double; let pitch: Double; let tilt: Double
