@@ -57,6 +57,9 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     let meshes: ShellMeshes
     var pipelines: Pipelines!
     var offscreen: Pipelines?
+    /// Pipelines for host mode (`prepareHost(format:)`).
+    var hostPipelines: Pipelines?
+    public internal(set) var hostFormat: RenderTargetFormat?
     var platesBuffer: MTLBuffer
     /// Global-layer field (erosion, climate, biomes) per cube-grid cell; 32 bytes per cell.
     var fieldBuffer: MTLBuffer

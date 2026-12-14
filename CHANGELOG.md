@@ -7,6 +7,14 @@ All notable changes to PlanetKit are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Host mode for `PlanetRenderer` and `SystemRenderer` (#1):
+  `prepareHost(format:)` with `RenderTargetFormat` (colour, depth, sample
+  count), `encode(into:pass:size:options:)` that draws into the host's command
+  buffer and pass without presenting or committing (use `loadAction = .load`
+  to keep a host background), public `advance(dt:)`, `cameraMatrices(size:)`
+  returning `CameraMatrices` (view, projection, position, `project`,
+  `rayDirection`), and `SystemRenderer.sunDirection(forBody:)` /
+  `position(ofBody:)` so the planet view is lit like the system view.
 - `Catalogue.register(_:)`, `Catalogue.load(from:)`, `Catalogue.load(directory:)`
   and `Catalogue.decode(_:)` so apps can add their own bodies at runtime from a
   private folder outside the repository; `Catalogue.builtIn` lists the bundled
