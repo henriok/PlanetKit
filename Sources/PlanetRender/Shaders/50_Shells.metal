@@ -357,3 +357,38 @@ fragment float4 starFragment(ShellOut in [[stage_in]], float2 pc [[point_coord]]
     float a = saturate(1.0 - d);
     return float4(in.color.rgb * a * a, 0);
 }
+
+// The star's disc at its real angular size, plus a soft glow, as a far
+// billboard in the sun direction. Drawn before the surface, so the planet and
+// its atmosphere cover it.
+struct SunOut {
+    float4 position [[position]];
+    float2 uv;   // in disc radii
+};
+
+constant float kSunQuad = 4.0;   // quad half-size in disc radii (room for the glow)
+
+vertex SunOut sunVertex(constant PlanetParams &P [[buffer(1)]], uint vid [[vertex_id]]) {
+    float3 l = normalize(P.sunDir);
+    float3 t1 = normalize(cross(abs(l.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0), l));
+    float3 t2 = cross(l, t1);
+    float2 c = float2((vid & 1) ? 1.0 : -1.0, (vid & 2) ? 1.0 : -1.0) * kSunQuad;
+    float r = tan(max(P.sunAngularRadius, 1e-4)) * 1000.0;
+    float3 w = l * 1000.0 + (t1 * c.x + t2 * c.y) * r;
+    SunOut o;
+    o.position = P.viewProj * float4(w, 1);
+    o.uv = c;
+    return o;
+}
+
+fragment float4 sunFragment(SunOut in [[stage_in]], constant PlanetParams &P [[buffer(1)]]) {
+    float d = length(in.uv);
+    // Limb-darkened disc with an antialiased edge, then a falling glow.
+    float edge = fwidth(d) + 1e-3;
+    float disc = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, d);
+    float limb = sqrt(saturate(1.0 - d * d));
+    float3 core = P.sunColor * disc * (0.6 + 0.4 * limb) * 6.0;
+    float glow = exp(-max(d - 1.0, 0.0) * 2.2) * (1.0 - disc) * 0.35;
+    float3 c = core + P.sunColor * glow * smoothstep(kSunQuad, kSunQuad * 0.6, d);
+    return float4(toneMap(c), 0);
+}

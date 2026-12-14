@@ -10,13 +10,73 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var starTemperatureK: Float
     /// Star radius in solar radii.
     public var starRadiusSolar: Double
+    /// Star luminosity in solar luminosities (planet insolation).
+    public var starLuminositySolar: Double
+    /// Star mass in solar masses (orbital periods).
+    public var starMassSolar: Double
+    /// Spectral class for display, e.g. "M8V". Not used for rendering.
+    public var spectralClass: String?
     public var bodies: [SystemBody]
 
-    public init(name: String, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1, bodies: [SystemBody]) {
+    public init(name: String, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
+                starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
+                bodies: [SystemBody]) {
         self.name = name
         self.starTemperatureK = starTemperatureK
         self.starRadiusSolar = starRadiusSolar
+        self.starLuminositySolar = starLuminositySolar
+        self.starMassSolar = starMassSolar
+        self.spectralClass = spectralClass
         self.bodies = bodies
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, bodies
+    }
+
+    /// Older files without luminosity or mass get one solar unit.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        starTemperatureK = try c.decodeIfPresent(Float.self, forKey: .starTemperatureK) ?? 5772
+        starRadiusSolar = try c.decodeIfPresent(Double.self, forKey: .starRadiusSolar) ?? 1
+        starLuminositySolar = try c.decodeIfPresent(Double.self, forKey: .starLuminositySolar) ?? 1
+        starMassSolar = try c.decodeIfPresent(Double.self, forKey: .starMassSolar) ?? 1
+        spectralClass = try c.decodeIfPresent(String.self, forKey: .spectralClass)
+        bodies = try c.decode([SystemBody].self, forKey: .bodies)
+    }
+
+    /// Orbital period of a body around this star, in years (Kepler III, P = sqrt(a³ / M)).
+    public func periodYears(of body: SystemBody) -> Double {
+        (pow(max(body.orbitAU, 1e-4), 3) / max(starMassSolar, 1e-3)).squareRoot()
+    }
+
+    /// Stellar flux at a body relative to Earth's (L / a²).
+    public func insolation(of body: SystemBody) -> Double {
+        starLuminositySolar / pow(max(body.orbitAU, 1e-4), 2)
+    }
+
+    /// Angular diameter of the star seen from a body, in radians: 2·atan(R / a).
+    public func starAngularDiameter(of body: SystemBody) -> Double {
+        2 * atan(starRadiusSolar * Self.solarRadiusAU / max(body.orbitAU, 1e-6))
+    }
+
+    /// One solar radius in AU.
+    public static let solarRadiusAU = 0.00465047
+
+    /// The body's spec with the star applied (temperature, insolation, star size),
+    /// for a `PlanetRenderer` of that body.
+    public func spec(of body: SystemBody) -> PlanetSpec {
+        var s = body.spec
+        s.starTemperatureK = starTemperatureK
+        s.insolation = Float(insolation(of: body))
+        s.starAngularDiameterDeg = Float(starAngularDiameter(of: body) * 180 / .pi)
+        return s
+    }
+
+    /// Bodies with the star applied to their specs (see `spec(of:)`).
+    public var bodiesWithStar: [SystemBody] {
+        bodies.map { var b = $0; b.spec = spec(of: $0); return b }
     }
 }
 
@@ -37,6 +97,7 @@ public struct SystemBody: Codable, Sendable, Equatable {
     }
 
     /// Orbital period in years for a star of one solar mass (Kepler III).
+    /// Use `PlanetSystem.periodYears(of:)` for other stars.
     public var periodYears: Double { pow(max(orbitAU, 1e-4), 1.5) }
 }
 
@@ -48,10 +109,20 @@ public enum SystemLayout {
     public static func planetRadius(km: Double) -> Double { min(2.2, max(0.16, 0.42 * (km / 6371).squareRoot())) }
     public static func starRadius(solar: Double) -> Double { min(3.0, max(0.6, 1.6 * solar.squareRoot())) }
 
-    /// Position on the orbit at `years`, in scene units (y up, star at the origin).
+    /// Position on the orbit at `years` around a one-solar-mass star, in scene
+    /// units (y up, star at the origin).
     public static func position(of b: SystemBody, years: Double) -> SIMD3<Double> {
+        position(of: b, years: years, periodYears: b.periodYears)
+    }
+
+    /// Position on the orbit at `years` around the system's star.
+    public static func position(of b: SystemBody, in system: PlanetSystem, years: Double) -> SIMD3<Double> {
+        position(of: b, years: years, periodYears: system.periodYears(of: b))
+    }
+
+    static func position(of b: SystemBody, years: Double, periodYears: Double) -> SIMD3<Double> {
         let r = orbitRadius(au: b.orbitAU)
-        let a = b.phase + 2 * .pi * years / b.periodYears
+        let a = b.phase + 2 * .pi * years / periodYears
         let inc = b.inclinationDeg * .pi / 180
         let flat = SIMD3(cos(a) * r, 0, sin(a) * r)
         return SIMD3(flat.x, -flat.z * sin(inc), flat.z * cos(inc))
@@ -68,6 +139,6 @@ public extension PlanetSystem {
         }
         let list = [body("Venus", 0.72, 2.1, 3.4), body("Earth", 1.0, 0.4), body("Mars", 1.52, 4.0, 1.9),
                     body("Jupiter", 5.2, 1.2, 1.3), body("Saturn", 9.58, 5.3, 2.5), body("Neptune", 30.1, 3.3, 1.8)]
-        return PlanetSystem(name: "Sol", bodies: list.compactMap { $0 })
+        return PlanetSystem(name: "Sol", spectralClass: "G2V", bodies: list.compactMap { $0 })
     }
 }

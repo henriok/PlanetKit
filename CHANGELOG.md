@@ -10,6 +10,21 @@ All notable changes to PlanetKit are documented here. The format follows
 - `PlanetSpec.preset(_:seed:civilisation:)`: `civilisation: false` gives a
   planet with life but no cities, roads or night lights.
   `applyCivilisationDefaults()` applies the B-code civilisation separately (#3).
+- `PlanetSystem.starLuminositySolar`, `starMassSolar` and `spectralClass`
+  (defaults: one solar unit; older JSON still loads) (#2).
+- `PlanetSystem.periodYears(of:)` (Kepler III with the star mass),
+  `insolation(of:)`, `starAngularDiameter(of:)` and `spec(of:)`, which applies
+  the star to a body's spec for `PlanetRenderer`.
+- `PlanetSpec.insolation` and `starAngularDiameterDeg`: daylight brightness
+  and mean temperature follow the real flux, and the planet view draws the
+  star's disc at its angular size.
+
+### Changed
+- `SystemRenderer` uses the star's mass for orbital periods and builds
+  summaries with the star applied.
+
+### Fixed
+- Settlement generation no longer crashes when no city site qualifies.
 
 ## [0.1.0] – 2026-12-14
 

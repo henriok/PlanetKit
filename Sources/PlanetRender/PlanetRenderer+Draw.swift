@@ -5,7 +5,7 @@ import simd
 
 /// Render passes that can be left out for profiling (`PlanetRenderer.skippedPasses`).
 public enum RenderPass: String, CaseIterable, Sendable {
-    case stars, surface, clouds, atmosphere, rings
+    case stars, sun, surface, clouds, atmosphere, rings
 }
 
 extension PlanetRenderer {
@@ -112,6 +112,16 @@ extension PlanetRenderer {
         enc.setVertexBuffer(meshes.stars, offset: 0, index: 0)
         enc.setVertexBytes(&starParams, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
         enc.drawPrimitives(type: .point, vertexStart: 0, vertexCount: meshes.starCount)
+        }
+
+        // The star's disc at its angular size; the planet drawn next covers it.
+        if !skippedPasses.contains(.sun) {
+            enc.setRenderPipelineState(pipelines.sun)
+            enc.setDepthStencilState(pipelines.noDepth)
+            enc.setCullMode(.none)
+            enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         }
 
         let camRelCentre = SIMD3<Float>(-camPos)

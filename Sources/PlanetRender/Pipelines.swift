@@ -8,6 +8,7 @@ struct Pipelines {
     let atmosphere: MTLRenderPipelineState
     let ring: MTLRenderPipelineState
     let stars: MTLRenderPipelineState
+    let sun: MTLRenderPipelineState
     let guides: MTLRenderPipelineState
     let depthWrite: MTLDepthStencilState
     let depthRead: MTLDepthStencilState
@@ -50,6 +51,7 @@ struct Pipelines {
         atmosphere = try make("atmoVertex", "atmoFragment", blend: .additive)
         ring = try make("ringVertex", "ringFragment", blend: .premultiplied)
         stars = try make("starVertex", "starFragment", blend: .additive)
+        sun = try make("sunVertex", "sunFragment", blend: .additive)
         guides = try make("guideVertex", "shellFragment", blend: .premultiplied)
 
         let dw = MTLDepthStencilDescriptor()

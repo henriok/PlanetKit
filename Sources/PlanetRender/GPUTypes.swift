@@ -41,7 +41,8 @@ struct GPUPlanetParams {
     var aurora: Float = 0
     /// Surface style: 0 default, 1 dry desert world (Mars), 2 ice shell (Europa).
     var surfaceStyle: Int32 = 0
-    var pad0: Float = 0
+    /// Angular radius of the star disc seen from the planet, radians.
+    var sunAngularRadius: Float = 0.0046
 }
 
 struct GPUPlate {

@@ -42,6 +42,11 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
 
     /// Star colour temperature in Kelvin.
     public var starTemperatureK: Float
+    /// Stellar flux relative to Earth's (L / a², 1 = Earth). Scales daylight
+    /// brightness and the climate's mean temperature.
+    public var insolation: Float = 1
+    /// Angular diameter of the star seen from the planet, degrees (Sun from Earth ≈ 0.53).
+    public var starAngularDiameterDeg: Float = 0.53
 
     /// Civilisation: share of habitable land that is settled (0 = none, 1 = dense).
     /// Drives city count, size, roads and night lights.
