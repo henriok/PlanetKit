@@ -62,7 +62,12 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     public var aurora: Float = 0
     public static let defaultSeed: UInt64 = 0x5EED
 
-    public static func preset(_ fab: FABCode, seed: UInt64 = defaultSeed) -> PlanetSpec {
+    /// Default parameters for a FAB code.
+    /// - Parameter civilisation: When `true` (default), `population` and
+    ///   `techLevel` follow the B code, as in the editor. When `false`, the
+    ///   planet has no settlements, roads or night lights (`population = 0`);
+    ///   biology (vegetation, biomes) is unchanged.
+    public static func preset(_ fab: FABCode, seed: UInt64 = defaultSeed, civilisation: Bool = true) -> PlanetSpec {
         var s = PlanetSpec(
             name: fab.description, fab: fab, seed: seed,
             radiusKm: 6371, waterCoverage: 0.68, vegetation: 0.6,
@@ -173,22 +178,27 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
         case "G": s.vegetation *= 0.2; s.vegetationColor = [0.30, 0.28, 0.18]
         default: break
         }
-        // Civilisation follows biology: settled where complex life thrives,
-        // densest on managed (terraformed) worlds, sparse and dim on collapsed ones.
-        if !fab.isGiant && !fab.isProtoplanet {
-            switch fab.biology {
-            case "C": s.population = 0.45; s.techLevel = 1
-            case "D": s.population = 0.2; s.techLevel = 0.8
-            case "E": s.population = 0.15; s.techLevel = 0.9
-            case "F": s.population = 0.7; s.techLevel = 1
-            case "G": s.population = 0.12; s.techLevel = 0.15
-            default: s.population = 0
-            }
-        }
+        if civilisation { s.applyCivilisationDefaults() }
         // Aurora: needs a magnetic field (proxy: active interior, i.e. plates,
         // or a giant's metallic core) and some air to glow in.
         if s.fab.isGiant && !fab.isProtoplanet { s.aurora = 0.5 }
         else if s.plateCount > 0 && s.atmosphereDensity > 0.3 { s.aurora = 0.35 }
         return s
+    }
+
+    /// Sets `population` and `techLevel` from the B code: settled where complex
+    /// life thrives, densest on managed (terraformed) worlds, sparse and dim on
+    /// collapsed ones. Giants and protoplanets get no civilisation.
+    public mutating func applyCivilisationDefaults() {
+        population = 0
+        guard !fab.isGiant && !fab.isProtoplanet else { return }
+        switch fab.biology {
+        case "C": population = 0.45; techLevel = 1
+        case "D": population = 0.2; techLevel = 0.8
+        case "E": population = 0.15; techLevel = 0.9
+        case "F": population = 0.7; techLevel = 1
+        case "G": population = 0.12; techLevel = 0.15
+        default: break
+        }
     }
 }
