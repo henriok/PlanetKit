@@ -42,6 +42,8 @@ preset. See [`examples/super-earth.planet`](examples/super-earth.planet).
 | `hasRings` | boolean | | Ring system |
 | `ringInnerRadii`, `ringOuterRadii` | number | 1 < inner < outer | Ring extent in planet radii |
 | `starTemperatureK` | number | 2000…40 000 | Colour temperature of the star |
+| `insolation` | number | 0…100 000 | Stellar flux relative to Earth (L / a²); daylight and climate (default 1) |
+| `starAngularDiameterDeg` | number | 0…180 | Star disc seen from the planet (default 0.53, the Sun from Earth) |
 
 ## Validation
 

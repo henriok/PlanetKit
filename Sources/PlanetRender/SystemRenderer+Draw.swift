@@ -64,7 +64,7 @@ extension SystemRenderer {
         system.bodies.enumerated().map { i, b in
             let s = i < summaries.count ? summaries[i] : nil
             let r = Float(SystemLayout.planetRadius(km: b.spec.radiusKm))
-            let p = SIMD3<Float>(SystemLayout.position(of: b, years: years))
+            let p = SIMD3<Float>(SystemLayout.position(of: b, in: system, years: years))
             let tilt = simd_quatf(angle: b.spec.axialTiltDeg * .pi / 180, axis: SIMD3(1, 0, 0))
             // Each body spins at its own rate so they do not turn in lockstep.
             let rate = 1 + Double(i % 5) * 0.37
