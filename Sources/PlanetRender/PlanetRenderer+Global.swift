@@ -222,12 +222,14 @@ extension PlanetRenderer {
         return (0..<n).map { c in h[c] > sea ? h[c] + r[c] * amp * 4 : h[c] }
     }
 
-    /// Rough global mean surface temperature (°C) from star temperature and atmosphere.
+    /// Rough global mean surface temperature (°C) from the star and atmosphere.
     var meanTemperature: Float {
         // Earth-calibrated: 5778 K star → 15 °C; thicker air warms (greenhouse).
         let star = (spec.starTemperatureK / 5778 - 1) * 60
+        // Stellar flux: equilibrium temperature scales with flux^¼ (288 K at Earth).
+        let flux = 288 * (pow(max(spec.insolation, 1e-4), 0.25) - 1)
         let greenhouse = (min(spec.atmosphereDensity, 3) - 1) * 12
-        return 15 + star + greenhouse - (1 - min(spec.atmosphereDensity, 1)) * 30
+        return 15 + star + flux + greenhouse - (1 - min(spec.atmosphereDensity, 1)) * 30
     }
 
     /// Packs the fields into the GPU buffer read by `sampleField` (48 bytes per cell).

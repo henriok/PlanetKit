@@ -43,7 +43,7 @@ import simd
     #expect(out.gpuMs < 8)
     // Hit test: Earth is where it was drawn.
     let earth = r.system.bodies.firstIndex { $0.spec.name == "Earth" }!
-    let p = SystemLayout.position(of: r.system.bodies[earth], years: r.years)
+    let p = SystemLayout.position(of: r.system.bodies[earth], in: r.system, years: r.years)
     let c = r.viewProjection(size: CGSize(width: 1280, height: 800)) * SIMD4<Float>(SIMD3<Float>(p), 1)
     let pt = CGPoint(x: (Double(c.x / c.w) * 0.5 + 0.5) * 1280, y: (0.5 - Double(c.y / c.w) * 0.5) * 800)
     #expect(r.body(at: pt, viewSize: CGSize(width: 1280, height: 800)) == earth)
