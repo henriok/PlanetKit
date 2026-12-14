@@ -82,7 +82,7 @@ import Testing
     }
 }
 
-@Suite struct CatalogueTests {
+@Suite(.serialized) struct CatalogueTests {
     @Test func everyCatalogueCodeIsAllowed() {
         for e in Catalogue.entries {
             #expect(!e.code.findings.hasErrors, "\(e.name) \(e.code): \(e.code.violation ?? "")")
@@ -96,12 +96,43 @@ import Testing
     }
 
     @Test func groupsAreExpandedAndNamesUnique() {
-        let names = Catalogue.entries.map(\.name)
+        let names = Catalogue.builtIn.map(\.name)
         #expect(Set(names).count == names.count)
-        #expect(Catalogue.entry(named: "Korum")?.code.description == "DCA")
-        #expect(Catalogue.entry(named: "Kuron")?.uncertain == true)
-        #expect(Catalogue.entry(named: "Mesa")?.uncertain == false)
         #expect(Catalogue.systems.first == "Sol")
+        #expect(Set(Catalogue.builtIn.map(\.system)) == ["Sol", "Protoplanets"])
+    }
+
+    /// #7: private bodies are loaded at runtime instead of shipping in the package.
+    @Test func bodiesCanBeRegisteredFromJSON() throws {
+        let json = #"""
+        [{"system": "Test", "name": "Alpha, Beta", "fab": "DCA"},
+         {"system": "Test", "name": "Gamma", "fab": "ACA*", "radiusKm": 900},
+         {"system": "Test", "name": "Hot planetesimal", "fab": "ACA", "note": "Override"}]
+        """#
+        let list = try Catalogue.decode(Data(json.utf8))
+        #expect(list.map(\.name) == ["Alpha", "Beta", "Gamma", "Hot planetesimal"])
+        #expect(list[2].uncertain && list[2].spec().radiusKm == 900)
+        #expect(throws: (any Error).self) { try Catalogue.decode(Data(#"[{"system":"T","name":"X","fab":"PAA"}]"#.utf8)) }
+
+        Catalogue.register(list)
+        defer { Catalogue.removeRegistered() }
+        #expect(Catalogue.entry(named: "beta")?.code.description == "DCA")
+        #expect(Catalogue.entry(named: "hot planetesimal")?.note == "Override")
+        #expect(Catalogue.systems.contains("Test"))
+    }
+
+    @Test func folderLoadReadsOnlyJSON() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data(#"[{"system":"Folder","name":"Delta","fab":"CCA"}]"#.utf8).write(to: dir.appendingPathComponent("a.json"))
+        try Data("not json".utf8).write(to: dir.appendingPathComponent("notes.txt"))
+        let list = try Catalogue.decode(Data(contentsOf: dir.appendingPathComponent("a.json")))
+        #expect(list.map(\.name) == ["Delta"])
+        let loaded = try Catalogue.load(directory: dir)
+        defer { Catalogue.removeRegistered() }
+        #expect(loaded.map(\.name) == ["Delta"])
+        #expect(Catalogue.entry(named: "Delta")?.system == "Folder")
     }
 
     @Test func protoplanetExamplesAreRenderable() {
@@ -202,7 +233,7 @@ import Testing
 @Suite struct PlanetDocumentTests {
     @Test func roundTrips() throws {
         var spec = PlanetSpec.preset(FABCode("JDC")!, seed: 42)
-        spec.name = "Mesa"
+        spec.name = "Example"
         let data = try PlanetDocument(spec: spec).encoded()
         #expect(try PlanetDocument.decode(data).spec == spec)
     }
@@ -226,10 +257,10 @@ import Testing
     }
 
     @Test func missingFieldsTakeThePresetValues() throws {
-        let json = #"{"format":"plangen3.planet","version":1,"spec":{"fab":"SFA","seed":7,"name":"KV-2"}}"#
+        let json = #"{"format":"plangen3.planet","version":1,"spec":{"fab":"SFA","seed":7,"name":"Ringed giant"}}"#
         let doc = try PlanetDocument.decode(Data(json.utf8))
         var expected = PlanetSpec.preset(FABCode("SFA")!, seed: 7)
-        expected.name = "KV-2"
+        expected.name = "Ringed giant"
         #expect(doc.spec == expected)
     }
 
@@ -262,9 +293,9 @@ import Testing
     @Test func checkedInSchemaExampleLoads() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("docs/examples/mesa.planet").standardizedFileURL
+            .appendingPathComponent("docs/examples/super-earth.planet").standardizedFileURL
         let doc = try PlanetDocument.decode(try Data(contentsOf: url))
-        #expect(doc.spec.name == "Mesa")
+        #expect(doc.spec.name == "Example super-Earth")
         #expect(!doc.spec.findings.hasErrors)
     }
 }

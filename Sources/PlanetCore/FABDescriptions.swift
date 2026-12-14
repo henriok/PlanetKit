@@ -13,7 +13,7 @@ public extension FABCode {
         "G": "Mid, ocean-dominated world",
         "H": "Mid, frozen terran with large ice sheets",
         "I": "Super-Earth, dry desert",
-        "J": "Super-Earth, continents and oceans (Mesa)",
+        "J": "Super-Earth, continents and oceans",
         "K": "Super-Earth ocean world",
         "L": "Super-Earth ice world",
         "N": "Solid protoplanet: glowing magma ocean, thin or no crust, steam / rock vapour / CO₂ on top (Earth after Theia)",

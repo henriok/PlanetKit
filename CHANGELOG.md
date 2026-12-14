@@ -7,6 +7,11 @@ All notable changes to PlanetKit are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `Catalogue.register(_:)`, `Catalogue.load(from:)`, `Catalogue.load(directory:)`
+  and `Catalogue.decode(_:)` so apps can add their own bodies at runtime from a
+  private folder outside the repository; `Catalogue.builtIn` lists the bundled
+  ones. `CatalogueEntry` has a public initialiser. `planet-shots` reads the
+  folder named by `PLANETKIT_CATALOGUE`.
 - `PlanetSpec.preset(_:seed:civilisation:)`: `civilisation: false` gives a
   planet with life but no cities, roads or night lights.
   `applyCivilisationDefaults()` applies the B-code civilisation separately (#3).
@@ -22,6 +27,11 @@ All notable changes to PlanetKit are documented here. The format follows
 ### Changed
 - `SystemRenderer` uses the star's mass for orbital periods and builds
   summaries with the star applied.
+
+### Removed
+- The Koïnon world-building bodies are no longer bundled; the catalogue now
+  holds Sol and the protoplanet examples. Apps that need them load them from
+  their own data.
 
 ### Fixed
 - Settlement generation no longer crashes when no city site qualifies.
