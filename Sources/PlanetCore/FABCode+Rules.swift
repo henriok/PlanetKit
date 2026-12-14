@@ -96,6 +96,6 @@ public extension FABCode {
     /// First forbidden reason, or nil if the code is allowed.
     var violation: String? { findings.errors.first?.message }
 
-    /// Whether PlanGen3 generates a full planet for this code.
+    /// Whether PlanetGen generates a full planet for this code.
     var isGenerated: Bool { physical != "M" }
 }

@@ -214,7 +214,7 @@ import Testing
     }
 
     @Test func unknownFieldsAreIgnored() throws {
-        let json = #"{"format":"plangen3.planet","version":1,"extra":true,"spec":{"fab":"FAC","futureField":3}}"#
+        let json = #"{"format":"planetgen.planet","version":1,"extra":true,"spec":{"fab":"FAC","futureField":3}}"#
         #expect(try PlanetDocument.decode(Data(json.utf8)).spec.fab.description == "FAC")
     }
 
@@ -224,8 +224,8 @@ import Testing
             catch { return error as? PlanetDocument.LoadError }
         }
         #expect(error(#"{"format":"other","version":1,"spec":{"fab":"FAC"}}"#) == .notAPlanetFile("other"))
-        #expect(error(#"{"format":"plangen3.planet","version":99,"spec":{"fab":"FAC"}}"#) == .unsupportedVersion(99))
-        if case .invalid(let reason) = error(#"{"format":"plangen3.planet","version":1,"spec":{"fab":"PAA"}}"#) {
+        #expect(error(#"{"format":"planetgen.planet","version":99,"spec":{"fab":"FAC"}}"#) == .unsupportedVersion(99))
+        if case .invalid(let reason) = error(#"{"format":"planetgen.planet","version":1,"spec":{"fab":"PAA"}}"#) {
             #expect(reason.contains("reserved"))
         } else { Issue.record("expected invalid") }
         if case .invalid = error("not json") {} else { Issue.record("expected invalid") }
@@ -234,7 +234,7 @@ import Testing
     @Test func checkedInSchemaExampleLoads() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("../../docs/examples/mesa.planet").standardizedFileURL
+            .appendingPathComponent("docs/examples/mesa.planet").standardizedFileURL
         let doc = try PlanetDocument.decode(try Data(contentsOf: url))
         #expect(doc.spec.name == "Mesa")
         #expect(!doc.spec.findings.hasErrors)

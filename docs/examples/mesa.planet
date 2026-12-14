@@ -1,0 +1,13 @@
+{
+  "format": "planetgen.planet",
+  "version": 1,
+  "spec": {
+    "name": "Mesa",
+    "fab": "JDC",
+    "seed": 1729,
+    "radiusKm": 11500,
+    "mountainHeightKm": 9,
+    "vegetation": 0.8,
+    "atmosphereDensity": 2.2
+  }
+}

@@ -3,7 +3,7 @@ import Foundation
 /// On-disk planet file: a versioned envelope around `PlanetSpec`.
 ///
 /// ```json
-/// { "format": "plangen3.planet", "version": 1, "spec": { "fab": "FAC", "seed": 24301, ... } }
+/// { "format": "planetgen.planet", "version": 1, "spec": { "fab": "FAC", "seed": 24301, ... } }
 /// ```
 ///
 /// Compatibility rules:
@@ -14,7 +14,9 @@ import Foundation
 ///   meaning, unit or is removed, and add a migration step.
 /// - Unknown fields are ignored.
 public struct PlanetDocument: Codable, Sendable, Equatable {
-    public static let formatIdentifier = "plangen3.planet"
+    public static let formatIdentifier = "planetgen.planet"
+    /// Identifiers written by earlier releases (PlanGen3), still read.
+    public static let legacyFormatIdentifiers: Set<String> = ["plangen3.planet"]
     public static let currentVersion = 1
     public static let fileExtension = "planet"
 
@@ -47,7 +49,7 @@ public struct PlanetDocument: Codable, Sendable, Equatable {
         let header: Header
         do { header = try JSONDecoder().decode(Header.self, from: data) }
         catch { throw LoadError.invalid("not JSON (\(error.localizedDescription))") }
-        guard header.format == formatIdentifier else { throw LoadError.notAPlanetFile(header.format ?? "missing") }
+        guard let f = header.format, f == formatIdentifier || legacyFormatIdentifiers.contains(f) else { throw LoadError.notAPlanetFile(header.format ?? "missing") }
         guard let version = header.version, version >= 1 else { throw LoadError.invalid("missing version") }
         guard version <= currentVersion else { throw LoadError.unsupportedVersion(version) }
         do {

@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// PlanetKit is shared between PlanGen3 and the galaxy viewer.
+// PlanetKit is shared between PlanetGen and the galaxy viewer.
 // PlanetCore: FAB schema and planet parameters (no GPU dependency).
 // PlanetRender: Metal renderer (view 2 now, view 1 summary later).
 let package = Package(
