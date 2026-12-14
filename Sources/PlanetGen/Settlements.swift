@@ -133,7 +133,7 @@ public struct Settlements: Sendable {
         }
         let byRank = sizes.indices.sorted { sizes[$0] > sizes[$1] }
         var cities: [City] = []
-        let m = max(sizes[byRank.first ?? 0], 1e-6)
+        let m = max(byRank.first.map { sizes[$0] } ?? 0, 1e-6)
         for i in sizes.indices { sizes[i] = min(1, sizes[i] / m) }
         for (i, c) in picked.enumerated() {
             cities.append(City(cell: c, direction: pickedDirs[i], size: sizes[i], coastal: coastal[c]))

@@ -106,7 +106,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         system = s
         var list: [PlanetSummary] = []
         for b in s.bodies {
-            let r = try PlanetRenderer(device: device, spec: b.spec, globalFieldResolution: Self.summaryFieldResolution)
+            let r = try PlanetRenderer(device: device, spec: s.spec(of: b), globalFieldResolution: Self.summaryFieldResolution)
             list.append(r.summary(mapWidth: mapWidth))
         }
         try setSummaries(list)
@@ -118,7 +118,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public func focus(on index: Int?, distance: Double? = nil) {
         guard let i = index, i < system.bodies.count else { frameSystem(); return }
         let b = system.bodies[i]
-        let p = SystemLayout.position(of: b, years: years)
+        let p = SystemLayout.position(of: b, in: system, years: years)
         camera.yaw = atan2(-p.z, -p.x) + 0.75
         camera.pitch = 0.3
         let r = SystemLayout.planetRadius(km: b.spec.radiusKm)
@@ -178,7 +178,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         years += dt * yearsPerSecond
         spin += dt * spinPerSecond
         if focusBlend < 1 { focusBlend = min(1, focusBlend + dt * 1.5) }
-        let goal = focus.flatMap { $0 < system.bodies.count ? SystemLayout.position(of: system.bodies[$0], years: years) : nil } ?? .zero
+        let goal = focus.flatMap { $0 < system.bodies.count ? SystemLayout.position(of: system.bodies[$0], in: system, years: years) : nil } ?? .zero
         let k = focusBlend < 1 ? focusBlend * focusBlend * (3 - 2 * focusBlend) : 1
         camera.target = camera.target + (goal - camera.target) * k
     }
@@ -189,7 +189,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         let vp = viewProjection(size: viewSize)
         var best: (Int, Double)?
         for (i, b) in system.bodies.enumerated() {
-            let p = SystemLayout.position(of: b, years: years)
+            let p = SystemLayout.position(of: b, in: system, years: years)
             let c = vp * SIMD4<Float>(SIMD3<Float>(p), 1)
             guard c.w > 0 else { continue }
             let sx = (Double(c.x / c.w) * 0.5 + 0.5) * viewSize.width

@@ -11,6 +11,7 @@ extension PlanetSpec {
         case rockColor, vegetationColor, oceanColor, atmosphereColor
         case bandColorA, bandColorB, hasRings, ringInnerRadii, ringOuterRadii, starTemperatureK
         case population, techLevel, cloudColor, haze, volcanism, aurora
+        case insolation, starAngularDiameterDeg
     }
 
     public init(from decoder: Decoder) throws {
@@ -48,6 +49,8 @@ extension PlanetSpec {
         try read(.haze, into: &s.haze)
         try read(.volcanism, into: &s.volcanism)
         try read(.aurora, into: &s.aurora)
+        try read(.insolation, into: &s.insolation)
+        try read(.starAngularDiameterDeg, into: &s.starAngularDiameterDeg)
         self = s
     }
 
@@ -82,6 +85,8 @@ extension PlanetSpec {
         try c.encode(haze, forKey: .haze)
         try c.encode(volcanism, forKey: .volcanism)
         try c.encode(aurora, forKey: .aurora)
+        try c.encode(insolation, forKey: .insolation)
+        try c.encode(starAngularDiameterDeg, forKey: .starAngularDiameterDeg)
     }
 }
 
@@ -110,6 +115,8 @@ public extension PlanetSpec {
         range("Haze", haze, 0...1)
         range("Volcanism", volcanism, 0...1)
         range("Aurora", aurora, 0...1)
+        range("Insolation", insolation, 0...100_000)
+        range("Star angular diameter (°)", starAngularDiameterDeg, 0...180)
         for (name, c) in [("Rock", rockColor), ("Vegetation", vegetationColor), ("Ocean", oceanColor),
                           ("Atmosphere", atmosphereColor), ("Band A", bandColorA), ("Band B", bandColorB), ("Cloud", cloudColor)]
         where c.min() < 0 || c.max() > 1 {

@@ -40,7 +40,7 @@ struct PlanetParams {
     float volcanism;       // Io-like volcanism 0...1
     float aurora;          // polar aurora strength 0...1
     int surfaceStyle;      // 0 default, 1 dry desert world, 2 ice shell
-    float pad0;
+    float sunAngularRadius; // star disc seen from the planet, radians
 };
 
 // Integer hash (PCG-like), stable across GPUs.
