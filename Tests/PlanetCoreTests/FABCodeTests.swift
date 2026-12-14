@@ -208,6 +208,26 @@ import Testing
         s.atmosphereDensity = 1
         #expect(s.findings.contains { $0.severity == .note && $0.message.hasPrefix("A:C") })
     }
+
+    /// #3: biology and civilisation are independent.
+    @Test(arguments: ["FAC", "FAD", "FAE", "FAF", "FAG", "JDC"])
+    func civilisationCanBeTurnedOff(_ code: String) {
+        let fab = FABCode(code)!
+        let wild = PlanetSpec.preset(fab, seed: 0x61, civilisation: false)
+        var settled = PlanetSpec.preset(fab, seed: 0x61)
+        #expect(wild.population == 0)
+        // Everything except the civilisation fields matches the default preset.
+        settled.population = 0; settled.techLevel = wild.techLevel
+        #expect(wild == settled)
+    }
+
+    @Test func civilisationDefaultsFollowTheBCode() {
+        #expect(PlanetSpec.preset(FABCode("FAC")!).population == 0.45)
+        var s = PlanetSpec.preset(FABCode("FAF")!, civilisation: false)
+        s.applyCivilisationDefaults()
+        #expect(s == PlanetSpec.preset(FABCode("FAF")!))
+        #expect(PlanetSpec.preset(FABCode("TFA")!).population == 0)
+    }
 }
 
 @Suite struct PlanetDocumentTests {
@@ -247,6 +267,14 @@ import Testing
     @Test func unknownFieldsAreIgnored() throws {
         let json = #"{"format":"planetgen.planet","version":1,"extra":true,"spec":{"fab":"FAC","futureField":3}}"#
         #expect(try PlanetDocument.decode(Data(json.utf8)).spec.fab.description == "FAC")
+    }
+
+    /// #3: an explicit `population` in a file wins over the preset, both ways.
+    @Test func explicitPopulationIsKept() throws {
+        let zero = #"{"format":"planetgen.planet","version":1,"spec":{"fab":"FAC","population":0}}"#
+        #expect(try PlanetDocument.decode(Data(zero.utf8)).spec.population == 0)
+        let some = #"{"format":"planetgen.planet","version":1,"spec":{"fab":"FAA","population":0.3}}"#
+        #expect(try PlanetDocument.decode(Data(some.utf8)).spec.population == 0.3)
     }
 
     @Test func rejectsWrongFormatNewerVersionAndBadCodes() {
