@@ -7,9 +7,11 @@ All notable changes to PlanetKit are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- `Catalogue.register(_:)`, `Catalogue.load(from:)` and `Catalogue.decode(_:)`
-  so apps can add their own bodies at runtime; `Catalogue.builtIn` lists the
-  bundled ones. `CatalogueEntry` has a public initialiser.
+- `Catalogue.register(_:)`, `Catalogue.load(from:)`, `Catalogue.load(directory:)`
+  and `Catalogue.decode(_:)` so apps can add their own bodies at runtime from a
+  private folder outside the repository; `Catalogue.builtIn` lists the bundled
+  ones. `CatalogueEntry` has a public initialiser. `planet-shots` reads the
+  folder named by `PLANETKIT_CATALOGUE`.
 
 ### Removed
 - The Koïnon world-building bodies are no longer bundled; the catalogue now
