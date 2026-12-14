@@ -5,8 +5,8 @@ import simd
 /// Loads and compiles the procedural shaders shipped as package resources.
 /// Files are concatenated in name order, so shared helpers come first.
 enum ShaderLibrary {
-    static func make(device: MTLDevice) throws -> MTLLibrary {
-        guard let dir = Bundle.module.url(forResource: "Shaders", withExtension: nil) else {
+    static func make(device: MTLDevice, folder: String = "Shaders") throws -> MTLLibrary {
+        guard let dir = Bundle.module.url(forResource: folder, withExtension: nil) else {
             throw RenderError.missingShaders
         }
         let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)

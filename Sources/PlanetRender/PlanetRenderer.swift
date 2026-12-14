@@ -77,9 +77,18 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     let inflight = DispatchSemaphore(value: 3)
     var heightProbe: (dir: SIMD3<Double>, h: Float)?
 
-    public init(device: MTLDevice, spec: PlanetSpec) throws {
+    public convenience init(device: MTLDevice, spec: PlanetSpec, globalFieldResolution: Int) throws {
+        try self.init(device: device, spec: spec, fieldResolution: globalFieldResolution)
+    }
+
+    public convenience init(device: MTLDevice, spec: PlanetSpec) throws {
+        try self.init(device: device, spec: spec, fieldResolution: 192)
+    }
+
+    init(device: MTLDevice, spec: PlanetSpec, fieldResolution: Int) throws {
         self.device = device
         self.spec = spec
+        globalFieldResolution = fieldResolution
         queue = device.makeCommandQueue()!
         library = try ShaderLibrary.make(device: device)
         cache = try PatchCache(device: device, library: library)

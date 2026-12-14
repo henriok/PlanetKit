@@ -1,0 +1,160 @@
+import Metal
+import PlanetCore
+import simd
+
+extension SystemRenderer {
+    /// Planet maps, glow maps and ring profiles as texture arrays, one layer per body.
+    func uploadTextures() throws {
+        guard let first = summaries.first else { maps = nil; glows = nil; rings = nil; return }
+        let w = first.mapWidth, h = first.mapHeight, n = summaries.count
+        func array(_ format: MTLPixelFormat, _ w: Int, _ h: Int, mip: Bool) -> MTLTexture? {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: mip)
+            d.textureType = .type2DArray
+            d.arrayLength = n
+            d.usage = .shaderRead
+            d.storageMode = .shared
+            return device.makeTexture(descriptor: d)
+        }
+        guard let m = array(.rgba8Unorm_srgb, w, h, mip: true), let g = array(.rgba8Unorm_srgb, w, h, mip: true),
+              let r = array(.r32Float, 512, 1, mip: false) else { throw RenderError.noDevice }
+        let black = [UInt8](repeating: 0, count: w * h * 4)
+        let empty = [Float](repeating: 0, count: 512)
+        for (i, s) in summaries.enumerated() {
+            precondition(s.mapWidth == w && s.mapHeight == h, "All summaries in a system need the same map size")
+            let region = MTLRegionMake2D(0, 0, w, h)
+            s.map.withUnsafeBytes { m.replace(region: region, mipmapLevel: 0, slice: i, withBytes: $0.baseAddress!, bytesPerRow: w * 4, bytesPerImage: 0) }
+            (s.emission.isEmpty ? black : s.emission).withUnsafeBytes {
+                g.replace(region: region, mipmapLevel: 0, slice: i, withBytes: $0.baseAddress!, bytesPerRow: w * 4, bytesPerImage: 0)
+            }
+            let prof = s.ringDensity.count == 512 ? s.ringDensity : empty
+            prof.withUnsafeBytes { r.replace(region: MTLRegionMake2D(0, 0, 512, 1), mipmapLevel: 0, slice: i, withBytes: $0.baseAddress!, bytesPerRow: 512 * 4, bytesPerImage: 0) }
+        }
+        if let cmd = queue.makeCommandBuffer(), let blit = cmd.makeBlitCommandEncoder() {
+            blit.generateMipmaps(for: m)
+            blit.generateMipmaps(for: g)
+            blit.endEncoding()
+            cmd.commit(); cmd.waitUntilCompleted()
+        }
+        maps = m; glows = g; rings = r
+    }
+
+    /// One closed line strip per orbit (unit circle points scaled per body).
+    func buildOrbits() {
+        var pts: [Float] = []
+        for b in system.bodies {
+            for k in 0...orbitSegments {
+                var o = b
+                o.phase = Double(k) / Double(orbitSegments) * 2 * .pi
+                let p = SystemLayout.position(of: o, years: 0)
+                pts += [Float(p.x), Float(p.y), Float(p.z)]
+            }
+        }
+        orbitBuffer = pts.isEmpty ? nil : device.makeBuffer(bytes: pts, length: pts.count * 4)
+    }
+
+    func viewProjection(size: CGSize) -> float4x4 {
+        let aspect = Float(size.width / max(size.height, 1))
+        let eye = SIMD3<Float>(camera.position)
+        let proj = reversedInfinitePerspective(fovY: 45 * .pi / 180, aspect: aspect, near: 0.05)
+        return proj * lookAt(eye: eye, target: SIMD3<Float>(camera.target), up: SIMD3(0, 1, 0))
+    }
+
+    /// Per-body uniforms for the current time.
+    func bodyUniforms() -> [SysBody] {
+        system.bodies.enumerated().map { i, b in
+            let s = i < summaries.count ? summaries[i] : nil
+            let r = Float(SystemLayout.planetRadius(km: b.spec.radiusKm))
+            let p = SIMD3<Float>(SystemLayout.position(of: b, years: years))
+            let tilt = simd_quatf(angle: b.spec.axialTiltDeg * .pi / 180, axis: SIMD3(1, 0, 0))
+            // Each body spins at its own rate so they do not turn in lockstep.
+            let rate = 1 + Double(i % 5) * 0.37
+            let turn = simd_quatf(angle: Float((spin * rate).truncatingRemainder(dividingBy: 1) * 2 * .pi), axis: SIMD3(0, 1, 0))
+            var m = float4x4(tilt * turn)
+            m.columns.0 *= r; m.columns.1 *= r; m.columns.2 *= r
+            m.columns.3 = SIMD4(p, 1)
+            var u = SysBody()
+            u.model = m
+            u.centre = p
+            u.radius = r
+            u.atmoColor = b.spec.atmosphereColor
+            u.atmoDensity = b.spec.fab.isGiant ? 0.35 : min(b.spec.atmosphereDensity, 1.5)
+            if let s, s.hasRings { u.ringInner = s.ringInner; u.ringOuter = s.ringOuter; u.ringColor = s.ringColor }
+            u.hasEmission = (s?.emission.isEmpty ?? true) ? 0 : 1
+            return u
+        }
+    }
+
+    func encode(cmd: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, pso: SystemPipelines) {
+        pass.depthAttachment.clearDepth = 0
+        var frame = SysFrame()
+        frame.viewProj = viewProjection(size: size)
+        frame.camPos = SIMD3<Float>(camera.position)
+        frame.starRadius = Float(SystemLayout.starRadius(solar: system.starRadiusSolar))
+        frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK)
+        let bodies = bodyUniforms()
+        let n = bodies.count
+        bodies.withUnsafeBytes { raw in
+            if let base = raw.baseAddress { bodyBuffer.contents().copyMemory(from: base, byteCount: raw.count) }
+        }
+        guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
+        enc.setFragmentBytes(&frame, length: MemoryLayout<SysFrame>.stride, index: 1)
+        enc.setVertexBytes(&frame, length: MemoryLayout<SysFrame>.stride, index: 1)
+        enc.setVertexBuffer(bodyBuffer, offset: 0, index: 2)
+        enc.setFragmentBuffer(bodyBuffer, offset: 0, index: 2)
+        enc.setFragmentTexture(maps, index: 0)
+        enc.setFragmentTexture(glows, index: 1)
+        enc.setFragmentTexture(rings, index: 2)
+        if n > 0, maps != nil {
+            enc.setRenderPipelineState(pso.sphere)
+            enc.setDepthStencilState(pso.depthWrite)
+            enc.setCullMode(.none)
+            enc.setVertexBuffer(sphere, offset: 0, index: 0)
+            enc.drawIndexedPrimitives(type: .triangle, indexCount: sphereIndexCount, indexType: .uint32,
+                                      indexBuffer: sphereIndices, indexBufferOffset: 0, instanceCount: n)
+        }
+        // Orbits, then the star, rings and halos (all depth-tested, no depth writes).
+        enc.setDepthStencilState(pso.depthRead)
+        enc.setCullMode(.none)
+        if showOrbits, let ob = orbitBuffer {
+            enc.setRenderPipelineState(pso.orbit)
+            enc.setVertexBuffer(ob, offset: 0, index: 0)
+            for i in 0..<n {
+                var c = SIMD4<Float>(0.45, 0.55, 0.75, 1) * (focus == i ? 0.6 : 0.28)
+                enc.setVertexBytes(&c, length: 16, index: 3)
+                enc.drawPrimitives(type: .lineStrip, vertexStart: i * (orbitSegments + 1), vertexCount: orbitSegments + 1)
+            }
+        }
+        enc.setRenderPipelineState(pso.star)
+        var bb = billboard()
+        enc.setVertexBytes(&bb, length: MemoryLayout<float4x4>.stride, index: 3)
+        enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        if n > 0, maps != nil {
+            enc.setRenderPipelineState(pso.ring)
+            enc.setVertexBuffer(ring, offset: 0, index: 0)
+            enc.drawIndexedPrimitives(type: .triangle, indexCount: ringIndexCount, indexType: .uint32,
+                                      indexBuffer: ringIndices, indexBufferOffset: 0, instanceCount: n)
+            // Halo: the same sphere scaled up slightly, back faces only.
+            var halo = bodies
+            for i in halo.indices {
+                let k: Float = 1.06
+                halo[i].model.columns.0 *= k; halo[i].model.columns.1 *= k; halo[i].model.columns.2 *= k
+            }
+            enc.setRenderPipelineState(pso.halo)
+            enc.setCullMode(.front)   // back faces: the halo stays behind and around the planet
+            enc.setVertexBytes(halo, length: MemoryLayout<SysBody>.stride * n, index: 2)
+            enc.setFragmentBytes(halo, length: MemoryLayout<SysBody>.stride * n, index: 2)
+            enc.setVertexBuffer(sphere, offset: 0, index: 0)
+            enc.drawIndexedPrimitives(type: .triangle, indexCount: sphereIndexCount, indexType: .uint32,
+                                      indexBuffer: sphereIndices, indexBufferOffset: 0, instanceCount: n)
+        }
+        enc.endEncoding()
+    }
+
+    /// Camera-facing frame at the origin for the star billboard.
+    func billboard() -> float4x4 {
+        let f = simd_normalize(SIMD3<Float>(camera.position))
+        let right = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), f) + SIMD3(1e-6, 0, 0))
+        let up = simd_cross(f, right)
+        return float4x4(columns: (SIMD4(right, 0), SIMD4(up, 0), SIMD4(f, 0), SIMD4(0, 0, 0, 1)))
+    }
+}

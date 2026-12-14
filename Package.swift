@@ -20,7 +20,7 @@ let package = Package(
             dependencies: ["PlanetCore", "PlanetGen"],
             // Shaders are compiled at runtime from source so the package builds
             // identically with `swift build` and Xcode.
-            resources: [.copy("Shaders")]
+            resources: [.copy("Shaders"), .copy("SystemShaders")]
         ),
         .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
         .testTarget(name: "PlanetGenTests", dependencies: ["PlanetCore", "PlanetGen"]),
