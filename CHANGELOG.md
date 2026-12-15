@@ -10,6 +10,7 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
 ### Added
 - One render contract for PlanetKit, PlanetGen and Galaxy Simulator (#18):
   `RenderContract.spec(_:in:)` turns a star (`PlanetSystem`) and `BodyFacts`
@@ -120,7 +121,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.5.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.6.0...main
+[0.6.0]: https://github.com/henriok/PlanetKit/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/henriok/PlanetKit/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/henriok/PlanetKit/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/henriok/PlanetKit/releases/tag/v0.1.0
