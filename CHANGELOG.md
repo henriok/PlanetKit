@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
 ### Added
 - Surface view (#4), public API (the `@_spi(SurfaceSpike)` spike is gone):
   `SurfaceCamera` (`GeoCoordinate`, eye height, heading, pitch, field of
@@ -154,7 +156,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.6.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.7.0...main
+[0.7.0]: https://github.com/henriok/PlanetKit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/henriok/PlanetKit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/henriok/PlanetKit/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/henriok/PlanetKit/compare/v0.5.0...v0.5.1
