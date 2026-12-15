@@ -90,11 +90,22 @@ opens to exactly the planets the writer showed. Implementation:
 
 Validation and versioning follow `.planet`.
 
-Orbit frame (`Orbit` in `PlanetCore`): y up, star at the origin, the system
-plane is x–z. With Ω = ω = 0 the periapsis lies on +x and bodies move from
-+x towards +z; inclination tilts the orbit about the line of nodes.
-`Orbit.positionAU(of:in:years:)` gives the true position in AU, and
-`SystemLayout` keeps that direction while compressing the distance for display.
+Orbit frame (`Orbit` in `PlanetCore`): right-handed, y up, star at the
+origin, the system plane is x–z. +y is north: planets orbit
+counter-clockwise seen from +y, the same sense as they spin. Ecliptic
+coordinates (X, Y, Z) map to (X, Z, −Y), so with Ω = ω = 0 the periapsis
+lies on +x and bodies move from +x towards −z; Ω is measured from +x
+towards −z. `Orbit.positionAU(of:in:years:)` gives the true position in AU,
+and `SystemLayout` keeps that direction while compressing the distance for
+display.
+
+Planet frame and coordinates (`GeoCoordinate` in `PlanetCore`): +y is the
+north pole (spin axis), the planet is tilted by `axialTiltDeg` about the
+orbit frame's z axis and spins counter-clockwise about its pole. Latitude
+is positive north, longitude positive east (the spin direction), 0 on +x:
+direction = (cos φ cos λ, sin φ, −cos φ sin λ). `PlanetRenderer` converts
+with `geoCoordinate(worldDirection:)`, `worldDirection(of:)` and
+`geoCoordinate(below:)` at the current rotation.
 
 Uniform type identifiers:
 `se.wannheden.planetgen.planet` and `se.wannheden.planetgen.system`, both
