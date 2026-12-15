@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The same star id and body id give the same seed on every machine, launch
 /// and Swift version, so every host renders the same continents. Sol's
-/// planets follow the same rule with star id `"sun"`.
+/// planets follow the same rule with star id `"Sol"` (`PlanetSystem.solStarId`).
 public enum PlanetSeed {
     /// Current derivation recipe. A new recipe gets a new version; old
     /// versions stay available so saved systems keep their look.

@@ -86,6 +86,13 @@ takes a camera from `surfaceCamera(below:)` down to the ground; between 20
 and 1 km the surface sky takes over from the orbital shell. Coordinates
 follow `GeoCoordinate` (east positive, see `docs/PLANET_FORMAT.md`).
 
+### Stars
+
+`PlanetSystem` holds the star's physical inputs (temperature, radius,
+luminosity, mass); how they become colour, light and a disc, which values are
+presentation-only, and how inconsistent combinations are handled is in
+[docs/STARS.md](docs/STARS.md). Sol's star id is `"Sol"`.
+
 ## The `.planet` format
 
 ```json

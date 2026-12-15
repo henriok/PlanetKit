@@ -4,7 +4,7 @@ import Foundation
 /// `PlanetSystem`, with the same compatibility rules as `PlanetDocument`.
 ///
 /// ```json
-/// { "format": "planetgen.system", "version": 1, "system": { "name": "Sol", "starId": "sun", "bodies": [ ... ] } }
+/// { "format": "planetgen.system", "version": 1, "system": { "name": "Sol", "starId": "Sol", "bodies": [ ... ] } }
 /// ```
 ///
 /// Bodies carry full specs, so a file opens to exactly the planets the

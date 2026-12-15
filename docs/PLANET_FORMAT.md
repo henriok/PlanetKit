@@ -70,10 +70,10 @@ opens to exactly the planets the writer showed. Implementation:
 
 ```json
 { "format": "planetgen.system", "version": 1,
-  "system": { "name": "Sol", "starId": "sun", "starTemperatureK": 5772, "starRadiusSolar": 1,
+  "system": { "name": "Sol", "starId": "Sol", "starTemperatureK": 5772, "starRadiusSolar": 1,
               "starLuminositySolar": 1, "starMassSolar": 1, "spectralClass": "G2V",
               "bodies": [ { "id": "earth", "orbitAU": 1, "phase": 0.4, "inclinationDeg": 0,
-                            "spec": { "fab": "FAC", "seed": 16782511903954566734, "name": "Earth" } } ] } }
+                            "spec": { "fab": "FAC", "seed": 3429852551241017134, "name": "Earth" } } ] } }
 ```
 
 | Field | Meaning |

@@ -125,7 +125,7 @@ extension PlanetRenderer {
             if "AEI".contains(s.fab.physical) && s.atmosphereDensity > 0.05 && s.waterCoverage < 0.02 { p.surfaceStyle = 1 }
             if "CDHL".contains(s.fab.physical) && s.waterCoverage < 0.02 { p.surfaceStyle = 2 }
         }
-        p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * 1.7 * Self.daylightScale(insolation: s.insolation)
+        p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * StarLook.sunLightGain * Self.daylightScale(insolation: s.insolation)
         p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))
         p.sunAngularRadius = s.starAngularDiameterDeg * .pi / 360
         return p
@@ -135,7 +135,7 @@ extension PlanetRenderer {
     /// Compressed (like an eye that adapts partly) so dim and bright stars stay
     /// readable: TRAPPIST-1e (0.66) looks dimmer, Mercury (6.7) brighter.
     nonisolated static func daylightScale(insolation: Float) -> Float {
-        min(3, max(0.02, pow(max(insolation, 0), 0.4)))
+        min(StarLook.daylightMax, max(StarLook.daylightMin, pow(max(insolation, 0), StarLook.daylightExponent)))
     }
 }
 

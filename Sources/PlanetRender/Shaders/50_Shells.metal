@@ -368,7 +368,7 @@ struct SunOut {
     float2 uv;   // in disc radii
 };
 
-constant float kSunQuad = 4.0;   // quad half-size in disc radii (room for the glow)
+// kSunQuad, kSunDiscGain, ... come from StarLook.swift (prepended by ShaderLibrary).
 
 vertex SunOut sunVertex(constant PlanetParams &P [[buffer(1)]], uint vid [[vertex_id]]) {
     float3 l = normalize(P.sunDir);
@@ -389,8 +389,8 @@ fragment float4 sunFragment(SunOut in [[stage_in]], constant PlanetParams &P [[b
     float edge = fwidth(d) + 1e-3;
     float disc = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, d);
     float limb = sqrt(saturate(1.0 - d * d));
-    float3 core = P.sunColor * disc * (0.6 + 0.4 * limb) * 6.0;
-    float glow = exp(-max(d - 1.0, 0.0) * 2.2) * (1.0 - disc) * 0.35;
-    float3 c = core + P.sunColor * glow * smoothstep(kSunQuad, kSunQuad * 0.6, d);
+    float3 core = P.sunColor * disc * (kSunLimbBase + kSunLimbWeight * limb) * kSunDiscGain;
+    float glow = exp(-max(d - 1.0, 0.0) * kSunGlowFalloff) * (1.0 - disc) * kSunGlowGain;
+    float3 c = core + P.sunColor * glow * smoothstep(kSunQuad, kSunQuad * kSunGlowFadeStart, d);
     return float4(toneMap(c), 0);
 }

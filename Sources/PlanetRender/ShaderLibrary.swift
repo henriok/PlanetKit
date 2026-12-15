@@ -12,7 +12,8 @@ enum ShaderLibrary {
         let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "metal" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        var source = ""
+        // Shared presentation constants first (star look), then the shader files.
+        var source = "#include <metal_stdlib>\nusing namespace metal;\n" + StarLook.metalSource + "\n"
         for f in files {
             // Each file repeats the standard includes for editor tooling; that is harmless.
             source += try String(contentsOf: f, encoding: .utf8) + "\n"

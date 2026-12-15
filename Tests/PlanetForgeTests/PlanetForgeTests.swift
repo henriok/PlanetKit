@@ -67,7 +67,7 @@ import PlanetCore
     // MARK: Golden fixtures
 
     static let stars: [RenderContractFixtures.Star] = [
-        .init(id: "sun", name: "Sol", teffK: 5772, radiusSolar: 1, luminositySolar: 1, massSolar: 1, spectralClass: "G2V"),
+        .init(id: "Sol", name: "Sol", teffK: 5772, radiusSolar: 1, luminositySolar: 1, massSolar: 1, spectralClass: "G2V"),
         .init(id: "trappist-1", name: "TRAPPIST-1", teffK: 2566, radiusSolar: 0.1192, luminositySolar: 5.5e-4,
               massSolar: 0.0898, spectralClass: "M8V"),
         .init(id: "proxima-centauri", name: "Proxima Centauri", teffK: 3042, radiusSolar: 0.1542, luminositySolar: 0.00155,

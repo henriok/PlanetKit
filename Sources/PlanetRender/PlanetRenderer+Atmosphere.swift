@@ -20,7 +20,7 @@ extension PlanetRenderer {
         u.betaR = SIMD3<Float>(earth * tint * d * rM)
         u.betaM = Float(21e-6 * d * rM)
         u.top = Float(1 + 80_000 / rM)
-        u.sunIntensity = 9
+        u.sunIntensity = StarLook.surfaceSkySunIntensity
         u.ozone = Float(rM * d)
         return u
     }
