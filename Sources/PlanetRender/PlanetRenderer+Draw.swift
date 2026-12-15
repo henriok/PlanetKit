@@ -138,11 +138,14 @@ extension PlanetRenderer {
 
         // The star's disc at its angular size; the planet drawn next covers it.
         if !skippedPasses.contains(.sun) {
+            // Surface spike: the disc is seen through the air, so dim and redden it.
+            var sunP = p
+            if surfaceSpike != nil { sunP.sunColor *= spikeSunTransmittance(camPos: camPos) }
             enc.setRenderPipelineState(pipelines.sun)
             enc.setDepthStencilState(pipelines.noDepth)
             enc.setCullMode(.none)
-            enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
-            enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.setVertexBytes(&sunP, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.setFragmentBytes(&sunP, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
             enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         }
 

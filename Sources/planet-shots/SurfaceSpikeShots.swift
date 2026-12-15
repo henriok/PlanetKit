@@ -29,7 +29,7 @@ enum SurfaceSpikeShots {
         print(String(format: "surface spike %@: site lat %.0f lon %.0f", fab, site.lat, site.lon))
 
         let cases: [(name: String, sunAlt: Double, pitch: Double)] = [
-            ("noon", 60, 5), ("dusk", -3, 2), ("midnight", -40, 20)
+            ("noon", 60, 5), ("ground", 60, -35), ("sunset", 1.5, 1), ("dusk", -3, 2), ("midnight", -40, 20)
         ]
         for c in cases {
             renderer.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: site.lat, longitudeDeg: site.lon,
@@ -40,7 +40,9 @@ enum SurfaceSpikeShots {
             let t0 = Date()
             let url = outDir.appendingPathComponent("SV-\(fab)-\(c.name).png")
             try renderer.capturePNG(to: url, width: width, height: height)
-            print(String(format: "  %@ sun %+.0f°  patches=%d  converge=%.1fs  -> %@", c.name, c.sunAlt,
+            print(String(format: "  %@ sun %+.0f°  transmittance %.3f %.3f %.3f  patches=%d  converge=%.1fs  -> %@",
+                         c.name, c.sunAlt, renderer.spikeSunTransmittance.x, renderer.spikeSunTransmittance.y,
+                         renderer.spikeSunTransmittance.z,
                          renderer.patchCount, Date().timeIntervalSince(t0), url.lastPathComponent))
         }
     }
