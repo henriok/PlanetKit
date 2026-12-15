@@ -7,7 +7,7 @@ import simd
 /// colour map from the same procedural shaders as the planet view, plus the
 /// handful of values for atmosphere, rings and orientation. Cheap to keep
 /// for every body in a system; build it once per `PlanetSpec`.
-public struct PlanetSummary: Sendable {
+public struct PlanetSummary: Sendable, Equatable {
     public let spec: PlanetSpec
     /// Equirectangular sRGB colour map, RGBA8, `mapWidth` × `mapHeight`
     /// (longitude −π…π left to right, north at the top).
@@ -40,80 +40,18 @@ extension PlanetRenderer {
     /// (default) it always is.
     public func summary(mapWidth: Int = 512) -> PlanetSummary {
         let w = max(mapWidth, 16), h = w / 2
-        let maps = summaryMaps(width: w, height: h)
-        let map = maps.color
-        let glows = maps.emission.enumerated().contains { $0.offset % 4 != 3 && $0.element > 8 }
-        let emission = glows ? maps.emission : []
-        // Area-weighted mean (cos latitude), in linear light.
-        var sum = SIMD3<Double>(), wsum = 0.0
-        for y in 0..<h {
-            let lat = (0.5 - (Double(y) + 0.5) / Double(h)) * .pi
-            let cw = cos(lat)
-            for x in stride(from: 0, to: w, by: 2) {
-                let i = (y * w + x) * 4
-                let c = SIMD3<Double>(Double(map[i]), Double(map[i + 1]), Double(map[i + 2])) / 255
-                sum += SIMD3(pow(c.x, 2.2), pow(c.y, 2.2), pow(c.z, 2.2)) * cw
-                wsum += cw
-            }
-        }
-        let mean = SIMD3<Float>(sum / max(wsum, 1e-9))
-        let lum = simd_dot(mean, SIMD3<Float>(0.2126, 0.7152, 0.0722))
-        var ring: [Float] = []
-        var ringColor = SIMD3<Float>()
-        if spec.hasRings && spec.ringOuterRadii > spec.ringInnerRadii {
-            ring = ringProfile(samples: 512)
-            ringColor = spec.fab.physical == "N"
-                ? SIMD3(0.20, 0.16, 0.125)
-                : simd_mix(spec.bandColorA, SIMD3(0.9, 0.85, 0.78), SIMD3(repeating: 0.5))
-        }
-        return PlanetSummary(spec: spec, map: map, mapWidth: w, mapHeight: h, emission: emission,
-                             meanColor: mean, albedo: lum,
-                             atmosphereColor: spec.atmosphereColor, atmosphereDensity: spec.atmosphereDensity,
-                             ringInner: spec.ringInnerRadii, ringOuter: spec.ringOuterRadii,
-                             ringDensity: ring, ringColor: ringColor)
+        let ring = spec.hasRings && spec.ringOuterRadii > spec.ringInnerRadii ? ringProfile(samples: 512) : []
+        return PlanetCompute.makeSummary(spec: spec, maps: summaryMaps(width: w, height: h), width: w, height: h, ring: ring)
     }
 
     /// Colour (clouds included) and emission maps from `summaryMaps`.
     func summaryMaps(width: Int, height: Int) -> (color: [UInt8], emission: [UInt8]) {
-        let count = width * height * 4
-        guard let col = device.makeBuffer(length: count, options: .storageModeShared),
-              let emit = device.makeBuffer(length: count, options: .storageModeShared),
-              let fn = library.makeFunction(name: "summaryMaps"),
-              let pso = try? device.makeComputePipelineState(function: fn),
-              let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return ([], []) }
-        var p = baseParams()
-        var size = SIMD2<UInt32>(UInt32(width), UInt32(height))
-        enc.setComputePipelineState(pso)
-        enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
-        enc.setBuffer(platesBuffer, offset: 0, index: 1)
-        enc.setBuffer(fieldBuffer, offset: 0, index: 6)
-        enc.setBuffer(col, offset: 0, index: 2)
-        enc.setBuffer(emit, offset: 0, index: 4)
-        enc.setBytes(&size, length: 8, index: 3)
-        enc.dispatchThreads(MTLSize(width: width, height: height, depth: 1), threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
-        enc.endEncoding()
-        cmd.commit(); cmd.waitUntilCompleted()
-        func bytes(_ b: MTLBuffer) -> [UInt8] {
-            Array(UnsafeBufferPointer(start: b.contents().assumingMemoryBound(to: UInt8.self), count: count))
-        }
-        return (bytes(col), bytes(emit))
+        PlanetCompute.summaryMaps(width: width, height: height, ctx: gpu, plates: platesBuffer, field: fieldBuffer,
+                                  params: baseParams())
     }
 
     /// Radial ring density, inner to outer edge.
     func ringProfile(samples: Int) -> [Float] {
-        guard let out = device.makeBuffer(length: samples * 4, options: .storageModeShared),
-              let fn = library.makeFunction(name: "ringProfile"),
-              let pso = try? device.makeComputePipelineState(function: fn),
-              let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return [] }
-        var p = baseParams()
-        var n = UInt32(samples)
-        enc.setComputePipelineState(pso)
-        enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
-        enc.setBuffer(out, offset: 0, index: 2)
-        enc.setBytes(&n, length: 4, index: 3)
-        enc.dispatchThreads(MTLSize(width: samples, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        enc.endEncoding()
-        cmd.commit(); cmd.waitUntilCompleted()
-        return Array(UnsafeBufferPointer(start: out.contents().assumingMemoryBound(to: Float.self), count: samples))
+        PlanetCompute.ringProfile(samples: samples, ctx: gpu, params: baseParams())
     }
 }

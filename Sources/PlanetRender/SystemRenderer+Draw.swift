@@ -38,6 +38,28 @@ extension SystemRenderer {
         maps = m; glows = g; rings = r
     }
 
+    /// Replaces one layer in place (same map size); false when a full upload is needed.
+    func uploadLayer(_ i: Int) -> Bool {
+        guard let m = maps, let g = glows, let r = rings, i < m.arrayLength, i < summaries.count else { return false }
+        let s = summaries[i]
+        guard s.mapWidth == m.width, s.mapHeight == m.height else { return false }
+        let w = s.mapWidth, h = s.mapHeight
+        let region = MTLRegionMake2D(0, 0, w, h)
+        s.map.withUnsafeBytes { m.replace(region: region, mipmapLevel: 0, slice: i, withBytes: $0.baseAddress!, bytesPerRow: w * 4, bytesPerImage: 0) }
+        let glow = s.emission.isEmpty ? [UInt8](repeating: 0, count: w * h * 4) : s.emission
+        glow.withUnsafeBytes { g.replace(region: region, mipmapLevel: 0, slice: i, withBytes: $0.baseAddress!, bytesPerRow: w * 4, bytesPerImage: 0) }
+        let prof = s.ringDensity.count == 512 ? s.ringDensity : [Float](repeating: 0, count: 512)
+        prof.withUnsafeBytes { r.replace(region: MTLRegionMake2D(0, 0, 512, 1), mipmapLevel: 0, slice: i, withBytes: $0.baseAddress!, bytesPerRow: 512 * 4, bytesPerImage: 0) }
+        // Mipmaps are regenerated on the render queue, ordered before the next frame.
+        if let cmd = queue.makeCommandBuffer(), let blit = cmd.makeBlitCommandEncoder() {
+            blit.generateMipmaps(for: m)
+            blit.generateMipmaps(for: g)
+            blit.endEncoding()
+            cmd.commit()
+        }
+        return true
+    }
+
     /// One closed line strip per orbit (unit circle points scaled per body).
     func buildOrbits() {
         var pts: [Float] = []

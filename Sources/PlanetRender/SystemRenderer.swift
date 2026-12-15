@@ -65,8 +65,12 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// Body the camera follows, or nil for the star.
     public var focus: Int? { didSet { focusBlend = 0 } }
     public internal(set) var fps: Double = 0
-    /// Time to build all summaries, in milliseconds (last `setSystem`).
+    /// Time to build all summaries, in milliseconds (last `setSystem` / `loadSystem`).
     public internal(set) var buildMs: Double = 0
+    /// True while `loadSystem` is still building summaries in the background.
+    public internal(set) var isBuildingSummaries = false
+    var loadGeneration = 0
+    var builder: SummaryBuilder?
 
     let device: MTLDevice
     let queue: MTLCommandQueue
@@ -105,16 +109,85 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     }
 
     /// Replaces the system and rebuilds every planet's summary on the GPU.
+    /// Blocks until all are built; `loadSystem` does the same in the background.
     public func setSystem(_ s: PlanetSystem, mapWidth: Int = 512) throws {
         let t0 = CACurrentMediaTime()
         system = s
-        var list: [PlanetSummary] = []
-        for b in s.bodies {
-            let r = try PlanetRenderer(device: device, spec: s.spec(of: b), globalFieldResolution: Self.summaryFieldResolution)
-            list.append(r.summary(mapWidth: mapWidth))
-        }
+        loadGeneration += 1
+        let builder = try summaryBuilder()
+        let options = SummaryOptions(mapWidth: mapWidth, globalFieldResolution: Self.summaryFieldResolution)
+        let list = s.bodies.map { builder.buildSync(spec: s.spec(of: $0), options: options) }
         try setSummaries(list)
+        isBuildingSummaries = false
         buildMs = (CACurrentMediaTime() - t0) * 1000
+    }
+
+    /// Shows the system at once with placeholders, then builds the summaries
+    /// in the background and swaps each one in as it finishes. Each body
+    /// first asks `cached` (for example a disk cache keyed by
+    /// `PlanetSummary.cacheKey`) and reports new ones through `built`.
+    /// A later `loadSystem` or `setSystem` cancels the rest of this one.
+    public func loadSystem(_ s: PlanetSystem, options: SummaryOptions = .standard,
+                           optionsForBody: ((Int, SystemBody) -> SummaryOptions)? = nil,
+                           cached: (@Sendable (PlanetSpec, SummaryOptions) -> PlanetSummary?)? = nil,
+                           built: (@MainActor (Int, PlanetSummary) -> Void)? = nil) throws {
+        let t0 = CACurrentMediaTime()
+        system = s
+        loadGeneration += 1
+        let gen = loadGeneration
+        let specs = s.bodies.map { s.spec(of: $0) }
+        let opts = s.bodies.enumerated().map { optionsForBody?($0.offset, $0.element) ?? options }
+        try setSummaries(specs.indices.map { PlanetSummary.placeholder(spec: specs[$0], mapWidth: opts[0].mapWidth) })
+        isBuildingSummaries = !specs.isEmpty
+        buildMs = 0
+        let builder = try summaryBuilder()
+        let width = opts.first?.mapWidth ?? options.mapWidth
+        Task { @MainActor [weak self] in
+            // Up to four bodies in flight; results arrive in completion order.
+            await withTaskGroup(of: (Int, PlanetSummary, Bool).self) { group in
+                var next = 0
+                func add() {
+                    guard next < specs.count else { return }
+                    let i = next, spec = specs[i]
+                    // Every layer shares one map size, so all bodies use the first body's width.
+                    var o = opts[i]; o.mapWidth = width
+                    next += 1
+                    group.addTask {
+                        if let hit = cached?(spec, o), hit.mapWidth == width { return (i, hit, true) }
+                        return (i, builder.buildSync(spec: spec, options: o), false)
+                    }
+                }
+                for _ in 0..<4 { add() }
+                for await (i, summary, fromCache) in group {
+                    guard let self, self.loadGeneration == gen else { group.cancelAll(); return }
+                    self.setSummary(summary, at: i)
+                    if !fromCache { built?(i, summary) }
+                    add()
+                }
+            }
+            guard let self, self.loadGeneration == gen else { return }
+            self.isBuildingSummaries = false
+            self.buildMs = (CACurrentMediaTime() - t0) * 1000
+        }
+    }
+
+    /// Swaps in one body's summary. Returns false (and changes nothing) when
+    /// the index is out of range or the map size differs from the others.
+    @discardableResult
+    public func setSummary(_ summary: PlanetSummary, at index: Int) -> Bool {
+        guard summaries.indices.contains(index) else { return false }
+        let old = summaries[index]
+        guard summary.mapWidth == old.mapWidth, summary.mapHeight == old.mapHeight else { return false }
+        summaries[index] = summary
+        if !uploadLayer(index) { try? uploadTextures() }
+        return true
+    }
+
+    func summaryBuilder() throws -> SummaryBuilder {
+        if let b = builder { return b }
+        let b = try SummaryBuilder(device: device)
+        builder = b
+        return b
     }
 
     /// Focuses a body and turns the camera towards its day side, a little off

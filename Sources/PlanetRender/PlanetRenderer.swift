@@ -53,6 +53,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     let device: MTLDevice
     let queue: MTLCommandQueue
     let library: MTLLibrary
+    let gpu: GPUContext
     let cache: PatchCache
     let meshes: ShellMeshes
     var pipelines: Pipelines!
@@ -94,6 +95,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         globalFieldResolution = fieldResolution
         queue = device.makeCommandQueue()!
         library = try ShaderLibrary.make(device: device)
+        gpu = GPUContext(device: device, queue: queue, library: library)
         cache = try PatchCache(device: device, library: library)
         meshes = ShellMeshes(device: device)
         platesBuffer = device.makeBuffer(length: 64 * MemoryLayout<GPUPlate>.stride)!
