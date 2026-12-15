@@ -4,6 +4,10 @@ All notable changes to PlanetKit are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+The tags `v0.2.0`–`v0.4.0` are inherited from PlanGen3. They mark app
+releases, have no `Package.swift` and are not PlanetKit package versions.
+Depend on PlanetKit with `from: "0.5.0"`.
+
 ## [Unreleased]
 
 ## [0.5.0] – 2026-12-15
