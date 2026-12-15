@@ -62,8 +62,18 @@ public struct HostFrameOptions: Sendable {
     public var drawStars: Bool
     /// Draw the star disc / billboard.
     public var drawSun: Bool
-    public init(drawStars: Bool = false, drawSun: Bool = true) {
+    /// Surface view: the sky pass dims what the host drew before `encode`
+    /// (stars, Milky Way, moons) by the air's transmittance, then adds the
+    /// sky light. Off: the sky is only added.
+    public var skyTransmittance: Bool
+    /// Host frame (e.g. ICRS) → PlanetKit's orbit/world frame, for
+    /// `PlanetRenderer.skyState(hostToOrbitFrame:)`. Identity by default.
+    public var hostToOrbitFrame: simd_quatd
+
+    public init(drawStars: Bool = false, drawSun: Bool = true, skyTransmittance: Bool = true,
+                hostToOrbitFrame: simd_quatd = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1)) {
         self.drawStars = drawStars; self.drawSun = drawSun
+        self.skyTransmittance = skyTransmittance; self.hostToOrbitFrame = hostToOrbitFrame
     }
 }
 

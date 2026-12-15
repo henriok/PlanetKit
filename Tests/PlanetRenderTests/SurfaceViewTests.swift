@@ -2,14 +2,14 @@ import CoreGraphics
 import Foundation
 import Metal
 import PlanetCore
-@testable @_spi(SurfaceSpike) import PlanetRender
+@testable import PlanetRender
 import simd
 import Testing
 
-/// Surface view spike (#4): colour bands of the eye-height sky at noon, dusk and
+/// Surface view (#4): colour bands of the eye-height sky at noon, dusk and
 /// midnight, sun extinction, and stars at night. Thresholds are loose on purpose:
 /// they catch a broken sky, not small look changes.
-@MainActor struct SurfaceSpikeTests {
+@MainActor struct SurfaceViewTests {
     struct Band { var r = 0.0, g = 0.0, b = 0.0 }
 
     func renderer() throws -> PlanetRenderer? {
@@ -23,8 +23,8 @@ import Testing
 
     /// Renders with the sun at `sunAlt` (east) and returns pixels of the given image.
     func shot(_ r: PlanetRenderer, sunAlt: Double, pitch: Double) throws -> CGImage {
-        r.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15, headingDeg: 90, pitchDeg: pitch)
-        r.sunDirection = try #require(r.spikeSunDirection(altitudeDeg: sunAlt, azimuthDeg: 90))
+        r.surface = SurfaceCamera(latitudeDeg: 20, longitudeDeg: 15, headingDeg: 90, pitchDeg: pitch)
+        r.sunDirection = try #require(r.sunDirection(altitudeDeg: sunAlt, azimuthDeg: 90))
         return try r.captureImage(width: 320, height: 200, maxFrames: 60)
     }
 
@@ -83,42 +83,42 @@ import Testing
 
     @Test func sunIsReddenedNearTheHorizonAndHiddenBelowIt() throws {
         guard let r = try renderer() else { return }
-        r.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15)
-        r.sunDirection = try #require(r.spikeSunDirection(altitudeDeg: 60, azimuthDeg: 90))
-        let high = r.spikeSunTransmittance
-        r.sunDirection = try #require(r.spikeSunDirection(altitudeDeg: 2, azimuthDeg: 90))
-        let low = r.spikeSunTransmittance
-        r.sunDirection = try #require(r.spikeSunDirection(altitudeDeg: -3, azimuthDeg: 90))
-        let below = r.spikeSunTransmittance
+        r.surface = SurfaceCamera(latitudeDeg: 20, longitudeDeg: 15)
+        r.sunDirection = try #require(r.sunDirection(altitudeDeg: 60, azimuthDeg: 90))
+        let high = r.skyState()!.sunTransmittance
+        r.sunDirection = try #require(r.sunDirection(altitudeDeg: 2, azimuthDeg: 90))
+        let low = r.skyState()!.sunTransmittance
+        r.sunDirection = try #require(r.sunDirection(altitudeDeg: -3, azimuthDeg: 90))
+        let below = r.skyState()!.sunTransmittance
         #expect(high.x > 0.8 && high.z > 0.6)
         #expect(low.x < high.x && low.x > low.z * 10, "low sun is dimmer and red")
         #expect(below == .zero)
     }
 
     @Test func skyWeightBlendsSmoothlyBetweenOneAndTwentyKilometres() {
-        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 2) == 1)
-        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 1000) == 1)
-        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 20_000) == 0)
-        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 1e7) == 0)
+        #expect(SurfaceCamera.skyWeight(heightAboveGroundM: 2) == 1)
+        #expect(SurfaceCamera.skyWeight(heightAboveGroundM: 1000) == 1)
+        #expect(SurfaceCamera.skyWeight(heightAboveGroundM: 20_000) == 0)
+        #expect(SurfaceCamera.skyWeight(heightAboveGroundM: 1e7) == 0)
         var last = 1.0
         for h in stride(from: 1000.0, through: 20_000, by: 250) {
-            let w = PlanetRenderer.spikeSkyWeight(heightAboveGroundM: h)
+            let w = SurfaceCamera.skyWeight(heightAboveGroundM: h)
             #expect(w <= last && last - w < 0.05, "monotonic without steps at \(h) m")
             last = w
         }
     }
 
     @Test func transitionEndsMatchAndHeightFallsMonotonically() {
-        let end = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15, heightAboveGroundM: 2, headingDeg: 90, pitchDeg: 5)
-        let start = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: -10, heightAboveGroundM: 8e6, headingDeg: 90, pitchDeg: -90)
-        let a = PlanetRenderer.spikeTransition(from: start, to: end, t: 0)
-        let b = PlanetRenderer.spikeTransition(from: start, to: end, t: 1)
+        let end = SurfaceCamera(latitudeDeg: 20, longitudeDeg: 15, heightAboveGroundM: 2, headingDeg: 90, pitchDeg: 5)
+        let start = SurfaceCamera(latitudeDeg: 20, longitudeDeg: -10, heightAboveGroundM: 8e6, headingDeg: 90, pitchDeg: -90)
+        let a = SurfaceCamera.transition(from: start, to: end, t: 0)
+        let b = SurfaceCamera.transition(from: start, to: end, t: 1)
         #expect(abs(a.heightAboveGroundM - 8e6) < 1 && abs(a.pitchDeg + 90) < 1e-9)
         #expect(abs(b.heightAboveGroundM - 2) < 1e-6 && abs(b.pitchDeg - 5) < 1e-9)
-        #expect(abs(b.latitudeDeg - 20) < 1e-6 && abs(b.longitudeDeg - 15) < 1e-6)
+        #expect(abs(b.coordinate.latitudeDeg - 20) < 1e-6 && abs(b.coordinate.longitudeDeg - 15) < 1e-6)
         var h = Double.infinity
         for i in 0...100 {
-            let c = PlanetRenderer.spikeTransition(from: start, to: end, t: Double(i) / 100)
+            let c = SurfaceCamera.transition(from: start, to: end, t: Double(i) / 100)
             #expect(c.heightAboveGroundM <= h)
             h = c.heightAboveGroundM
         }
@@ -129,12 +129,12 @@ import Testing
         guard let r = try renderer() else { return }
         r.spec.cloudCoverage = 0
         r.sunDirection = try #require({ () -> SIMD3<Double>? in
-            r.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15)
-            return r.spikeSunDirection(altitudeDeg: 30, azimuthDeg: 90)
+            r.surface = SurfaceCamera(latitudeDeg: 20, longitudeDeg: 15)
+            return r.sunDirection(altitudeDeg: 30, azimuthDeg: 90)
         }())
         var lums: [Double] = []
         for h in [40_000.0, 20_000, 10_000, 5000, 2500, 1000, 500] {
-            r.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15, heightAboveGroundM: h, pitchDeg: -90)
+            r.surface = SurfaceCamera(latitudeDeg: 20, longitudeDeg: 15, heightAboveGroundM: h, pitchDeg: -90)
             let img = try r.captureImage(width: 160, height: 100, maxFrames: 60)
             let m = band(img, 0, 1)
             lums.append(0.3 * m.r + 0.59 * m.g + 0.11 * m.b)

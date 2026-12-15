@@ -21,7 +21,7 @@ Requires macOS 15 or later on Apple Silicon (Metal 3.2), Swift 6.
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.6.0")
+.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.7.0")
 ```
 
 ```swift
@@ -63,6 +63,28 @@ in a separate pass. `PlanetRenderer.cameraMatrices` is camera-relative
 `SystemRenderer.cameraMatrices` is in system units with the star at the
 origin. PlanetKit's own star field is off in host mode unless
 `HostFrameOptions(drawStars: true)` is passed.
+
+### Surface view
+
+Set `PlanetRenderer.surface` to stand on the ground (`nil` is the orbit view):
+
+```swift
+let site = planetView.geoCoordinate(below: planetView.camera)   // land where you look
+planetView.surface = SurfaceCamera(coordinate: site, heightAboveGroundM: 2,
+                                   headingDeg: 90, pitchDeg: 5)  // the host drives the camera
+let sky = planetView.skyState(hostToOrbitFrame: icrsToOrbit)!
+// Draw the host's stars, moons and planets first, culled with
+// sky.isVisible(magnitude:altitudeDeg:), then:
+try planetView.encode(into: cmd, pass: pass, size: size,
+                      options: HostFrameOptions(skyTransmittance: true))
+```
+
+The sky pass dims what is in the target by the air's transmittance and adds
+the sky light, at the far plane (depth 0), so objects drawn after `encode`
+keep their depth. Exposure is fixed. `SurfaceCamera.transition(from:to:t:)`
+takes a camera from `surfaceCamera(below:)` down to the ground; between 20
+and 1 km the surface sky takes over from the orbital shell. Coordinates
+follow `GeoCoordinate` (east positive, see `docs/PLANET_FORMAT.md`).
 
 ## The `.planet` format
 

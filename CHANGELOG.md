@@ -10,6 +10,27 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
+### Added
+- Surface view (#4), public API (the `@_spi(SurfaceSpike)` spike is gone):
+  `SurfaceCamera` (`GeoCoordinate`, eye height, heading, pitch, field of
+  view) via `PlanetRenderer.surface`; `SurfaceCamera.transition(from:to:t:)`
+  and `skyWeight(heightAboveGroundM:)`; `PlanetRenderer.surfaceCamera(below:)`,
+  `sunDirection(altitudeDeg:azimuthDeg:)` and `seaLevel`.
+- `SkyState` from `PlanetRenderer.skyState(hostToOrbitFrame:)`:
+  `celestialToLocal` (host frame → east/north/up), sun altitude, azimuth and
+  transmittance, `limitingMagnitude` at PlanetKit's fixed exposure,
+  `extinctionZenithMag`, `extinctionMag(altitudeDeg:)` (Kasten–Young
+  airmass), `isVisible(magnitude:altitudeDeg:)`, `horizontal(ofHostDirection:)`.
+- `HostFrameOptions.skyTransmittance` (default on) dims the host's
+  background through the air before adding the sky; `hostToOrbitFrame`.
+
+### Changed
+- The surface sky pass blends premultiplied (it was purely additive) and
+  still writes no depth, so host objects drawn after `encode` keep working.
+- Patch selection follows the camera's field of view (it assumed 50°).
+
 ## [0.6.1] - 2026-12-15
 
 ### Added
@@ -135,7 +156,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.6.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.7.0...main
+[0.7.0]: https://github.com/henriok/PlanetKit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/henriok/PlanetKit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/henriok/PlanetKit/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/henriok/PlanetKit/compare/v0.5.0...v0.5.1

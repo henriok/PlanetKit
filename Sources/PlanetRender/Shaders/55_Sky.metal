@@ -1,4 +1,4 @@
-// Surface view spike (#4): full-screen sky seen from inside the atmosphere,
+// Surface view (#4): full-screen sky seen from inside the atmosphere,
 // with physical scale heights (not the exaggerated orbital shell).
 #include <metal_stdlib>
 using namespace metal;
@@ -14,6 +14,7 @@ struct SkyUniforms {
     float sunIntensity;
     float ozone;           // ozone absorption scale (planet radius in m × density); 0 = none
     float weight;          // blend against the orbital shell (1 = sky pass only)
+    float transmit;        // 1: dim what is behind the sky by its transmittance
 };
 
 struct SkyOut { float4 position [[position]]; float2 ndc; };
@@ -73,12 +74,18 @@ fragment float4 skyFragment(SkyOut in [[stage_in]],
             lR += exp(-hl / S.hR) * sl; lM += exp(-hl / S.hM) * sl;
         }
         // Ozone absorbs orange light along the long twilight path, keeping the zenith blue.
-        // Approximated with the Rayleigh profile instead of a 25 km layer (spike only).
+        // Approximated with the Rayleigh profile instead of a 25 km layer.
         float3 betaO = float3(0.65, 1.88, 0.085) * 1e-6 * S.ozone * 6.0;
         float3 tau = S.betaR * (odR + lR) + S.betaM * 1.1 * (odM + lM) + betaO * (odR + lR);
         float3 tr = exp(-tau);
         sumR += tr * dR; sumM += tr * dM;
     }
     float3 col = (sumR * S.betaR * phaseR + sumM * S.betaM * phaseM) * P.sunColor * S.sunIntensity;
-    return float4(toneMap(col) * S.weight, 0);
+    // Premultiplied blend: dst · (1 − a) + sky. `a` is the mean opacity of the
+    // air along the view ray, so stars and moons behind fade through haze
+    // (grey approximation of the per-channel transmittance).
+    float3 betaO = float3(0.65, 1.88, 0.085) * 1e-6 * S.ozone * 6.0;
+    float3 trView = exp(-(S.betaR * odR + S.betaM * 1.1 * odM + betaO * odR));
+    float a = S.transmit * S.weight * (1.0 - (trView.r + trView.g + trView.b) / 3.0);
+    return float4(toneMap(col) * S.weight, a);
 }
