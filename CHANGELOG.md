@@ -7,6 +7,11 @@ All notable changes to PlanetKit are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Non-blocking planet setup (#12):
+  `PlanetRenderer(device:spec:globalFieldResolution:globalLayerSynchronous:)`
+  returns without running the global-layer simulation on the caller when
+  `false`; the planet refines when it is ready. `isGlobalLayerPending` and
+  `onGlobalLayerReady` report progress.
 - Async, cacheable summaries (#5): `PlanetSummary.build(spec:device:options:)`
   and a reusable `SummaryBuilder` build summaries off the main actor;
   `SummaryOptions` (`.standard`, `.distant` = 128 px map, no global layer);
@@ -52,6 +57,9 @@ All notable changes to PlanetKit are documented here. The format follows
   their own data.
 
 ### Fixed
+- Patches finishing after a patch-cache invalidation (for example when the
+  background global layer lands while frames are in flight) no longer mark
+  the regenerated entry ready before it is filled (#12).
 - Settlement generation no longer crashes when no city site qualifies.
 
 ## [0.1.0] – 2026-12-14

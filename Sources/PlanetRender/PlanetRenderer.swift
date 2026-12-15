@@ -71,8 +71,14 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     /// Grid resolution of the global layer (cells per cube face edge).
     public var globalFieldResolution = 192
     /// Compute the global layer before returning from a rebuild (tools, tests);
-    /// the app computes it in the background instead.
+    /// the app computes it in the background instead. Set it at creation with
+    /// `init(device:spec:globalFieldResolution:globalLayerSynchronous:)` so the
+    /// first build does not block either.
     public var globalLayerSynchronous = true
+    /// True while a background global-layer simulation is running for the current spec.
+    public internal(set) var isGlobalLayerPending = false
+    /// Called on the main actor when a background global layer has been applied.
+    public var onGlobalLayerReady: ((PlanetRenderer) -> Void)?
     var globalGeneration = 0
     var waterLevel: Float = 0
     var lastFrameTime = CACurrentMediaTime()
@@ -85,14 +91,25 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         try self.init(device: device, spec: spec, fieldResolution: globalFieldResolution)
     }
 
+    /// With `globalLayerSynchronous: false` this returns at once: the planet is
+    /// drawn without the global layer (rivers, climate, biomes, settlements)
+    /// and refines when the background simulation finishes
+    /// (`isGlobalLayerPending`, `onGlobalLayerReady`).
+    public convenience init(device: MTLDevice, spec: PlanetSpec, globalFieldResolution: Int = 192,
+                            globalLayerSynchronous: Bool) throws {
+        try self.init(device: device, spec: spec, fieldResolution: globalFieldResolution,
+                      synchronous: globalLayerSynchronous)
+    }
+
     public convenience init(device: MTLDevice, spec: PlanetSpec) throws {
         try self.init(device: device, spec: spec, fieldResolution: 192)
     }
 
-    init(device: MTLDevice, spec: PlanetSpec, fieldResolution: Int) throws {
+    init(device: MTLDevice, spec: PlanetSpec, fieldResolution: Int, synchronous: Bool = true) throws {
         self.device = device
         self.spec = spec
         globalFieldResolution = fieldResolution
+        globalLayerSynchronous = synchronous
         queue = device.makeCommandQueue()!
         library = try ShaderLibrary.make(device: device)
         gpu = GPUContext(device: device, queue: queue, library: library)
@@ -131,6 +148,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         globalFields = nil
         waterLevel = computeWaterLevel()
         globalGeneration += 1
+        isGlobalLayerPending = false
         if globalLayerEnabled && (spec.fab.kind == .solid || spec.fab.kind == .micro) {
             let inputs = globalInputs(n: globalFieldResolution)
             if globalLayerSynchronous {
@@ -138,6 +156,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
             } else {
                 // Show the planet without the global layer at once, refine when ready.
                 let gen = globalGeneration
+                isGlobalLayerPending = true
                 Task.detached(priority: .userInitiated) {
                     let f = Self.simulate(inputs)
                     await MainActor.run { [weak self] in
@@ -145,6 +164,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
                         self.uploadGlobalFields(f)
                         self.heightProbe = nil
                         self.cache.invalidate()
+                        self.isGlobalLayerPending = false
+                        self.onGlobalLayerReady?(self)
                     }
                 }
             }
