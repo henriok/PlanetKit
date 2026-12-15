@@ -67,12 +67,13 @@ extension CatalogueEntry {
             s.radiusKm = 2_440; s.rockColor = [0.21, 0.195, 0.175]; s.axialTiltDeg = 0.03
         },
         "Uranus": { s in
-            // Nearly featureless pale cyan haze; rolls on its side (97.8°).
+            // Nearly featureless pale cyan haze; rolls on its side (97.8°); narrow dark rings.
             s.radiusKm = 25_559; s.axialTiltDeg = 97.8
             s.bandColorA = [0.66, 0.86, 0.89]; s.bandColorB = [0.58, 0.80, 0.85]
+            s.hasRings = true; s.ringInnerRadii = 1.64; s.ringOuterRadii = 2.0
         },
-        "Neptune": { s in s.radiusKm = 24_622 },
-        "Saturn": { s in s.ringInnerRadii = 1.24; s.ringOuterRadii = 2.27 }
+        "Neptune": { s in s.radiusKm = 24_622; s.axialTiltDeg = 28.3 },
+        "Saturn": { s in s.axialTiltDeg = 26.7; s.ringInnerRadii = 1.24; s.ringOuterRadii = 2.27 }
     ]
 }
 

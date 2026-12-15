@@ -1,0 +1,872 @@
+{
+  "bodies" : [
+    {
+      "expected" : {
+        "axialTiltDeg" : 0.03,
+        "fab" : "ACA",
+        "hasRings" : false,
+        "insolation" : 6.676949,
+        "population" : 0,
+        "radiusKm" : 2440,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 1.3769482,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "ACA",
+        "id" : "mercury",
+        "inclinationDeg" : 7,
+        "name" : "Mercury",
+        "orbitAU" : 0.387,
+        "phase" : 6
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 177,
+        "fab" : "EEA",
+        "hasRings" : false,
+        "insolation" : 1.9290123,
+        "population" : 0,
+        "radiusKm" : 6052,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 0.740135,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "EEA",
+        "id" : "venus",
+        "inclinationDeg" : 3.4,
+        "name" : "Venus",
+        "orbitAU" : 0.72,
+        "phase" : 2.1
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 23.4,
+        "fab" : "FAC",
+        "hasRings" : false,
+        "insolation" : 1,
+        "population" : 0.45,
+        "radiusKm" : 6371,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 0.53290075,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "FAC",
+        "id" : "earth",
+        "inclinationDeg" : 0,
+        "name" : "Earth",
+        "orbitAU" : 1,
+        "phase" : 0.4
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 25.2,
+        "fab" : "EBA",
+        "hasRings" : false,
+        "insolation" : 0.43282548,
+        "population" : 0,
+        "radiusKm" : 3390,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 0.35059404,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "EBA",
+        "id" : "mars",
+        "inclinationDeg" : 1.9,
+        "name" : "Mars",
+        "orbitAU" : 1.52,
+        "phase" : 4
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 3,
+        "fab" : "TFA",
+        "hasRings" : false,
+        "insolation" : 0.03698225,
+        "population" : 0,
+        "radiusKm" : 69911,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 0.102481626,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "TFA",
+        "id" : "jupiter",
+        "inclinationDeg" : 1.3,
+        "name" : "Jupiter",
+        "orbitAU" : 5.2,
+        "phase" : 1.2
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 26.7,
+        "fab" : "SFA",
+        "hasRings" : true,
+        "insolation" : 0.010896048,
+        "population" : 0,
+        "radiusKm" : 58232,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 0.05562678,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "SFA",
+        "id" : "saturn",
+        "inclinationDeg" : 2.5,
+        "name" : "Saturn",
+        "orbitAU" : 9.58,
+        "phase" : 5.3
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 97.8,
+        "fab" : "QFA",
+        "hasRings" : true,
+        "insolation" : 0.0027126735,
+        "population" : 0,
+        "radiusKm" : 25559,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 0.027755449,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "QFA",
+        "id" : "uranus",
+        "inclinationDeg" : 0.8,
+        "name" : "Uranus",
+        "orbitAU" : 19.2,
+        "phase" : 1.9
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 28.3,
+        "fab" : "QFA",
+        "hasRings" : false,
+        "insolation" : 0.0011037405,
+        "population" : 0,
+        "radiusKm" : 24622,
+        "seed" : 24301,
+        "starAngularDiameterDeg" : 0.017704472,
+        "starTemperatureK" : 5772
+      },
+      "facts" : {
+        "fab" : "QFA",
+        "id" : "neptune",
+        "inclinationDeg" : 1.8,
+        "name" : "Neptune",
+        "orbitAU" : 30.1,
+        "phase" : 3.3
+      },
+      "star" : {
+        "id" : "sun",
+        "luminositySolar" : 1,
+        "massSolar" : 1,
+        "name" : "Sol",
+        "radiusSolar" : 1,
+        "spectralClass" : "G2V",
+        "teffK" : 5772
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 0,
+        "fab" : "FAC",
+        "hasRings" : false,
+        "insolation" : 0.64285195,
+        "population" : 0,
+        "radiusKm" : 5869,
+        "seed" : 472954399166250244,
+        "starAngularDiameterDeg" : 2.1714401,
+        "starTemperatureK" : 2566
+      },
+      "facts" : {
+        "axialTiltDeg" : 0,
+        "fab" : "FAC",
+        "id" : "e",
+        "inclinationDeg" : 0,
+        "name" : "TRAPPIST-1 e",
+        "orbitAU" : 0.02925,
+        "phase" : 0,
+        "radiusKm" : 5869
+      },
+      "star" : {
+        "id" : "trappist-1",
+        "luminositySolar" : 0.00055,
+        "massSolar" : 0.0898,
+        "name" : "TRAPPIST-1",
+        "radiusSolar" : 0.1192,
+        "spectralClass" : "M8V",
+        "teffK" : 2566
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 23.4,
+        "fab" : "DCA",
+        "hasRings" : false,
+        "insolation" : 0.1435428,
+        "population" : 0,
+        "radiusKm" : 4884,
+        "seed" : 472942304538339923,
+        "starAngularDiameterDeg" : 1.0261798,
+        "starTemperatureK" : 2566
+      },
+      "facts" : {
+        "fab" : "DCA",
+        "id" : "h",
+        "inclinationDeg" : 0,
+        "name" : "TRAPPIST-1 h",
+        "orbitAU" : 0.0619,
+        "phase" : 0,
+        "radiusKm" : 4884
+      },
+      "star" : {
+        "id" : "trappist-1",
+        "luminositySolar" : 0.00055,
+        "massSolar" : 0.0898,
+        "name" : "TRAPPIST-1",
+        "radiusSolar" : 0.1192,
+        "spectralClass" : "M8V",
+        "teffK" : 2566
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 30,
+        "fab" : "EBA",
+        "hasRings" : false,
+        "insolation" : 0.6589436,
+        "population" : 0,
+        "radiusKm" : 7200,
+        "seed" : 17140199697924254232,
+        "starAngularDiameterDeg" : 1.6941836,
+        "starTemperatureK" : 3042
+      },
+      "facts" : {
+        "axialTiltDeg" : 30,
+        "fab" : "EBA",
+        "id" : "b",
+        "inclinationDeg" : 0,
+        "name" : "Proxima Centauri b",
+        "orbitAU" : 0.0485,
+        "phase" : 0,
+        "radiusKm" : 7200,
+        "rings" : {
+          "none" : {
+
+          }
+        }
+      },
+      "star" : {
+        "id" : "proxima-centauri",
+        "luminositySolar" : 0.00155,
+        "massSolar" : 0.122,
+        "name" : "Proxima Centauri",
+        "radiusSolar" : 0.1542,
+        "spectralClass" : "M5.5Ve",
+        "teffK" : 3042
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 16.915121,
+        "fab" : "ECA",
+        "hasRings" : false,
+        "insolation" : 7.7922573,
+        "population" : 0,
+        "radiusKm" : 5342.494971992954,
+        "seed" : 13728448048281701231,
+        "starAngularDiameterDeg" : 5.821378,
+        "starTemperatureK" : 3042
+      },
+      "facts" : {
+        "axialTiltDeg" : 16.915120447266972,
+        "civilisation" : false,
+        "fab" : "ECA",
+        "id" : "f0",
+        "inclinationDeg" : 0.8245341869644066,
+        "name" : "Proxima Centauri b (forged)",
+        "orbitAU" : 0.01410373722346818,
+        "phase" : 4.271076757760107,
+        "radiusKm" : 5342.494971992954,
+        "seed" : 13728448048281701231
+      },
+      "star" : {
+        "id" : "proxima-centauri",
+        "luminositySolar" : 0.00155,
+        "massSolar" : 0.122,
+        "name" : "Proxima Centauri",
+        "radiusSolar" : 0.1542,
+        "spectralClass" : "M5.5Ve",
+        "teffK" : 3042
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 29.231483,
+        "fab" : "ACA",
+        "hasRings" : false,
+        "insolation" : 4.32901,
+        "population" : 0,
+        "radiusKm" : 2191.8626164012453,
+        "seed" : 9380504296298477976,
+        "starAngularDiameterDeg" : 4.340647,
+        "starTemperatureK" : 3042
+      },
+      "facts" : {
+        "axialTiltDeg" : 29.231484060657966,
+        "civilisation" : false,
+        "fab" : "ACA",
+        "id" : "f1",
+        "inclinationDeg" : 0.785414857388295,
+        "name" : "Proxima Centauri c (forged)",
+        "orbitAU" : 0.01892219699049448,
+        "phase" : 1.0974753806738533,
+        "radiusKm" : 2191.8626164012453,
+        "seed" : 9380504296298477976
+      },
+      "star" : {
+        "id" : "proxima-centauri",
+        "luminositySolar" : 0.00155,
+        "massSolar" : 0.122,
+        "name" : "Proxima Centauri",
+        "radiusSolar" : 0.1542,
+        "spectralClass" : "M5.5Ve",
+        "teffK" : 3042
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 23.341953,
+        "fab" : "GGA",
+        "hasRings" : false,
+        "insolation" : 2.495418,
+        "population" : 0,
+        "radiusKm" : 7202.46374483986,
+        "seed" : 1155160367071591506,
+        "starAngularDiameterDeg" : 3.2962477,
+        "starTemperatureK" : 3042
+      },
+      "facts" : {
+        "axialTiltDeg" : 23.341952800277635,
+        "civilisation" : false,
+        "fab" : "GGA",
+        "id" : "f2",
+        "inclinationDeg" : 0.6630721164739827,
+        "name" : "Proxima Centauri d (forged)",
+        "orbitAU" : 0.02492264888616132,
+        "phase" : 3.6421651364437633,
+        "radiusKm" : 7202.46374483986,
+        "seed" : 1155160367071591506
+      },
+      "star" : {
+        "id" : "proxima-centauri",
+        "luminositySolar" : 0.00155,
+        "massSolar" : 0.122,
+        "name" : "Proxima Centauri",
+        "radiusSolar" : 0.1542,
+        "spectralClass" : "M5.5Ve",
+        "teffK" : 3042
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 18.124306,
+        "fab" : "ECA",
+        "hasRings" : false,
+        "insolation" : 12.778171,
+        "population" : 0,
+        "radiusKm" : 4910.648767908481,
+        "seed" : 13608130439928023461,
+        "starAngularDiameterDeg" : 6.0157833,
+        "starTemperatureK" : 3195
+      },
+      "facts" : {
+        "axialTiltDeg" : 18.124306081733273,
+        "civilisation" : false,
+        "fab" : "ECA",
+        "id" : "f0",
+        "inclinationDeg" : 2.290713987418354,
+        "name" : "Barnard's Star b (forged)",
+        "orbitAU" : 0.01655006429991867,
+        "phase" : 2.686140408424499,
+        "radiusKm" : 4910.648767908481,
+        "seed" : 13608130439928023461
+      },
+      "star" : {
+        "id" : "gaia-dr3-4472832130942575872",
+        "luminositySolar" : 0.0035,
+        "massSolar" : 0.162,
+        "name" : "Barnard's Star",
+        "radiusSolar" : 0.187,
+        "spectralClass" : "M4V",
+        "teffK" : 3195
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 32.27637,
+        "fab" : "ECA",
+        "hasRings" : false,
+        "insolation" : 6.6904144,
+        "population" : 0,
+        "radiusKm" : 7090.191775126395,
+        "seed" : 7934264028892802111,
+        "starAngularDiameterDeg" : 4.354862,
+        "starTemperatureK" : 3195
+      },
+      "facts" : {
+        "axialTiltDeg" : 32.276372119345524,
+        "civilisation" : false,
+        "fab" : "ECA",
+        "id" : "f1",
+        "inclinationDeg" : 1.4215197137503026,
+        "name" : "Barnard's Star c (forged)",
+        "orbitAU" : 0.022872177404421244,
+        "phase" : 5.437613991806171,
+        "radiusKm" : 7090.191775126395,
+        "seed" : 7934264028892802111
+      },
+      "star" : {
+        "id" : "gaia-dr3-4472832130942575872",
+        "luminositySolar" : 0.0035,
+        "massSolar" : 0.162,
+        "name" : "Barnard's Star",
+        "radiusSolar" : 0.187,
+        "spectralClass" : "M4V",
+        "teffK" : 3195
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 29.25423,
+        "fab" : "ICA",
+        "hasRings" : false,
+        "insolation" : 3.683113,
+        "population" : 0,
+        "radiusKm" : 9048.355276628956,
+        "seed" : 14624525733635205228,
+        "starAngularDiameterDeg" : 3.2318368,
+        "starTemperatureK" : 3195
+      },
+      "facts" : {
+        "axialTiltDeg" : 29.254229832497234,
+        "civilisation" : false,
+        "fab" : "ICA",
+        "id" : "f2",
+        "inclinationDeg" : 1.6891962592553966,
+        "name" : "Barnard's Star d (forged)",
+        "orbitAU" : 0.03082666206850862,
+        "phase" : 0.9981818213952222,
+        "radiusKm" : 9048.355276628956,
+        "seed" : 14624525733635205228
+      },
+      "star" : {
+        "id" : "gaia-dr3-4472832130942575872",
+        "luminositySolar" : 0.0035,
+        "massSolar" : 0.162,
+        "name" : "Barnard's Star",
+        "radiusSolar" : 0.187,
+        "spectralClass" : "M4V",
+        "teffK" : 3195
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 26.46212,
+        "fab" : "RFA",
+        "hasRings" : false,
+        "insolation" : 11.294102,
+        "population" : 0,
+        "radiusKm" : 21221.912835785966,
+        "seed" : 9575093084763011239,
+        "starAngularDiameterDeg" : 1.9692646,
+        "starTemperatureK" : 5344
+      },
+      "facts" : {
+        "axialTiltDeg" : 26.46211948882425,
+        "civilisation" : false,
+        "fab" : "RFA",
+        "id" : "f0",
+        "inclinationDeg" : 0.005928932405297998,
+        "name" : "Tau Ceti b (forged)",
+        "orbitAU" : 0.214573369507915,
+        "phase" : 3.924539433394646,
+        "radiusKm" : 21221.912835785966,
+        "seed" : 9575093084763011239
+      },
+      "star" : {
+        "id" : "hip-8102",
+        "luminositySolar" : 0.52,
+        "massSolar" : 0.78,
+        "name" : "Tau Ceti",
+        "radiusSolar" : 0.793,
+        "spectralClass" : "G8V",
+        "teffK" : 5344
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 32.380276,
+        "fab" : "ACA",
+        "hasRings" : false,
+        "insolation" : 4.0592012,
+        "population" : 0,
+        "radiusKm" : 1970.0029293075636,
+        "seed" : 14749144792653969143,
+        "starAngularDiameterDeg" : 1.1806629,
+        "starTemperatureK" : 5344
+      },
+      "facts" : {
+        "axialTiltDeg" : 32.380277613479954,
+        "civilisation" : false,
+        "fab" : "ACA",
+        "id" : "f1",
+        "inclinationDeg" : 0.3924386069013867,
+        "name" : "Tau Ceti c (forged)",
+        "orbitAU" : 0.3579162128113635,
+        "phase" : 5.354507934043789,
+        "radiusKm" : 1970.0029293075636,
+        "seed" : 14749144792653969143
+      },
+      "star" : {
+        "id" : "hip-8102",
+        "luminositySolar" : 0.52,
+        "massSolar" : 0.78,
+        "name" : "Tau Ceti",
+        "radiusSolar" : 0.793,
+        "spectralClass" : "G8V",
+        "teffK" : 5344
+      }
+    },
+    {
+      "expected" : {
+        "axialTiltDeg" : 34.908695,
+        "fab" : "HCA",
+        "hasRings" : false,
+        "insolation" : 0.19357476,
+        "population" : 0,
+        "radiusKm" : 4078.5938616034186,
+        "seed" : 13002804790672409124,
+        "starAngularDiameterDeg" : 0.25783664,
+        "starTemperatureK" : 5344
+      },
+      "facts" : {
+        "axialTiltDeg" : 34.9086964959024,
+        "civilisation" : false,
+        "fab" : "HCA",
+        "id" : "f2",
+        "inclinationDeg" : 2.145210211948991,
+        "name" : "Tau Ceti d (forged)",
+        "orbitAU" : 1.638993772279768,
+        "phase" : 3.4583945688893,
+        "radiusKm" : 4078.5938616034186,
+        "seed" : 13002804790672409124
+      },
+      "star" : {
+        "id" : "hip-8102",
+        "luminositySolar" : 0.52,
+        "massSolar" : 0.78,
+        "name" : "Tau Ceti",
+        "radiusSolar" : 0.793,
+        "spectralClass" : "G8V",
+        "teffK" : 5344
+      }
+    }
+  ],
+  "contractVersion" : 1,
+  "forged" : [
+    {
+      "planets" : [
+        {
+          "fab" : "ECA",
+          "id" : "f0",
+          "orbitAU" : 0.01410373722346818,
+          "seed" : 13728448048281701231
+        },
+        {
+          "fab" : "ACA",
+          "id" : "f1",
+          "orbitAU" : 0.01892219699049448,
+          "seed" : 9380504296298477976
+        },
+        {
+          "fab" : "GGA",
+          "id" : "f2",
+          "orbitAU" : 0.02492264888616132,
+          "seed" : 1155160367071591506
+        },
+        {
+          "fab" : "ACA",
+          "id" : "f3",
+          "orbitAU" : 0.03560378251311003,
+          "seed" : 10208312879462810962
+        },
+        {
+          "fab" : "ACA",
+          "id" : "f4",
+          "orbitAU" : 0.04940131239591687,
+          "seed" : 7202586299670119460
+        },
+        {
+          "fab" : "LBA",
+          "id" : "f5",
+          "orbitAU" : 0.07439924735994466,
+          "seed" : 2950966341943383634
+        },
+        {
+          "fab" : "LBA",
+          "id" : "f6",
+          "orbitAU" : 0.12684551685156478,
+          "seed" : 7452737465671492497
+        },
+        {
+          "fab" : "GDA",
+          "id" : "f7",
+          "orbitAU" : 0.17049733946075754,
+          "seed" : 1821225540110960973
+        },
+        {
+          "fab" : "LGA",
+          "id" : "f8",
+          "orbitAU" : 0.23898321112255072,
+          "seed" : 7517900777088004700
+        },
+        {
+          "fab" : "QFA",
+          "id" : "f9",
+          "orbitAU" : 0.31267601919996524,
+          "seed" : 5753575592933700697
+        },
+        {
+          "fab" : "QFA",
+          "id" : "f10",
+          "orbitAU" : 0.4567293999388878,
+          "seed" : 14149508242462168568
+        },
+        {
+          "fab" : "HBA",
+          "id" : "f11",
+          "orbitAU" : 0.6090145008281529,
+          "seed" : 4327808230125331765
+        }
+      ],
+      "star" : {
+        "id" : "proxima-centauri",
+        "luminositySolar" : 0.00155,
+        "massSolar" : 0.122,
+        "name" : "Proxima Centauri",
+        "radiusSolar" : 0.1542,
+        "spectralClass" : "M5.5Ve",
+        "teffK" : 3042
+      }
+    },
+    {
+      "planets" : [
+        {
+          "fab" : "ECA",
+          "id" : "f0",
+          "orbitAU" : 0.01655006429991867,
+          "seed" : 13608130439928023461
+        },
+        {
+          "fab" : "ECA",
+          "id" : "f1",
+          "orbitAU" : 0.022872177404421244,
+          "seed" : 7934264028892802111
+        },
+        {
+          "fab" : "ICA",
+          "id" : "f2",
+          "orbitAU" : 0.03082666206850862,
+          "seed" : 14624525733635205228
+        },
+        {
+          "fab" : "EGA",
+          "id" : "f3",
+          "orbitAU" : 0.04340783078235207,
+          "seed" : 8183991674895866208
+        },
+        {
+          "fab" : "ECA",
+          "id" : "f4",
+          "orbitAU" : 0.05708664442954625,
+          "seed" : 16047599709504412478
+        },
+        {
+          "fab" : "IAA",
+          "id" : "f5",
+          "orbitAU" : 0.08296153746149623,
+          "seed" : 5395904989524322941
+        },
+        {
+          "fab" : "QFA",
+          "id" : "f6",
+          "orbitAU" : 0.16313560373986133,
+          "seed" : 13939869510879150111
+        },
+        {
+          "fab" : "QFA",
+          "id" : "f7",
+          "orbitAU" : 0.2161624340329805,
+          "seed" : 8839880247796603922
+        },
+        {
+          "fab" : "DCA",
+          "id" : "f8",
+          "orbitAU" : 0.3287731497325433,
+          "seed" : 13799517427260245455
+        },
+        {
+          "fab" : "HBA",
+          "id" : "f9",
+          "orbitAU" : 0.47275840369650607,
+          "seed" : 13965363613289315350
+        },
+        {
+          "fab" : "GGA",
+          "id" : "f10",
+          "orbitAU" : 0.6137524570978468,
+          "seed" : 14400772851295193269
+        }
+      ],
+      "star" : {
+        "id" : "gaia-dr3-4472832130942575872",
+        "luminositySolar" : 0.0035,
+        "massSolar" : 0.162,
+        "name" : "Barnard's Star",
+        "radiusSolar" : 0.187,
+        "spectralClass" : "M4V",
+        "teffK" : 3195
+      }
+    },
+    {
+      "planets" : [
+        {
+          "fab" : "RFA",
+          "id" : "f0",
+          "orbitAU" : 0.214573369507915,
+          "seed" : 9575093084763011239
+        },
+        {
+          "fab" : "ACA",
+          "id" : "f1",
+          "orbitAU" : 0.3579162128113635,
+          "seed" : 14749144792653969143
+        },
+        {
+          "fab" : "HCA",
+          "id" : "f2",
+          "orbitAU" : 1.638993772279768,
+          "seed" : 13002804790672409124
+        },
+        {
+          "fab" : "QFA",
+          "id" : "f3",
+          "orbitAU" : 2.4635527209391603,
+          "seed" : 12645953131466178487
+        },
+        {
+          "fab" : "HBA",
+          "id" : "f4",
+          "orbitAU" : 5.271058692862607,
+          "seed" : 6202319265616091884
+        },
+        {
+          "fab" : "QFA",
+          "id" : "f5",
+          "orbitAU" : 8.238334478665548,
+          "seed" : 18264741680601702785
+        },
+        {
+          "fab" : "QFA",
+          "id" : "f6",
+          "orbitAU" : 13.820724527463952,
+          "seed" : 14730603702957262571
+        }
+      ],
+      "star" : {
+        "id" : "hip-8102",
+        "luminositySolar" : 0.52,
+        "massSolar" : 0.78,
+        "name" : "Tau Ceti",
+        "radiusSolar" : 0.793,
+        "spectralClass" : "G8V",
+        "teffK" : 5344
+      }
+    }
+  ]
+}

@@ -12,7 +12,8 @@ Requires macOS 15 or later on Apple Silicon (Metal 3.2), Swift 6.
 
 | Library | What it does | Depends on |
 | --- | --- | --- |
-| `PlanetCore` | FAB classification (codes, rules, findings), `PlanetSpec`, the versioned `.planet` format (`PlanetDocument`), the catalogue (Sol, protoplanets, plus bodies apps register at runtime) and `PlanetSystem` | Foundation |
+| `PlanetCore` | FAB classification (codes, rules, findings), `PlanetSpec`, the versioned `.planet` and `.planetsystem` formats (`PlanetDocument`, `PlanetSystemDocument`), the catalogue (Sol, protoplanets, plus bodies apps register at runtime), `PlanetSystem` and the shared render contract (`RenderContract`, `PlanetSeed`, golden fixtures) | Foundation |
+| `PlanetForge` | Deterministic planet systems for any star and the FAB classifier for real exoplanets (moved from Galaxy Simulator) | `PlanetCore` |
 | `PlanetGen` | Global layer on the CPU: erosion, rivers, climate, biomes, settlements | `PlanetCore` |
 | `PlanetRender` | `PlanetRenderer` (one planet, orbit to low flight), `SystemRenderer` (a star and its planets), `PlanetSummary`, maps and offscreen capture | Metal |
 

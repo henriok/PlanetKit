@@ -10,6 +10,28 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+- One render contract for PlanetKit, PlanetGen and Galaxy Simulator (#18):
+  `RenderContract.spec(_:in:)` turns a star (`PlanetSystem`) and `BodyFacts`
+  (FAB code, orbit, radius, tilt, rings, seed) into the spec every app renders,
+  with documented rules for seed, catalogue look, civilisation, axial tilt
+  and rings.
+- `PlanetSeed.derive(starId:bodyId:)`: canonical, versioned FNV-1a seeds.
+- `PlanetForge` library: deterministic systems for any star
+  (`PlanetForge.forge`, `PlanetSystem(forging:name:)`) and the exoplanet
+  classifier, moved from Galaxy Simulator's SystemForge with unchanged output.
+- `.planetsystem` files (`PlanetSystemDocument`, format `planetgen.system`)
+  and `read(from:)` / `write(to:)` for both file types, plus their uniform
+  type identifiers.
+- Stable ids: `SystemBody.id` and `PlanetSystem.starId` (`"sun"` for Sol).
+- Golden fixtures (`RenderContractFixtures.bundled`, `check(_:)`) for hosts to
+  assert they render the reference bodies the same way.
+- Uranus has its narrow rings; Saturn and Neptune their real axial tilts.
+
+### Changed
+- `PlanetSystem` and `SystemBody` JSON gain `starId` and `id`; files from
+  0.5.x still load (ids default to a slug of the body name).
+
 ## [0.5.1] – 2026-12-15
 
 ### Added

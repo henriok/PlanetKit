@@ -1,0 +1,117 @@
+import Foundation
+
+/// The shared render contract: the one way PlanetKit, PlanetGen and Galaxy
+/// Simulator turn a star and a body into a `PlanetSpec`.
+///
+/// Hosts describe *facts* (FAB code, size, orbit, tilt, rings) in a
+/// `BodyFacts` and the star in the `PlanetSystem`; they never patch the
+/// resulting spec. Same input, same spec, in every app (checked by the
+/// golden fixtures in `RenderContractFixtures`).
+///
+/// Rules:
+/// - **Seed:** `facts.seed`, else the catalogue seed for Sol bodies, else
+///   `PlanetSeed.derive(starId:bodyId:)`.
+/// - **Look:** a catalogue body (Sol, matching name and FAB code) starts from
+///   its catalogue spec; any other body from `PlanetSpec.preset`.
+/// - **Civilisation:** only catalogue bodies keep the preset's population
+///   and tech level (Earth's cities). Every other body has none unless the
+///   host sets `civilisation`.
+/// - **Axial tilt:** degrees, 0…180, measured from the orbit normal, with
+///   values above 90 meaning retrograde rotation (Venus 177, Uranus 97.8).
+///   PlanetKit applies it as a rotation of +tilt about the orbit-frame z
+///   axis. A host whose frame tilts the other way passes its value as is
+///   and converts only its own frame (Galaxy Simulator used to negate).
+/// - **Rings:** `facts.rings` when given; `nil` keeps the look's rings
+///   (Saturn, Uranus, debris rings of protoplanets).
+/// - **Star:** temperature, insolation and star disc always come from the
+///   system and the orbit (`PlanetSystem.spec(of:)`).
+public struct BodyFacts: Sendable, Equatable, Codable {
+    /// Stable id within the system; also the seed's `bodyId`.
+    public var id: String
+    public var name: String
+    public var fab: FABCode
+    /// Semi-major axis in AU.
+    public var orbitAU: Double
+    /// Radius in km; nil keeps the look's radius.
+    public var radiusKm: Double?
+    /// Axial tilt in degrees (see the type documentation); nil keeps the look's tilt.
+    public var axialTiltDeg: Double?
+    /// Ring extent in planet radii; nil keeps the look's rings, `.none` removes them.
+    public var rings: Rings?
+    /// Explicit seed (for example from `PlanetForge`); nil derives one.
+    public var seed: UInt64?
+    /// Settlements and night lights; nil follows the rule above.
+    public var civilisation: Bool?
+    public var phase: Double
+    public var inclinationDeg: Double
+
+    public enum Rings: Sendable, Equatable, Codable {
+        case none
+        case radii(inner: Float, outer: Float)
+    }
+
+    public init(id: String, name: String, fab: FABCode, orbitAU: Double, radiusKm: Double? = nil,
+                axialTiltDeg: Double? = nil, rings: Rings? = nil, seed: UInt64? = nil, civilisation: Bool? = nil,
+                phase: Double = 0, inclinationDeg: Double = 0) {
+        self.id = id; self.name = name; self.fab = fab; self.orbitAU = orbitAU
+        self.radiusKm = radiusKm; self.axialTiltDeg = axialTiltDeg; self.rings = rings
+        self.seed = seed; self.civilisation = civilisation
+        self.phase = phase; self.inclinationDeg = inclinationDeg
+    }
+}
+
+public enum RenderContract {
+    /// Bumped when the same facts start producing a different spec.
+    public static let version = 1
+
+    /// The catalogue entry a body inherits its look from: a Sol body whose
+    /// name (or id) and FAB code match the catalogue.
+    public static func catalogueEntry(for facts: BodyFacts, starId: String?) -> CatalogueEntry? {
+        guard starId == PlanetSystem.solStarId else { return nil }
+        let e = Catalogue.entry(named: facts.name) ?? Catalogue.entry(named: facts.id)
+        guard let e, e.system == "Sol", e.code == facts.fab else { return nil }
+        return e
+    }
+
+    /// The body's spec without the star applied.
+    public static func bodySpec(_ facts: BodyFacts, starId: String?) -> PlanetSpec {
+        var s: PlanetSpec
+        if let entry = catalogueEntry(for: facts, starId: starId) {
+            s = entry.spec(seed: facts.seed ?? PlanetSpec.defaultSeed)
+            if facts.civilisation == false { s.population = 0; s.techLevel = 0 }
+        } else {
+            let seed = facts.seed ?? PlanetSeed.derive(starId: starId ?? "", bodyId: facts.id)
+            s = PlanetSpec.preset(facts.fab, seed: seed, civilisation: facts.civilisation ?? false)
+        }
+        s.name = facts.name
+        if let r = facts.radiusKm { s.radiusKm = r }
+        if let t = facts.axialTiltDeg { s.axialTiltDeg = Float(min(180, max(0, t))) }
+        switch facts.rings {
+        case .none?: s.hasRings = false
+        case .radii(let inner, let outer)?: s.hasRings = true; s.ringInnerRadii = inner; s.ringOuterRadii = outer
+        case nil: break
+        }
+        return s
+    }
+
+    /// A system body from facts.
+    public static func body(_ facts: BodyFacts, starId: String?) -> SystemBody {
+        SystemBody(id: facts.id, spec: bodySpec(facts, starId: starId), orbitAU: facts.orbitAU,
+                   phase: facts.phase, inclinationDeg: facts.inclinationDeg)
+    }
+
+    /// The full render spec: body facts plus the star (temperature, insolation, star disc).
+    public static func spec(_ facts: BodyFacts, in system: PlanetSystem) -> PlanetSpec {
+        system.spec(of: body(facts, starId: system.starId))
+    }
+}
+
+public extension PlanetSystem {
+    /// A system from a star and body facts, following `RenderContract`.
+    init(name: String, starId: String?, starTemperatureK: Float, starRadiusSolar: Double,
+         starLuminositySolar: Double, starMassSolar: Double, spectralClass: String? = nil, facts: [BodyFacts]) {
+        self.init(name: name, starId: starId, starTemperatureK: starTemperatureK, starRadiusSolar: starRadiusSolar,
+                  starLuminositySolar: starLuminositySolar, starMassSolar: starMassSolar, spectralClass: spectralClass,
+                  bodies: facts.map { RenderContract.body($0, starId: starId) })
+    }
+}

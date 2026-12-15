@@ -6,6 +6,9 @@ import simd
 /// values, compressed for display by `SystemLayout`.
 public struct PlanetSystem: Codable, Sendable, Equatable {
     public var name: String
+    /// Stable catalogue id of the star (for example "sun" or a Gaia id).
+    /// Seeds of bodies without their own derive from it (`PlanetSeed`).
+    public var starId: String?
     /// Star surface temperature in kelvin (colour and the planets' light).
     public var starTemperatureK: Float
     /// Star radius in solar radii.
@@ -18,10 +21,11 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var spectralClass: String?
     public var bodies: [SystemBody]
 
-    public init(name: String, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
+    public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
                 bodies: [SystemBody]) {
         self.name = name
+        self.starId = starId
         self.starTemperatureK = starTemperatureK
         self.starRadiusSolar = starRadiusSolar
         self.starLuminositySolar = starLuminositySolar
@@ -31,13 +35,14 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, bodies
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, bodies
     }
 
     /// Older files without luminosity or mass get one solar unit.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
+        starId = try c.decodeIfPresent(String.self, forKey: .starId)
         starTemperatureK = try c.decodeIfPresent(Float.self, forKey: .starTemperatureK) ?? 5772
         starRadiusSolar = try c.decodeIfPresent(Double.self, forKey: .starRadiusSolar) ?? 1
         starLuminositySolar = try c.decodeIfPresent(Double.self, forKey: .starLuminositySolar) ?? 1
@@ -81,6 +86,10 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
 }
 
 public struct SystemBody: Codable, Sendable, Equatable {
+    /// Stable id within the system (for example "earth" or "f2"). Hosts use it
+    /// to refer to the same body across apps and file round trips; it is also
+    /// the `bodyId` of `PlanetSeed.derive`.
+    public var id: String
     public var spec: PlanetSpec
     /// Semi-major axis in AU.
     public var orbitAU: Double
@@ -89,11 +98,36 @@ public struct SystemBody: Codable, Sendable, Equatable {
     /// Orbit inclination to the system plane, degrees.
     public var inclinationDeg: Double
 
-    public init(spec: PlanetSpec, orbitAU: Double, phase: Double = 0, inclinationDeg: Double = 0) {
+    /// `id` defaults to a slug of the spec name ("Proxima b" → "proxima-b").
+    public init(id: String? = nil, spec: PlanetSpec, orbitAU: Double, phase: Double = 0, inclinationDeg: Double = 0) {
+        self.id = id ?? Self.slug(spec.name)
         self.spec = spec
         self.orbitAU = orbitAU
         self.phase = phase
         self.inclinationDeg = inclinationDeg
+    }
+
+    enum CodingKeys: String, CodingKey { case id, spec, orbitAU, phase, inclinationDeg }
+
+    /// Files without `id` (0.5.x) get the slug of the spec name.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        spec = try c.decode(PlanetSpec.self, forKey: .spec)
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? Self.slug(spec.name)
+        orbitAU = try c.decode(Double.self, forKey: .orbitAU)
+        phase = try c.decodeIfPresent(Double.self, forKey: .phase) ?? 0
+        inclinationDeg = try c.decodeIfPresent(Double.self, forKey: .inclinationDeg) ?? 0
+    }
+
+    /// Lower-case ASCII letters and digits, other runs replaced by "-".
+    public static func slug(_ name: String) -> String {
+        var out = "", dash = false
+        for ch in name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased() {
+            if ch.isASCII && (ch.isLetter || ch.isNumber) { out.append(ch); dash = false }
+            else if !out.isEmpty && !dash { out.append("-"); dash = true }
+        }
+        if dash { out.removeLast() }
+        return out.isEmpty ? "body" : out
     }
 
     /// Orbital period in years for a star of one solar mass (Kepler III).
@@ -130,6 +164,9 @@ public enum SystemLayout {
 }
 
 public extension PlanetSystem {
+    /// Star id of Sol, as used by Galaxy Simulator's catalogue.
+    static let solStarId = "sun"
+
     /// Sol with the eight planets at their real semi-major axes and
     /// inclinations to the ecliptic. Phases are spread so no two neighbours
     /// line up at time 0. Moons are left out of the orbits.
@@ -141,6 +178,6 @@ public extension PlanetSystem {
         let list = [body("Mercury", 0.387, 6.0, 7.0), body("Venus", 0.72, 2.1, 3.4), body("Earth", 1.0, 0.4),
                     body("Mars", 1.52, 4.0, 1.9), body("Jupiter", 5.2, 1.2, 1.3), body("Saturn", 9.58, 5.3, 2.5),
                     body("Uranus", 19.2, 1.9, 0.8), body("Neptune", 30.1, 3.3, 1.8)]
-        return PlanetSystem(name: "Sol", spectralClass: "G2V", bodies: list.compactMap { $0 })
+        return PlanetSystem(name: "Sol", starId: solStarId, spectralClass: "G2V", bodies: list.compactMap { $0 })
     }
 }

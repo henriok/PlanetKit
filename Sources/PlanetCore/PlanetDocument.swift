@@ -67,7 +67,7 @@ public struct PlanetDocument: Codable, Sendable, Equatable {
         return try enc.encode(self)
     }
 
-    private static func describe(_ error: DecodingError) -> String {
+    static func describe(_ error: DecodingError) -> String {
         func path(_ c: DecodingError.Context) -> String { c.codingPath.map(\.stringValue).joined(separator: ".") }
         switch error {
         case .dataCorrupted(let c): return "\(path(c)): \(c.debugDescription)"
