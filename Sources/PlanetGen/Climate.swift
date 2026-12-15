@@ -88,16 +88,27 @@ public struct Climate: Sendable {
         }
         // Circulation belts: wet ITCZ and storm tracks, dry subtropics and poles.
         // Belts meander with longitude (planetary waves) so they are not rulers.
-        let ph = (0..<4).map { Double((p.seed >> UInt64($0 * 13)) & 1023) / 1023 * 2 * .pi }
+        let ph: [Double] = (0..<4).map { (k: Int) -> Double in
+            let bits = Double((p.seed >> UInt64(k * 13)) & 1023)
+            return bits / 1023 * 2 * Double.pi
+        }
         for c in 0..<count {
-            let d = dirs[c]
-            let lon = atan2(d.z, d.x)
-            let wobble = 7 * sin(2 * lon + ph[0]) + 4 * sin(5 * lon + ph[1]) + 3 * sin(3 * lon + d.y * 4 + ph[2])
-            let absLat = max(0, abs(asin(max(-1, min(1, d.y)))) * 180 / .pi + wobble * (d.y >= 0 ? 1 : -1) * 0.8)
+            let d: SIMD3<Double> = dirs[c]
+            let lon: Double = atan2(d.z, d.x)
+            // Same terms and order as before, split for the type checker.
+            let w1: Double = 7 * sin(2 * lon + ph[0])
+            let w2: Double = 4 * sin(5 * lon + ph[1])
+            let w3: Double = 3 * sin(3 * lon + d.y * 4 + ph[2])
+            let wobble: Double = w1 + w2 + w3
+            let latDeg: Double = abs(asin(max(-1, min(1, d.y)))) * 180 / Double.pi
+            let side: Double = d.y >= 0 ? 1 : -1
+            let absLat: Double = max(0, latDeg + wobble * side * 0.8)
             let itcz = exp(-pow(absLat / 12, 2))
             let subtrop = exp(-pow((absLat - 27) / 9, 2))
             let storm = exp(-pow((absLat - 52) / 12, 2))
-            let belt = Float(0.55 + 0.9 * itcz - 0.5 * subtrop + 0.35 * storm - 0.35 * max(0, (absLat - 65) / 25))
+            let polar: Double = 0.35 * max(0, (absLat - 65) / 25)
+            let beltSum: Double = 0.55 + 0.9 * itcz - 0.5 * subtrop + 0.35 * storm - polar
+            let belt = Float(beltSum)
             let local: Float = isOcean[c] ? 0.7 : rain[c] * 0.9
             // Cold air holds less water.
             let cold = max(0.15, min(1, (temp[c] + 25) / 45))
