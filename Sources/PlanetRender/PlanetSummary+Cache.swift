@@ -7,7 +7,7 @@ import simd
 /// Reading is a memcpy, so a cached system opens in a few milliseconds.
 extension PlanetSummary {
     /// Format version; bump when the layout or the summary shaders change
-    /// enough that cached summaries should be rebuilt.
+    /// enough that cached summaries should be rebuilt (see RELEASING.md).
     public static let cacheVersion = 1
 
     struct Header: Codable {
