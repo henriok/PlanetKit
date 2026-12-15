@@ -10,6 +10,40 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+### Added
+- One render contract for PlanetKit, PlanetGen and Galaxy Simulator (#18):
+  `RenderContract.spec(_:in:)` turns a star (`PlanetSystem`) and `BodyFacts`
+  (FAB code, orbit, radius, tilt, rings, seed) into the spec every app renders,
+  with documented rules for seed, catalogue look, civilisation, axial tilt
+  and rings.
+- `PlanetSeed.derive(starId:bodyId:)`: canonical, versioned FNV-1a seeds.
+- `PlanetForge` library: deterministic systems for any star
+  (`PlanetForge.forge`, `PlanetSystem(forging:name:)`) and the exoplanet
+  classifier, moved from Galaxy Simulator's SystemForge with unchanged output.
+- `.planetsystem` files (`PlanetSystemDocument`, format `planetgen.system`)
+  and `read(from:)` / `write(to:)` for both file types, plus their uniform
+  type identifiers.
+- Stable ids: `SystemBody.id` and `PlanetSystem.starId` (`"sun"` for Sol).
+- Golden fixtures (`RenderContractFixtures.bundled`, `check(_:)`) for hosts to
+  assert they render the reference bodies the same way.
+- Uranus has its narrow rings; Saturn and Neptune their real axial tilts.
+- Keplerian orbits: `SystemBody` and `BodyFacts` gain `eccentricity`,
+  `argumentOfPeriapsisDeg` and `longitudeOfAscendingNodeDeg` (`phase` is the
+  mean anomaly). `Orbit.positionAU(of:in:years:)`, `distanceAU` and
+  `eccentricAnomaly` give true positions; `SystemRenderer` draws and moves
+  planets along their ellipses. `PlanetSystem.sol` carries real J2000
+  elements for all eight planets. Missing elements read as 0 (circular).
+
+### Changed
+- **Sol's planets get new looks:** catalogue bodies no longer share the
+  fixed seed `0x5EED`; each derives its seed like any other body, from star
+  id `"sun"` and its body id (`PlanetSeed.derive(starId: "sun", bodyId: "earth")`).
+  `CatalogueEntry.spec()` uses that seed; pass `spec(seed: PlanetSpec.defaultSeed)`
+  for the old continents. `.planet` files keep the seed they store.
+- `PlanetSystem` and `SystemBody` JSON gain `starId` and `id`; files from
+  0.5.x still load (ids default to a slug of the body name).
+
 ## [0.5.1] – 2026-12-15
 
 ### Added
@@ -87,7 +121,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.5.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.6.0...main
+[0.6.0]: https://github.com/henriok/PlanetKit/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/henriok/PlanetKit/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/henriok/PlanetKit/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/henriok/PlanetKit/releases/tag/v0.1.0

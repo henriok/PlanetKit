@@ -62,6 +62,66 @@ After loading, `PlanetSpec.findings` reports:
   a migration step in `PlanetDocument.decode`.
 - Readers reject versions newer than they support and ignore unknown fields.
 
+## Star system files (`.planetsystem`)
+
+A whole star system: the star and every body with its full spec, so a file
+opens to exactly the planets the writer showed. Implementation:
+`PlanetSystemDocument` in `PlanetCore`.
+
+```json
+{ "format": "planetgen.system", "version": 1,
+  "system": { "name": "Sol", "starId": "sun", "starTemperatureK": 5772, "starRadiusSolar": 1,
+              "starLuminositySolar": 1, "starMassSolar": 1, "spectralClass": "G2V",
+              "bodies": [ { "id": "earth", "orbitAU": 1, "phase": 0.4, "inclinationDeg": 0,
+                            "spec": { "fab": "FAC", "seed": 16782511903954566734, "name": "Earth" } } ] } }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `system.starId` | Stable catalogue id of the star; seeds of bodies derive from it |
+| `system.bodies[].id` | Stable body id within the system (missing in 0.5.x files: slug of the name) |
+| `system.bodies[].orbitAU` | Semi-major axis a, AU |
+| `system.bodies[].eccentricity` | e, 0 ≤ e < 1 (default 0) |
+| `system.bodies[].inclinationDeg` | i to the system plane, degrees (default 0) |
+| `system.bodies[].longitudeOfAscendingNodeDeg` | Ω from the system's +x axis, degrees (default 0) |
+| `system.bodies[].argumentOfPeriapsisDeg` | ω from the ascending node, degrees (default 0) |
+| `system.bodies[].phase` | Mean anomaly M at time 0, **radians** (default 0) |
+| `system.bodies[].spec` | A `.planet` spec, same rules as above |
+
+Validation and versioning follow `.planet`.
+
+Orbit frame (`Orbit` in `PlanetCore`): y up, star at the origin, the system
+plane is x–z. With Ω = ω = 0 the periapsis lies on +x and bodies move from
++x towards +z; inclination tilts the orbit about the line of nodes.
+`Orbit.positionAU(of:in:years:)` gives the true position in AU, and
+`SystemLayout` keeps that direction while compressing the distance for display.
+
+Uniform type identifiers:
+`se.wannheden.planetgen.planet` and `se.wannheden.planetgen.system`, both
+conforming to `public.json`. Read and write with `PlanetDocument.read(from:)`
+/ `write(to:)` and `PlanetSystemDocument.read(from:)` / `write(to:)`.
+
+## Render contract
+
+Every app turns a star and a body into a spec the same way, through
+`RenderContract` (see the type documentation for the full rules):
+
+- **Seed:** an explicit seed (for example from `PlanetForge`), else
+  `PlanetSeed.derive(starId:bodyId:)` (FNV-1a 64 of `"<starId>/<bodyId>"`)
+  for every body, Sol's planets included (`"sun/earth"`).
+- **Look:** Sol bodies (matching name and FAB code) use the catalogue spec;
+  every other body the FAB preset. Only catalogue bodies have civilisation
+  unless the host asks for it.
+- **Axial tilt:** 0…180° from the orbit normal, above 90 retrograde, applied
+  as +tilt about the orbit-frame z axis.
+- **Star:** temperature, insolation and star disc come from the system.
+
+`PlanetForge` builds the same system for any star (`PlanetSystem(forging:name:)`)
+and classifies real exoplanets (`PlanetForge.classify`). The golden fixtures
+in `Sources/PlanetCore/Fixtures/render-contract.json` list reference bodies
+and forged systems; `RenderContractFixtures.check(.bundled)` returns the
+mismatches for the running build, so each host can assert it in its tests.
+
 ## Private catalogues
 
 PlanetKit ships only Sol and the protoplanet examples. Apps add their own

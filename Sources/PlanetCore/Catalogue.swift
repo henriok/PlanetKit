@@ -20,9 +20,20 @@ public struct CatalogueEntry: Hashable, Sendable {
         self.radiusKm = radiusKm; self.debrisRing = debrisRing
     }
 
-    /// The preset for this body with its overrides applied.
-    public func spec(seed: UInt64 = PlanetSpec.defaultSeed) -> PlanetSpec {
-        var s = PlanetSpec.preset(code, seed: seed)
+    /// Stable id of the catalogue system's star: `"sun"` for Sol (as in
+    /// Galaxy Simulator's catalogue), else a slug of the system name.
+    public var starId: String { system == "Sol" ? PlanetSystem.solStarId : SystemBody.slug(system) }
+
+    /// Stable body id: a slug of the name ("Moon" → "moon").
+    public var bodyId: String { SystemBody.slug(name) }
+
+    /// The body's seed, derived like any other body's: `PlanetSeed.derive(starId:bodyId:)`.
+    public var seed: UInt64 { PlanetSeed.derive(starId: starId, bodyId: bodyId) }
+
+    /// The preset for this body with its overrides applied, with its own
+    /// derived seed unless one is given.
+    public func spec(seed: UInt64? = nil) -> PlanetSpec {
+        var s = PlanetSpec.preset(code, seed: seed ?? self.seed)
         s.name = name
         if let r = radiusKm { s.radiusKm = r }
         if debrisRing { s.hasRings = true }
@@ -67,12 +78,13 @@ extension CatalogueEntry {
             s.radiusKm = 2_440; s.rockColor = [0.21, 0.195, 0.175]; s.axialTiltDeg = 0.03
         },
         "Uranus": { s in
-            // Nearly featureless pale cyan haze; rolls on its side (97.8°).
+            // Nearly featureless pale cyan haze; rolls on its side (97.8°); narrow dark rings.
             s.radiusKm = 25_559; s.axialTiltDeg = 97.8
             s.bandColorA = [0.66, 0.86, 0.89]; s.bandColorB = [0.58, 0.80, 0.85]
+            s.hasRings = true; s.ringInnerRadii = 1.64; s.ringOuterRadii = 2.0
         },
-        "Neptune": { s in s.radiusKm = 24_622 },
-        "Saturn": { s in s.ringInnerRadii = 1.24; s.ringOuterRadii = 2.27 }
+        "Neptune": { s in s.radiusKm = 24_622; s.axialTiltDeg = 28.3 },
+        "Saturn": { s in s.axialTiltDeg = 26.7; s.ringInnerRadii = 1.24; s.ringOuterRadii = 2.27 }
     ]
 }
 

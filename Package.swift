@@ -9,10 +9,13 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "PlanetCore", targets: ["PlanetCore"]),
+        .library(name: "PlanetForge", targets: ["PlanetForge"]),
         .library(name: "PlanetRender", targets: ["PlanetRender"])
     ],
     targets: [
-        .target(name: "PlanetCore"),
+        .target(name: "PlanetCore", resources: [.copy("Fixtures")]),
+        // Deterministic planet systems for any star, and the exoplanet FAB classifier (no GPU).
+        .target(name: "PlanetForge", dependencies: ["PlanetCore"]),
         // Global layer: erosion, flow, climate and biomes on a coarse cube grid (CPU, no Metal).
         .target(name: "PlanetGen", dependencies: ["PlanetCore"]),
         .target(
@@ -23,6 +26,7 @@ let package = Package(
             resources: [.copy("Shaders"), .copy("SystemShaders")]
         ),
         .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
+        .testTarget(name: "PlanetForgeTests", dependencies: ["PlanetCore", "PlanetForge"]),
         .testTarget(name: "PlanetGenTests", dependencies: ["PlanetCore", "PlanetGen"]),
         .testTarget(name: "PlanetRenderTests", dependencies: ["PlanetCore", "PlanetRender"]),
         .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetRender"])

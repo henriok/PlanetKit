@@ -96,7 +96,7 @@ if ProcessInfo.processInfo.environment["SURFACE"] != nil {
 }
 for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     var spec = PlanetSpec.preset(FABCode(shot.fab)!, seed: 0x5EED)
-    if let b = shot.body, let e = Catalogue.entry(named: b) { spec = e.spec(seed: 0x5EED) }
+    if let b = shot.body, let e = Catalogue.entry(named: b) { spec = e.spec() }
     if shot.fab == "SFA" { spec.axialTiltDeg = 22 }
     if shot.rings && ProcessInfo.processInfo.environment["NO_RINGS"] == nil { spec.hasRings = true; spec.axialTiltDeg = 18 }
     // Debug: inspect the ground without clouds or air.
