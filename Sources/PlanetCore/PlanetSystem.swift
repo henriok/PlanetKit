@@ -182,9 +182,12 @@ public enum SystemLayout {
 
 /// Keplerian orbits in the system frame (y up, star at the origin, AU).
 ///
-/// Frame: the reference plane is x–z; with Ω = ω = 0 the periapsis lies on
-/// +x and bodies move from +x towards +z. Inclination tilts the orbit about
-/// the line of nodes (+x rotated by Ω about y).
+/// Frame: right-handed, +y is the system's north (the side planets orbit
+/// counter-clockwise around, like they spin). The reference plane is x–z.
+/// Standard ecliptic coordinates (X, Y, Z) map to (X, Z, −Y): with
+/// Ω = ω = 0 the periapsis lies on +x and bodies move from +x towards −z.
+/// Ω is measured from +x towards −z; inclination tilts the orbit about the
+/// line of nodes, the body rising to +y after the ascending node.
 public enum Orbit {
     /// Eccentric anomaly E from mean anomaly M (radians), Newton's method.
     public static func eccentricAnomaly(meanAnomaly m: Double, eccentricity e: Double) -> Double {
@@ -202,14 +205,16 @@ public enum Orbit {
     public static func positionAU(of b: SystemBody, meanAnomaly: Double) -> SIMD3<Double> {
         let e = b.eccentricity, a = b.orbitAU
         let E = eccentricAnomaly(meanAnomaly: meanAnomaly, eccentricity: e)
-        // In the orbital plane, periapsis on +x', motion towards +z'.
-        let px = a * (cos(E) - e), pz = a * (1 - e * e).squareRoot() * sin(E)
+        // Perifocal plane: periapsis on +p, motion towards +q.
+        let p = a * (cos(E) - e), q = a * (1 - e * e).squareRoot() * sin(E)
         let w = b.argumentOfPeriapsisDeg * .pi / 180
-        let x = px * cos(w) - pz * sin(w), z = px * sin(w) + pz * cos(w)
-        let inc = b.inclinationDeg * .pi / 180
-        let tilted = SIMD3(x, -z * sin(inc), z * cos(inc))
-        let node = b.longitudeOfAscendingNodeDeg * .pi / 180
-        return SIMD3(tilted.x * cos(node) - tilted.z * sin(node), tilted.y, tilted.x * sin(node) + tilted.z * cos(node))
+        let u = p * cos(w) - q * sin(w), v = p * sin(w) + q * cos(w)
+        let inc = b.inclinationDeg * .pi / 180, node = b.longitudeOfAscendingNodeDeg * .pi / 180
+        // Ecliptic X, Y, Z (Z north).
+        let X = u * cos(node) - v * cos(inc) * sin(node)
+        let Y = u * sin(node) + v * cos(inc) * cos(node)
+        let Z = v * sin(inc)
+        return SIMD3(X, Z, -Y)
     }
 
     /// Position at `years` around the system's star, in AU.

@@ -10,6 +10,20 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-15
+
+### Added
+- `GeoCoordinate`: the shared planet-fixed latitude/longitude convention
+  (north positive, east positive in the spin direction, 0 on +x), with
+  `direction`, `init(direction:)` and `eastNorth`.
+- `PlanetRenderer.geoCoordinate(worldDirection:)`, `worldDirection(of:)`,
+  `geoCoordinate(below:)` and `planetToWorld`, at the current tilt and spin.
+
+### Fixed
+- Orbits now run prograde: counter-clockwise seen from +y (+x → −z), the
+  same sense as planet spin and Galaxy Simulator. 0.6.0 ran them the other
+  way. Orbital elements follow the standard ecliptic definitions, mapped
+  (X, Y, Z) → (X, Z, −Y); Sol's J2000 positions are now correct.
 ## [0.6.0] - 2026-12-15
 ### Added
 - One render contract for PlanetKit, PlanetGen and Galaxy Simulator (#18):
@@ -121,7 +135,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.6.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.6.1...main
+[0.6.1]: https://github.com/henriok/PlanetKit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/henriok/PlanetKit/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/henriok/PlanetKit/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/henriok/PlanetKit/compare/v0.1.0...v0.5.0

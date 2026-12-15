@@ -10,15 +10,17 @@ import simd
                    argumentOfPeriapsisDeg: peri, longitudeOfAscendingNodeDeg: node)
     }
 
-    @Test func circularOrbitMatchesTheOldLayout() {
-        // 0.5.x: (cos M, -sin M sin i, sin M cos i) · r.
+    @Test func circularOrbitKeepsItsRadiusAndRunsPrograde() {
+        // Prograde: counter-clockwise seen from +y, so +x → −z.
         let b = Self.body(a: 5.2, i: 1.3)
+        let r = SystemLayout.orbitRadius(au: 5.2), inc = 1.3 * Double.pi / 180
         for m in stride(from: 0.0, to: 6.3, by: 0.7) {
-            let r = SystemLayout.orbitRadius(au: 5.2), inc = 1.3 * Double.pi / 180
-            let old = SIMD3(cos(m) * r, -sin(m) * r * sin(inc), sin(m) * r * cos(inc))
+            let expected = SIMD3(cos(m) * r, sin(m) * r * sin(inc), -sin(m) * r * cos(inc))
             var o = b; o.phase = m
-            #expect(simd_distance(SystemLayout.position(of: o, years: 0), old) < 1e-9)
+            #expect(simd_distance(SystemLayout.position(of: o, years: 0), expected) < 1e-9)
         }
+        let a = Orbit.positionAU(of: Self.body(), meanAnomaly: 0), c = Orbit.positionAU(of: Self.body(), meanAnomaly: 0.1)
+        #expect(simd_cross(a, c - a).y > 0, "angular momentum along +y, the same sense as planet spin")
     }
 
     @Test func perihelionAndAphelion() {
@@ -33,14 +35,24 @@ import simd
     }
 
     @Test func periapsisAndNodeOrientTheOrbit() {
-        // ω = 90°: periapsis on +z; Ω = 90° turns the node line from +x to +z.
+        // ω = 90°: periapsis a quarter turn prograde, on −z; Ω = 90° puts the node on −z.
         let p = Orbit.positionAU(of: Self.body(e: 0.5, peri: 90), meanAnomaly: 0)
-        #expect(simd_distance(p, SIMD3(0, 0, 0.5)) < 1e-9)
+        #expect(simd_distance(p, SIMD3(0, 0, -0.5)) < 1e-9)
         let q = Orbit.positionAU(of: Self.body(i: 30, node: 90), meanAnomaly: 0)
-        #expect(simd_distance(q, SIMD3(0, 0, 1)) < 1e-9, "starts on the ascending node")
-        // A quarter orbit later it is above the plane by sin(i).
+        #expect(simd_distance(q, SIMD3(0, 0, -1)) < 1e-9, "starts on the ascending node")
+        // A quarter orbit after the ascending node it is north (+y) by sin(i).
         let r = Orbit.positionAU(of: Self.body(i: 30, node: 0), meanAnomaly: .pi / 2)
-        #expect(abs(abs(r.y) - 0.5) < 1e-9)
+        #expect(abs(r.y - 0.5) < 1e-9)
+    }
+
+    @Test func earthIsWhereTheEclipticSaysAtJ2000() {
+        // J2000 heliocentric Earth: ecliptic longitude ≈ 100.4°, r ≈ 0.983 AU.
+        let sol = PlanetSystem.sol
+        let earth = sol.bodies.first { $0.id == "earth" }!
+        let p = Orbit.positionAU(of: earth, in: sol, years: 0)
+        let lon = atan2(-p.z, p.x) * 180 / .pi
+        #expect(abs(lon - 100.4) < 1.5)
+        #expect(abs(simd_length(p) - 0.983) < 0.005)
     }
 
     @Test func solHasRealElements() {
