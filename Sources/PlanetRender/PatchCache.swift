@@ -23,6 +23,9 @@ final class PatchCache: @unchecked Sendable {
     private let vertices: MTLComputePipelineState
     private var entries: [PatchKey: Entry] = [:]
     private var pending = Set<PatchKey>()
+    /// Bumped by `invalidate`; completions from older generations are ignored,
+    /// so a late command buffer cannot mark a newer entry with the same key ready.
+    private var epoch = 0
     private let lock = NSLock()
     private var frame = 0
     let indexBuffer: MTLBuffer
@@ -45,7 +48,7 @@ final class PatchCache: @unchecked Sendable {
     }
 
     func invalidate() {
-        lock.lock(); entries.removeAll(); pending.removeAll(); lock.unlock()
+        lock.lock(); entries.removeAll(); pending.removeAll(); epoch += 1; lock.unlock()
     }
 
     /// Requested patches drawn with a coarser ancestor in the last `resolve` call.
@@ -131,12 +134,20 @@ final class PatchCache: @unchecked Sendable {
         enc.endEncoding()
         lock.lock()
         for (k, e) in made { pending.insert(k); entries[k] = e }
+        let gen = epoch
         lock.unlock()
-        let keysMade = made.map(\.0)
+        let made2 = made.map { ($0.0, ObjectIdentifier($0.1.buffer)) }
         cmd.addCompletedHandler { [weak self] _ in
             guard let self else { return }
             self.lock.lock()
-            for k in keysMade where self.pending.remove(k) != nil { self.entries[k]?.ready = true }
+            // Only mark the entries this buffer filled: after `invalidate` the
+            // same key may have been queued again with a newer field.
+            if gen == self.epoch {
+                for (k, id) in made2 where self.entries[k].map({ ObjectIdentifier($0.buffer) == id }) == true {
+                    self.pending.remove(k)
+                    self.entries[k]?.ready = true
+                }
+            }
             self.lock.unlock()
         }
         cmd.commit()
