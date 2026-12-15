@@ -10,6 +10,12 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+- Mercury and Uranus in the catalogue and in `PlanetSystem.sol`, which now
+  holds all eight planets at their real semi-major axes and inclinations,
+  with phases spread so neighbours don't line up at time 0. Uranus has its
+  97.8° axial tilt and paler, nearly bandless haze.
+
 ## [0.5.0] – 2026-12-15
 
 ### Added

@@ -130,15 +130,17 @@ public enum SystemLayout {
 }
 
 public extension PlanetSystem {
-    /// Sol with the catalogue bodies (Earth, Mars, Venus, Jupiter, Saturn,
-    /// Neptune) at their real distances. Moons are left out of the orbits.
+    /// Sol with the eight planets at their real semi-major axes and
+    /// inclinations to the ecliptic. Phases are spread so no two neighbours
+    /// line up at time 0. Moons are left out of the orbits.
     static var sol: PlanetSystem {
         func body(_ name: String, _ au: Double, _ phase: Double, _ inc: Double = 0) -> SystemBody? {
             guard let e = Catalogue.entry(named: name) else { return nil }
             return SystemBody(spec: e.spec(), orbitAU: au, phase: phase, inclinationDeg: inc)
         }
-        let list = [body("Venus", 0.72, 2.1, 3.4), body("Earth", 1.0, 0.4), body("Mars", 1.52, 4.0, 1.9),
-                    body("Jupiter", 5.2, 1.2, 1.3), body("Saturn", 9.58, 5.3, 2.5), body("Neptune", 30.1, 3.3, 1.8)]
+        let list = [body("Mercury", 0.387, 6.0, 7.0), body("Venus", 0.72, 2.1, 3.4), body("Earth", 1.0, 0.4),
+                    body("Mars", 1.52, 4.0, 1.9), body("Jupiter", 5.2, 1.2, 1.3), body("Saturn", 9.58, 5.3, 2.5),
+                    body("Uranus", 19.2, 1.9, 0.8), body("Neptune", 30.1, 3.3, 1.8)]
         return PlanetSystem(name: "Sol", spectralClass: "G2V", bodies: list.compactMap { $0 })
     }
 }

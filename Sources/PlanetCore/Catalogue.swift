@@ -62,6 +62,15 @@ extension CatalogueEntry {
             s.atmosphereDensity = 0.01
         },
         "Moon": { s in s.radiusKm = 1_737 },
+        "Mercury": { s in
+            // Moon-like cratered rock, a touch warmer and brighter; almost no axial tilt.
+            s.radiusKm = 2_440; s.rockColor = [0.21, 0.195, 0.175]; s.axialTiltDeg = 0.03
+        },
+        "Uranus": { s in
+            // Nearly featureless pale cyan haze; rolls on its side (97.8°).
+            s.radiusKm = 25_559; s.axialTiltDeg = 97.8
+            s.bandColorA = [0.66, 0.86, 0.89]; s.bandColorB = [0.58, 0.80, 0.85]
+        },
         "Neptune": { s in s.radiusKm = 24_622 },
         "Saturn": { s in s.ringInnerRadii = 1.24; s.ringOuterRadii = 2.27 }
     ]
@@ -175,6 +184,7 @@ public enum Catalogue {
 
     // Name groups ("Pa, Ti, Po") are expanded to one row per body.
     private static let raw: [(system: String, name: String, code: String, note: String)] = expand([
+        ("Sol", "Mercury", "ACA", ""),
         ("Sol", "Earth", "FAC", ""),
         ("Sol", "Moon", "ACA", ""),
         ("Sol", "Mars", "EBA", ""),
@@ -185,6 +195,7 @@ public enum Catalogue {
         ("Sol", "Phobos", "MCA", ""),
         ("Sol", "Jupiter", "TFA", ""),
         ("Sol", "Saturn", "SFA", ""),
+        ("Sol", "Uranus", "QFA", ""),
         ("Sol", "Neptune", "QFA", "")
     ])
 
