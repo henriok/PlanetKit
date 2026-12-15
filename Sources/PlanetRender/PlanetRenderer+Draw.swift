@@ -137,10 +137,16 @@ extension PlanetRenderer {
         }
 
         // The star's disc at its angular size; the planet drawn next covers it.
+        // Surface view spike (#4): share of the physical surface sky (0 in orbit).
+        let skyWeight = surfaceSpike.map { Self.spikeSkyWeight(heightAboveGroundM: $0.heightAboveGroundM) } ?? 0
         if !skippedPasses.contains(.sun) {
-            // Surface spike: the disc is seen through the air, so dim and redden it.
+            // Seen from the ground, the disc shines through the air: dim and redden it.
+            // From orbit the shell already handles the limb.
             var sunP = p
-            if surfaceSpike != nil { sunP.sunColor *= spikeSunTransmittance(camPos: camPos) }
+            if surfaceSpike != nil && skyWeight > 0 {
+                let tr = spikeSunTransmittance(camPos: camPos)
+                sunP.sunColor *= simd_mix(SIMD3<Float>(repeating: 1), tr, SIMD3(repeating: Float(skyWeight)))
+            }
             enc.setRenderPipelineState(pipelines.sun)
             enc.setDepthStencilState(pipelines.noDepth)
             enc.setCullMode(.none)
@@ -150,9 +156,11 @@ extension PlanetRenderer {
         }
 
         let camRelCentre = SIMD3<Float>(-camPos)
-        // Surface view spike (#4): physical sky from inside the atmosphere, added over the stars.
-        if surfaceSpike != nil && spec.atmosphereDensity > 0.01 && !skippedPasses.contains(.atmosphere) {
+        // Surface view spike (#4): physical sky from inside the atmosphere, added over the
+        // stars. Between 1 and 20 km it shares the light with the orbital shell.
+        if skyWeight > 0.001 && spec.atmosphereDensity > 0.01 && !skippedPasses.contains(.atmosphere) {
             var s = spikeSkyUniforms(invViewProj: (proj * view).inverse, camRelCentre: camRelCentre)
+            s.weight = Float(skyWeight)
             enc.setRenderPipelineState(pipelines.sky)
             enc.setDepthStencilState(pipelines.noDepth)
             enc.setCullMode(.none)
@@ -214,14 +222,15 @@ extension PlanetRenderer {
         }
 
         // Atmosphere glow (additive, view-dependent).
-        if spec.atmosphereDensity > 0.01 && surfaceSpike == nil && !skippedPasses.contains(.atmosphere) {
+        if spec.atmosphereDensity > 0.01 && skyWeight < 0.999 && !skippedPasses.contains(.atmosphere) {
             enc.setRenderPipelineState(pipelines.atmosphere)
             enc.setDepthStencilState(pipelines.depthRead)
             enc.setCullMode(.none)
             // Shell bounds the ray only; density fades exponentially inside it,
             // so it can be generous without a visible top edge.
             let thickness = Float(min(0.03 + Double(spec.atmosphereDensity) * 0.008, 0.07))
-            var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: 1 + thickness, mode: 1)
+            var u = GPUShellUniforms(camRelCentre: camRelCentre, radius: 1 + thickness, mode: 1,
+                                     weight: Float(1 - skyWeight))
             // Back faces: the camera may be inside the shell (low flight).
             enc.setCullMode(.front)
             enc.setFragmentBytes(&u, length: MemoryLayout<GPUShellUniforms>.stride, index: 2)

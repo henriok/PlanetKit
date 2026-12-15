@@ -14,7 +14,8 @@ struct ShellUniforms {
     float3 camRelCentre; // planet centre minus camera, in planet radii
     float radius;        // shell radius in planet radii
     int mode;            // 0 cloud, 1 atmosphere
-    float pad[3];
+    float weight;        // atmosphere: share left to the shell when the sky pass blends in
+    float pad[2];
 };
 
 vertex ShellOut shellVertex(device const packed_float3 *dirs [[buffer(0)]],
@@ -167,6 +168,7 @@ fragment float4 atmoFragment(AtmoOut in [[stage_in]],
     // scattered by the haze in its own tint, broadest at the limb.
     col += P.cloudColor * P.sunColor * sum * P.haze * 0.9 * (0.3 + phaseM * 2.0) / max(H, 1e-4) * 0.02 * groundW;
     col += aur * P.aurora * 14.0 / max(top - 1.0, 1e-4);
+    col *= U.weight;
     // Output dither of ±0.5 LSB in display (sRGB-like) space, so it hides the
     // 8-bit steps of the smooth twilight gradient without adding grain to
     // the dark night side.

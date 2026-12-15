@@ -82,13 +82,16 @@ struct GPUSkyUniforms {
     var top: Float = 1
     var sunIntensity: Float = 20
     var ozone: Float = 0
+    var weight: Float = 1
 }
 
 struct GPUShellUniforms {
     var camRelCentre: SIMD3<Float>
     var radius: Float
     var mode: Int32
-    var pad: SIMD3<Float> = .zero
+    /// Atmosphere: share left to the orbital shell while the surface sky blends in.
+    var weight: Float = 1
+    var pad: SIMD2<Float> = .zero
 }
 
 /// Bytes per SurfaceVertex (position, normal, colour, cloud, morph, style, shadow, lights, urban, skyglow = 88).

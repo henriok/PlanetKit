@@ -13,6 +13,7 @@ struct SkyUniforms {
     float top;             // atmosphere top radius
     float sunIntensity;
     float ozone;           // ozone absorption scale (planet radius in m × density); 0 = none
+    float weight;          // blend against the orbital shell (1 = sky pass only)
 };
 
 struct SkyOut { float4 position [[position]]; float2 ndc; };
@@ -79,5 +80,5 @@ fragment float4 skyFragment(SkyOut in [[stage_in]],
         sumR += tr * dR; sumM += tr * dM;
     }
     float3 col = (sumR * S.betaR * phaseR + sumM * S.betaM * phaseM) * P.sunColor * S.sunIntensity;
-    return float4(toneMap(col), 0);
+    return float4(toneMap(col) * S.weight, 0);
 }

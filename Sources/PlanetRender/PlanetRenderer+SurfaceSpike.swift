@@ -67,11 +67,13 @@ extension PlanetRenderer {
         let camPos = upW * (groundR + max(s.heightAboveGroundM, 0.1) * metre)
         let frame = SurfaceFrame(up: upW, axis: rotD * SIMD3(0, 1, 0))
         let forward = frame.direction(headingDeg: s.headingDeg, pitchDeg: s.pitchDeg)
+        // Screen-up tilts with the pitch (no roll); stays valid looking straight down.
+        let upV = frame.direction(headingDeg: s.headingDeg, pitchDeg: s.pitchDeg + 90)
         // A quarter of the eye height, as in orbit; reversed-Z float depth keeps the far range.
         let near = Float(max(s.heightAboveGroundM, 0.1) * 0.25 * metre)
         let aspect = Float(size.width / max(size.height, 1))
         let proj = reversedInfinitePerspective(fovY: 50 * .pi / 180, aspect: aspect, near: near)
-        let view = lookAt(eye: .zero, target: SIMD3<Float>(forward), up: SIMD3<Float>(upW))
+        let view = lookAt(eye: .zero, target: SIMD3<Float>(forward), up: SIMD3<Float>(upV))
         return FrameSetup(rot: rot, rotD: rotD, camPos: camPos, camLocal: rotD.transpose * camPos,
                           altitude: simd_length(camPos) - 1, near: near, aspect: aspect,
                           proj: proj, view: view, forward: forward)
@@ -79,6 +81,53 @@ extension PlanetRenderer {
 
     /// Sea level in the same units as `terrainHeights(at:octaves:)`.
     @_spi(SurfaceSpike) public var spikeWaterLevel: Float { waterLevel }
+
+    /// Share of the surface sky pass at a height above ground: 1 below 1 km,
+    /// 0 above 20 km, log-smooth in between. The orbital shell takes the rest.
+    @_spi(SurfaceSpike)
+    public static func spikeSkyWeight(heightAboveGroundM h: Double) -> Double {
+        let x = (log(max(h, 1)) - log(1000.0)) / (log(20_000.0) - log(1000.0))
+        let c = min(max(x, 0), 1)
+        return 1 - c * c * (3 - 2 * c)
+    }
+
+    /// Surface observer straight below an orbit camera, at the camera's altitude,
+    /// looking at the planet centre (the orbit view). Uses the current planet rotation.
+    @_spi(SurfaceSpike)
+    public func spikeSurfaceCamera(below orbit: OrbitCamera) -> SurfaceSpikeCamera {
+        let f = frameSetup(size: CGSize(width: 1, height: 1))
+        let local = f.rotD.transpose * orbit.direction
+        return SurfaceSpikeCamera(latitudeDeg: asin(min(max(local.y, -1), 1)) * 180 / .pi,
+                                  longitudeDeg: atan2(local.z, local.x) * 180 / .pi,
+                                  heightAboveGroundM: orbit.altitude * spec.radiusKm * 1000,
+                                  headingDeg: 0, pitchDeg: -90)
+    }
+
+    /// Camera on the path from `start` (usually `spikeSurfaceCamera(below:)`) to `end`
+    /// at `t` in 0...1. Height is interpolated logarithmically, position along the
+    /// great circle; the view stays on the ground below until the last part of the
+    /// descent, then turns up towards `end`'s heading and pitch.
+    @_spi(SurfaceSpike)
+    public static func spikeTransition(from start: SurfaceSpikeCamera, to end: SurfaceSpikeCamera,
+                                       t: Double) -> SurfaceSpikeCamera {
+        let u = min(max(t, 0), 1)
+        let ease = u * u * (3 - 2 * u)
+        let a = start.localDirection, b = end.localDirection
+        let angle = acos(min(max(simd_dot(a, b), -1), 1))
+        // Ground track covered early, so the last part is a vertical descent.
+        let k = min(ease * 1.5, 1)
+        let dir = angle < 1e-9 ? b : simd_normalize(a * sin((1 - k) * angle) + b * sin(k * angle))
+        let h = exp(log(max(start.heightAboveGroundM, 0.1)) * (1 - ease) + log(max(end.heightAboveGroundM, 0.1)) * ease)
+        let turn = max(0, (u - 0.6) / 0.4)
+        let look = turn * turn * (3 - 2 * turn)
+        var dh = (end.headingDeg - start.headingDeg).truncatingRemainder(dividingBy: 360)
+        if dh > 180 { dh -= 360 } else if dh < -180 { dh += 360 }
+        return SurfaceSpikeCamera(latitudeDeg: asin(min(max(dir.y, -1), 1)) * 180 / .pi,
+                                  longitudeDeg: atan2(dir.z, dir.x) * 180 / .pi,
+                                  heightAboveGroundM: h,
+                                  headingDeg: start.headingDeg + dh * min(ease * 1.5, 1),
+                                  pitchDeg: start.pitchDeg + (end.pitchDeg - start.pitchDeg) * look)
+    }
 
     /// Earth-like physical scattering scaled by the spec's density, in planet radii.
     /// Rayleigh 8 km / Mie 1.2 km scale heights; coefficients at sea level per metre.

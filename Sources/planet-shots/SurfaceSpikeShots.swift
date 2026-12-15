@@ -9,7 +9,8 @@ import simd
 @MainActor
 enum SurfaceSpikeShots {
     static func run(device: MTLDevice, fab: String, outDir: URL, width: Int, height: Int) throws {
-        let spec = PlanetSpec.preset(FABCode(fab)!, seed: 0x5EED)
+        var spec = PlanetSpec.preset(FABCode(fab)!, seed: 0x5EED)
+        if ProcessInfo.processInfo.environment["NO_CLOUDS"] != nil { spec.cloudCoverage = 0 }
         let renderer = try PlanetRenderer(device: device, spec: spec)
         try renderer.prepareOffscreen()
         renderer.spinSpeed = 0
@@ -28,6 +29,10 @@ enum SurfaceSpikeShots {
         }
         print(String(format: "surface spike %@: site lat %.0f lon %.0f", fab, site.lat, site.lon))
 
+        if let n = ProcessInfo.processInfo.environment["TRANSITION"].flatMap(Int.init) {
+            try transition(renderer, site: site, frames: n, fab: fab, outDir: outDir, width: width, height: height)
+            return
+        }
         let cases: [(name: String, sunAlt: Double, pitch: Double)] = [
             ("noon", 60, 5), ("ground", 60, -35), ("sunset", 1.5, 1), ("dusk", -3, 2), ("midnight", -40, 20)
         ]
@@ -44,6 +49,35 @@ enum SurfaceSpikeShots {
                          c.name, c.sunAlt, renderer.spikeSunTransmittance.x, renderer.spikeSunTransmittance.y,
                          renderer.spikeSunTransmittance.z,
                          renderer.patchCount, Date().timeIntervalSince(t0), url.lastPathComponent))
+        }
+    }
+
+    /// Descent from a 1.3-radii orbit to 2 m over `site` in `frames` steps, mid-morning
+    /// sun in the east. Writes every frame plus mean colour per frame (to spot jumps).
+    static func transition(_ r: PlanetRenderer, site: (lat: Double, lon: Double), frames: Int, fab: String,
+                           outDir: URL, width: Int, height: Int) throws {
+        let end = SurfaceSpikeCamera(latitudeDeg: site.lat, longitudeDeg: site.lon, heightAboveGroundM: 2,
+                                     headingDeg: 90, pitchDeg: 5)
+        // Start orbit over a point 25° west of the site.
+        var orbit = OrbitCamera()
+        orbit.altitude = 1.3
+        r.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: site.lat, longitudeDeg: site.lon - 25)
+        r.sunDirection = r.spikeSunDirection(altitudeDeg: 30, azimuthDeg: 90) ?? r.sunDirection
+        var start = end
+        // TRANSITION_VERTICAL=1: straight down over the site (isolates height effects from the ground track).
+        if ProcessInfo.processInfo.environment["TRANSITION_VERTICAL"] == nil { start.longitudeDeg -= 25 }
+        start.heightAboveGroundM = orbit.altitude * r.spec.radiusKm * 1000
+        start.pitchDeg = -90
+        let dir = outDir.appendingPathComponent("SV-\(fab)-transition")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for i in 0..<frames {
+            let t = Double(i) / Double(max(frames - 1, 1))
+            r.surfaceSpike = PlanetRenderer.spikeTransition(from: start, to: end, t: t)
+            let url = dir.appendingPathComponent(String(format: "%03d.png", i))
+            try r.capturePNG(to: url, width: width, height: height, maxFrames: 120)
+            let c = r.surfaceSpike!
+            print(String(format: "  t=%.3f h=%10.0f m  pitch %+5.1f  sky weight %.2f", t, c.heightAboveGroundM,
+                         c.pitchDeg, PlanetRenderer.spikeSkyWeight(heightAboveGroundM: c.heightAboveGroundM)))
         }
     }
 }

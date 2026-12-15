@@ -94,4 +94,55 @@ import Testing
         #expect(low.x < high.x && low.x > low.z * 10, "low sun is dimmer and red")
         #expect(below == .zero)
     }
+
+    @Test func skyWeightBlendsSmoothlyBetweenOneAndTwentyKilometres() {
+        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 2) == 1)
+        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 1000) == 1)
+        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 20_000) == 0)
+        #expect(PlanetRenderer.spikeSkyWeight(heightAboveGroundM: 1e7) == 0)
+        var last = 1.0
+        for h in stride(from: 1000.0, through: 20_000, by: 250) {
+            let w = PlanetRenderer.spikeSkyWeight(heightAboveGroundM: h)
+            #expect(w <= last && last - w < 0.05, "monotonic without steps at \(h) m")
+            last = w
+        }
+    }
+
+    @Test func transitionEndsMatchAndHeightFallsMonotonically() {
+        let end = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15, heightAboveGroundM: 2, headingDeg: 90, pitchDeg: 5)
+        let start = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: -10, heightAboveGroundM: 8e6, headingDeg: 90, pitchDeg: -90)
+        let a = PlanetRenderer.spikeTransition(from: start, to: end, t: 0)
+        let b = PlanetRenderer.spikeTransition(from: start, to: end, t: 1)
+        #expect(abs(a.heightAboveGroundM - 8e6) < 1 && abs(a.pitchDeg + 90) < 1e-9)
+        #expect(abs(b.heightAboveGroundM - 2) < 1e-6 && abs(b.pitchDeg - 5) < 1e-9)
+        #expect(abs(b.latitudeDeg - 20) < 1e-6 && abs(b.longitudeDeg - 15) < 1e-6)
+        var h = Double.infinity
+        for i in 0...100 {
+            let c = PlanetRenderer.spikeTransition(from: start, to: end, t: Double(i) / 100)
+            #expect(c.heightAboveGroundM <= h)
+            h = c.heightAboveGroundM
+        }
+    }
+
+    /// Straight descent through the blend band: mean brightness must not jump.
+    @Test func blendBandHasNoBrightnessStep() throws {
+        guard let r = try renderer() else { return }
+        r.spec.cloudCoverage = 0
+        r.sunDirection = try #require({ () -> SIMD3<Double>? in
+            r.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15)
+            return r.spikeSunDirection(altitudeDeg: 30, azimuthDeg: 90)
+        }())
+        var lums: [Double] = []
+        for h in [40_000.0, 20_000, 10_000, 5000, 2500, 1000, 500] {
+            r.surfaceSpike = SurfaceSpikeCamera(latitudeDeg: 20, longitudeDeg: 15, heightAboveGroundM: h, pitchDeg: -90)
+            let img = try r.captureImage(width: 160, height: 100, maxFrames: 60)
+            let m = band(img, 0, 1)
+            lums.append(0.3 * m.r + 0.59 * m.g + 0.11 * m.b)
+        }
+        // Brightness falls steadily (less haze below the camera); a blend fault would
+        // show as a reversal or a step far larger than its neighbours.
+        let steps = zip(lums, lums.dropFirst()).map { $0 - $1 }
+        #expect(steps.allSatisfy { $0 > -1 }, "no brightening on the way down: \(lums)")
+        #expect(steps.allSatisfy { $0 < 12 }, "no large step: \(lums)")
+    }
 }
