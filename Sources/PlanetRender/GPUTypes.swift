@@ -71,6 +71,19 @@ struct GPUDrawPatch {
     var pad: Float = 0
 }
 
+/// Surface view spike sky (55_Sky.metal `SkyUniforms`).
+struct GPUSkyUniforms {
+    var invViewProj = float4x4(1)
+    var camRelCentre = SIMD3<Float>()
+    var hR: Float = 0
+    var betaR = SIMD3<Float>()
+    var hM: Float = 0
+    var betaM: Float = 0
+    var top: Float = 1
+    var sunIntensity: Float = 20
+    var ozone: Float = 0
+}
+
 struct GPUShellUniforms {
     var camRelCentre: SIMD3<Float>
     var radius: Float

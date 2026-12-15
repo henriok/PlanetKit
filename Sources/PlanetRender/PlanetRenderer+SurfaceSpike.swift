@@ -80,6 +80,28 @@ extension PlanetRenderer {
     /// Sea level in the same units as `terrainHeights(at:octaves:)`.
     @_spi(SurfaceSpike) public var spikeWaterLevel: Float { waterLevel }
 
+    /// Earth-like physical scattering scaled by the spec's density, in planet radii.
+    /// Rayleigh 8 km / Mie 1.2 km scale heights; coefficients at sea level per metre.
+    func spikeSkyUniforms(invViewProj: simd_float4x4, camRelCentre: SIMD3<Float>) -> GPUSkyUniforms {
+        let rM = spec.radiusKm * 1000
+        let d = Double(spec.atmosphereDensity)
+        // Tint: Rayleigh ratios nudged towards the spec's air colour.
+        let earth = SIMD3<Double>(5.8e-6, 13.5e-6, 33.1e-6)
+        let c = SIMD3<Double>(spec.atmosphereColor)
+        let tint = simd_mix(SIMD3<Double>(1, 1, 1), c / max(c.max(), 1e-3) * 1.5, SIMD3(repeating: 0.25))
+        var u = GPUSkyUniforms()
+        u.invViewProj = invViewProj
+        u.camRelCentre = camRelCentre
+        u.hR = Float(8000 / rM)
+        u.hM = Float(1200 / rM)
+        u.betaR = SIMD3<Float>(earth * tint * d * rM)
+        u.betaM = Float(21e-6 * d * rM)
+        u.top = Float(1 + 80_000 / rM)
+        u.sunIntensity = 9
+        u.ozone = Float(rM * d)
+        return u
+    }
+
     /// World direction for a sun at the given altitude and azimuth (degrees) seen
     /// from the spike observer, for `sunDirection`. Uses the current planet rotation.
     @_spi(SurfaceSpike)

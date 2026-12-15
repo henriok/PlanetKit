@@ -147,6 +147,16 @@ extension PlanetRenderer {
         }
 
         let camRelCentre = SIMD3<Float>(-camPos)
+        // Surface view spike (#4): physical sky from inside the atmosphere, added over the stars.
+        if surfaceSpike != nil && spec.atmosphereDensity > 0.01 && !skippedPasses.contains(.atmosphere) {
+            var s = spikeSkyUniforms(invViewProj: (proj * view).inverse, camRelCentre: camRelCentre)
+            enc.setRenderPipelineState(pipelines.sky)
+            enc.setDepthStencilState(pipelines.noDepth)
+            enc.setCullMode(.none)
+            enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+            enc.setFragmentBytes(&s, length: MemoryLayout<GPUSkyUniforms>.stride, index: 2)
+            enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
         // Rings behind the planet are drawn with depth test, so order does not matter much.
         // Surface patches.
         if !skippedPasses.contains(.surface) {
@@ -201,7 +211,7 @@ extension PlanetRenderer {
         }
 
         // Atmosphere glow (additive, view-dependent).
-        if spec.atmosphereDensity > 0.01 && !skippedPasses.contains(.atmosphere) {
+        if spec.atmosphereDensity > 0.01 && surfaceSpike == nil && !skippedPasses.contains(.atmosphere) {
             enc.setRenderPipelineState(pipelines.atmosphere)
             enc.setDepthStencilState(pipelines.depthRead)
             enc.setCullMode(.none)
