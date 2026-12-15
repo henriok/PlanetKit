@@ -85,6 +85,15 @@ if let list = ProcessInfo.processInfo.environment["REVIEW"] {
     }
     exit(0)
 }
+// Surface view spike (#4): SURFACE=1 [SURFACE_FAB=FAC] renders eye-height shots
+// at noon, dusk and midnight over land, looking towards the sun's azimuth.
+if ProcessInfo.processInfo.environment["SURFACE"] != nil {
+    try MainActor.assumeIsolated {
+        try SurfaceSpikeShots.run(device: device, fab: ProcessInfo.processInfo.environment["SURFACE_FAB"] ?? "FAC",
+                                  outDir: outDir, width: width, height: height)
+    }
+    exit(0)
+}
 for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     var spec = PlanetSpec.preset(FABCode(shot.fab)!, seed: 0x5EED)
     if let b = shot.body, let e = Catalogue.entry(named: b) { spec = e.spec(seed: 0x5EED) }

@@ -53,5 +53,9 @@ import simd
     let s = PlanetSystem.sol
     let back = try JSONDecoder().decode(PlanetSystem.self, from: JSONEncoder().encode(s))
     #expect(back == s)
-    #expect(s.bodies.count == 6)
+    #expect(s.bodies.count == 8)
+    // Planets in order of distance, inner and outer ones apart on screen.
+    #expect(s.bodies.map(\.spec.name) == ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"])
+    let radii = s.bodies.map { SystemLayout.orbitRadius(au: $0.orbitAU) }
+    for (a, b) in zip(radii, radii.dropFirst()) { #expect(b - a > 2) }
 }

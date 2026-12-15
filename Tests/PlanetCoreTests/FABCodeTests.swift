@@ -91,7 +91,8 @@ import Testing
 
     @Test func calibrationBodiesMatchTheDocument() {
         let expected = ["Earth": "FAC", "Moon": "ACA", "Mars": "EBA", "Venus": "EEA", "Europa": "CCA",
-                        "Titan": "BGA", "Phobos": "MCA", "Jupiter": "TFA", "Saturn": "SFA", "Neptune": "QFA"]
+                        "Titan": "BGA", "Phobos": "MCA", "Jupiter": "TFA", "Saturn": "SFA", "Neptune": "QFA",
+                        "Mercury": "ACA", "Uranus": "QFA"]
         for (name, code) in expected { #expect(Catalogue.entry(named: name)?.code.description == code, "\(name)") }
     }
 
