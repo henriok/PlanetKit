@@ -3,8 +3,8 @@ import Foundation
 /// Canonical seeds shared by PlanetKit, PlanetGen and Galaxy Simulator.
 ///
 /// The same star id and body id give the same seed on every machine, launch
-/// and Swift version, so every host renders the same continents. Catalogue
-/// bodies (Sol) keep their own seed, `PlanetSpec.defaultSeed`.
+/// and Swift version, so every host renders the same continents. Sol's
+/// planets follow the same rule with star id `"sun"`.
 public enum PlanetSeed {
     /// Current derivation recipe. A new recipe gets a new version; old
     /// versions stay available so saved systems keep their look.

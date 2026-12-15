@@ -9,8 +9,8 @@ import Foundation
 /// golden fixtures in `RenderContractFixtures`).
 ///
 /// Rules:
-/// - **Seed:** `facts.seed`, else the catalogue seed for Sol bodies, else
-///   `PlanetSeed.derive(starId:bodyId:)`.
+/// - **Seed:** `facts.seed`, else `PlanetSeed.derive(starId:bodyId:)` for
+///   every body, Sol's planets included (star id `"sun"`).
 /// - **Look:** a catalogue body (Sol, matching name and FAB code) starts from
 ///   its catalogue spec; any other body from `PlanetSpec.preset`.
 /// - **Civilisation:** only catalogue bodies keep the preset's population
@@ -77,7 +77,7 @@ public enum RenderContract {
     public static func bodySpec(_ facts: BodyFacts, starId: String?) -> PlanetSpec {
         var s: PlanetSpec
         if let entry = catalogueEntry(for: facts, starId: starId) {
-            s = entry.spec(seed: facts.seed ?? PlanetSpec.defaultSeed)
+            s = entry.spec(seed: facts.seed ?? PlanetSeed.derive(starId: starId ?? "", bodyId: facts.id))
             if facts.civilisation == false { s.population = 0; s.techLevel = 0 }
         } else {
             let seed = facts.seed ?? PlanetSeed.derive(starId: starId ?? "", bodyId: facts.id)

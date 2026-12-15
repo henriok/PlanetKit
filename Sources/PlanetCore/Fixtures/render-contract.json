@@ -8,7 +8,7 @@
         "insolation" : 6.676949,
         "population" : 0,
         "radiusKm" : 2440,
-        "seed" : 24301,
+        "seed" : 9138007609660951159,
         "starAngularDiameterDeg" : 1.3769482,
         "starTemperatureK" : 5772
       },
@@ -38,7 +38,7 @@
         "insolation" : 1.9290123,
         "population" : 0,
         "radiusKm" : 6052,
-        "seed" : 24301,
+        "seed" : 1905838486603343343,
         "starAngularDiameterDeg" : 0.740135,
         "starTemperatureK" : 5772
       },
@@ -68,7 +68,7 @@
         "insolation" : 1,
         "population" : 0.45,
         "radiusKm" : 6371,
-        "seed" : 24301,
+        "seed" : 16782511903954566734,
         "starAngularDiameterDeg" : 0.53290075,
         "starTemperatureK" : 5772
       },
@@ -98,7 +98,7 @@
         "insolation" : 0.43282548,
         "population" : 0,
         "radiusKm" : 3390,
-        "seed" : 24301,
+        "seed" : 2160459675576924331,
         "starAngularDiameterDeg" : 0.35059404,
         "starTemperatureK" : 5772
       },
@@ -128,7 +128,7 @@
         "insolation" : 0.03698225,
         "population" : 0,
         "radiusKm" : 69911,
-        "seed" : 24301,
+        "seed" : 9752558561296270591,
         "starAngularDiameterDeg" : 0.102481626,
         "starTemperatureK" : 5772
       },
@@ -158,7 +158,7 @@
         "insolation" : 0.010896048,
         "population" : 0,
         "radiusKm" : 58232,
-        "seed" : 24301,
+        "seed" : 5024110028645030469,
         "starAngularDiameterDeg" : 0.05562678,
         "starTemperatureK" : 5772
       },
@@ -188,7 +188,7 @@
         "insolation" : 0.0027126735,
         "population" : 0,
         "radiusKm" : 25559,
-        "seed" : 24301,
+        "seed" : 6880193408099861926,
         "starAngularDiameterDeg" : 0.027755449,
         "starTemperatureK" : 5772
       },
@@ -218,7 +218,7 @@
         "insolation" : 0.0011037405,
         "population" : 0,
         "radiusKm" : 24622,
-        "seed" : 24301,
+        "seed" : 16697530744282559199,
         "starAngularDiameterDeg" : 0.017704472,
         "starTemperatureK" : 5772
       },

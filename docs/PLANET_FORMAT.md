@@ -73,7 +73,7 @@ opens to exactly the planets the writer showed. Implementation:
   "system": { "name": "Sol", "starId": "sun", "starTemperatureK": 5772, "starRadiusSolar": 1,
               "starLuminositySolar": 1, "starMassSolar": 1, "spectralClass": "G2V",
               "bodies": [ { "id": "earth", "orbitAU": 1, "phase": 0.4, "inclinationDeg": 0,
-                            "spec": { "fab": "FAC", "seed": 24301, "name": "Earth" } } ] } }
+                            "spec": { "fab": "FAC", "seed": 16782511903954566734, "name": "Earth" } } ] } }
 ```
 
 | Field | Meaning |
@@ -92,9 +92,9 @@ conforming to `public.json`. Read and write with `PlanetDocument.read(from:)`
 Every app turns a star and a body into a spec the same way, through
 `RenderContract` (see the type documentation for the full rules):
 
-- **Seed:** an explicit seed (for example from `PlanetForge`), else the
-  catalogue seed for Sol bodies, else `PlanetSeed.derive(starId:bodyId:)`
-  (FNV-1a 64 of `"<starId>/<bodyId>"`).
+- **Seed:** an explicit seed (for example from `PlanetForge`), else
+  `PlanetSeed.derive(starId:bodyId:)` (FNV-1a 64 of `"<starId>/<bodyId>"`)
+  for every body, Sol's planets included (`"sun/earth"`).
 - **Look:** Sol bodies (matching name and FAB code) use the catalogue spec;
   every other body the FAB preset. Only catalogue bodies have civilisation
   unless the host asks for it.

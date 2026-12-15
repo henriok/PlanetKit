@@ -26,7 +26,8 @@ import Testing
     @Test func solBodiesKeepTheCatalogueLook() {
         let earth = BodyFacts(id: "earth", name: "Earth", fab: FABCode("FAC")!, orbitAU: 1)
         let spec = RenderContract.spec(earth, in: .sol)
-        #expect(spec.seed == PlanetSpec.defaultSeed)
+        #expect(spec.seed == PlanetSeed.derive(starId: "sun", bodyId: "earth"))
+        #expect(spec.seed == Catalogue.entry(named: "Earth")!.seed)
         #expect(spec.population > 0, "Earth keeps its cities")
         #expect(spec == PlanetSystem.sol.spec(of: PlanetSystem.sol.bodies[2]))
         var dark = earth; dark.civilisation = false

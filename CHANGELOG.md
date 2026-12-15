@@ -29,6 +29,11 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - Uranus has its narrow rings; Saturn and Neptune their real axial tilts.
 
 ### Changed
+- **Sol's planets get new looks:** catalogue bodies no longer share the
+  fixed seed `0x5EED`; each derives its seed like any other body, from star
+  id `"sun"` and its body id (`PlanetSeed.derive(starId: "sun", bodyId: "earth")`).
+  `CatalogueEntry.spec()` uses that seed; pass `spec(seed: PlanetSpec.defaultSeed)`
+  for the old continents. `.planet` files keep the seed they store.
 - `PlanetSystem` and `SystemBody` JSON gain `starId` and `id`; files from
   0.5.x still load (ids default to a slug of the body name).
 
