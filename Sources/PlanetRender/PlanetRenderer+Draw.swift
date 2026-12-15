@@ -67,7 +67,7 @@ extension PlanetRenderer {
             SIMD3<Double>(Double(rot.columns.0.x), Double(rot.columns.0.y), Double(rot.columns.0.z)),
             SIMD3<Double>(Double(rot.columns.1.x), Double(rot.columns.1.y), Double(rot.columns.1.z)),
             SIMD3<Double>(Double(rot.columns.2.x), Double(rot.columns.2.y), Double(rot.columns.2.z)))
-        if let s = surfaceSpike { return surfaceFrameSetup(s, size: size, rot: rot, rotD: rotD) }
+        if let s = surface { return surfaceFrameSetup(s, size: size, rot: rot, rotD: rotD) }
 
         // Camera in world (double precision), never below the terrain.
         var camPos = camera.position
@@ -109,11 +109,12 @@ extension PlanetRenderer {
 
         // Select and resolve patches. Split until one grid cell covers about
         // `pixelsPerCell` pixels, so all detail is real geometry.
-        let focalPx = Double(size.height) * 0.5 / tan(25.0 * .pi / 180)
+        let halfFov = min(max(surface?.fovYDeg ?? 50, 5), 120) / 2 * .pi / 180
+        let focalPx = Double(size.height) * 0.5 / tan(halfFov)
         selector.grazingFloor = grazingDetailFloor
         selector.detail = focalPx / Double(PatchCache.grid - 1) / (pixelsPerCell * qualityScale)
         // View cone in the planet frame: half the screen diagonal plus margin.
-        let halfDiag = atan(tan(25.0 * .pi / 180) * (1 + Double(aspect * aspect)).squareRoot()) + 0.05
+        let halfDiag = atan(tan(halfFov) * (1 + Double(aspect * aspect)).squareRoot()) + 0.05
         let keys = selector.select(cameraLocal: camLocal, forward: rotD.transpose * forward, halfAngle: halfDiag)
         let drawn = cache.resolve(keys, params: p, plates: platesBuffer, field: fieldBuffer,
                                   camera: camLocal)
@@ -137,14 +138,14 @@ extension PlanetRenderer {
         }
 
         // The star's disc at its angular size; the planet drawn next covers it.
-        // Surface view spike (#4): share of the physical surface sky (0 in orbit).
-        let skyWeight = surfaceSpike.map { Self.spikeSkyWeight(heightAboveGroundM: $0.heightAboveGroundM) } ?? 0
+        // Surface view (#4): share of the physical surface sky (0 in orbit).
+        let skyWeight = surface.map { SurfaceCamera.skyWeight(heightAboveGroundM: $0.heightAboveGroundM) } ?? 0
         if !skippedPasses.contains(.sun) {
             // Seen from the ground, the disc shines through the air: dim and redden it.
             // From orbit the shell already handles the limb.
             var sunP = p
-            if surfaceSpike != nil && skyWeight > 0 {
-                let tr = spikeSunTransmittance(camPos: camPos)
+            if surface != nil && skyWeight > 0 {
+                let tr = sunTransmittance(camPos: camPos)
                 sunP.sunColor *= simd_mix(SIMD3<Float>(repeating: 1), tr, SIMD3(repeating: Float(skyWeight)))
             }
             enc.setRenderPipelineState(pipelines.sun)
@@ -156,11 +157,12 @@ extension PlanetRenderer {
         }
 
         let camRelCentre = SIMD3<Float>(-camPos)
-        // Surface view spike (#4): physical sky from inside the atmosphere, added over the
+        // Surface view (#4): physical sky from inside the atmosphere, added over the
         // stars. Between 1 and 20 km it shares the light with the orbital shell.
         if skyWeight > 0.001 && spec.atmosphereDensity > 0.01 && !skippedPasses.contains(.atmosphere) {
-            var s = spikeSkyUniforms(invViewProj: (proj * view).inverse, camRelCentre: camRelCentre)
+            var s = skyUniforms(invViewProj: (proj * view).inverse, camRelCentre: camRelCentre)
             s.weight = Float(skyWeight)
+            s.transmit = skyTransmittance ? 1 : 0
             enc.setRenderPipelineState(pipelines.sky)
             enc.setDepthStencilState(pipelines.noDepth)
             enc.setCullMode(.none)

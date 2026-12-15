@@ -25,7 +25,8 @@ extension PlanetRenderer {
         let saved = skippedPasses
         if !options.drawStars { skippedPasses.insert(.stars) }
         if !options.drawSun { skippedPasses.insert(.sun) }
-        defer { skippedPasses = saved }
+        skyTransmittance = options.skyTransmittance
+        defer { skippedPasses = saved; skyTransmittance = false }
         encode(cmd: commandBuffer, pass: pass, size: size, using: pipes)
         commandBuffer.addCompletedHandler { [gpuTimer] cb in
             gpuTimer.record((cb.gpuEndTime - cb.gpuStartTime) * 1000)
@@ -42,7 +43,7 @@ extension PlanetRenderer {
     public func cameraMatrices(size: CGSize) -> CameraMatrices {
         let f = frameSetup(size: size)
         return CameraMatrices(view: f.view, projection: f.proj, position: f.camPos,
-                              fovY: 50 * .pi / 180, cameraRelative: true)
+                              fovY: (surface?.fovYDeg ?? 50) * .pi / 180, cameraRelative: true)
     }
 }
 

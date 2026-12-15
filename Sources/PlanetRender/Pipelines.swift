@@ -10,7 +10,7 @@ struct Pipelines {
     let stars: MTLRenderPipelineState
     let sun: MTLRenderPipelineState
     let guides: MTLRenderPipelineState
-    /// Surface view spike (#4): full-screen sky from inside the atmosphere.
+    /// Surface view (#4): full-screen sky from inside the atmosphere.
     let sky: MTLRenderPipelineState
     let depthWrite: MTLDepthStencilState
     let depthRead: MTLDepthStencilState
@@ -55,7 +55,7 @@ struct Pipelines {
         stars = try make("starVertex", "starFragment", blend: .additive)
         sun = try make("sunVertex", "sunFragment", blend: .additive)
         guides = try make("guideVertex", "shellFragment", blend: .premultiplied)
-        sky = try make("skyVertex", "skyFragment", blend: .additive)
+        sky = try make("skyVertex", "skyFragment", blend: .premultiplied)
 
         let dw = MTLDepthStencilDescriptor()
         dw.depthCompareFunction = .greater   // reversed-Z for precision

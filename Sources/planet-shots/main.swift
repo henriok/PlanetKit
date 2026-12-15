@@ -85,11 +85,11 @@ if let list = ProcessInfo.processInfo.environment["REVIEW"] {
     }
     exit(0)
 }
-// Surface view spike (#4): SURFACE=1 [SURFACE_FAB=FAC] renders eye-height shots
+// Surface view (#4): SURFACE=1 [SURFACE_FAB=FAC] renders eye-height shots
 // at noon, dusk and midnight over land, looking towards the sun's azimuth.
 if ProcessInfo.processInfo.environment["SURFACE"] != nil {
     try MainActor.assumeIsolated {
-        try SurfaceSpikeShots.run(device: device, fab: ProcessInfo.processInfo.environment["SURFACE_FAB"] ?? "FAC",
+        try SurfaceShots.run(device: device, fab: ProcessInfo.processInfo.environment["SURFACE_FAB"] ?? "FAC",
                                   outDir: outDir, width: width, height: height)
     }
     exit(0)
