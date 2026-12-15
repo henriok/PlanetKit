@@ -87,7 +87,7 @@ struct AsyncSummaryTests {
         let setupMs = (CACurrentMediaTime() - t0) * 1000
         #expect(r.summaries.count == sys.bodies.count)
         #expect(r.isBuildingSummaries)
-        #expect(setupMs < 250, "first frame ready after \(setupMs) ms")
+        #expect(setupMs < PerfBudget.ms(250), "first frame ready after \(setupMs) ms")
         try await waitUntilBuilt(r)
         #expect(cache.count == sys.bodies.count)
         let fresh = r.summaries
@@ -95,7 +95,7 @@ struct AsyncSummaryTests {
         try r.loadSystem(sys, cached: { spec, o in cache.get(spec, o) })
         try await waitUntilBuilt(r)
         #expect(r.summaries == fresh)
-        #expect(r.buildMs < 250, "cached reopen took \(r.buildMs) ms")
+        #expect(r.buildMs < PerfBudget.ms(250), "cached reopen took \(r.buildMs) ms")
     }
 
     @Test func setSummaryRejectsOtherSizes() throws {
