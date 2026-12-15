@@ -20,7 +20,7 @@ Requires macOS 15 or later on Apple Silicon (Metal 3.2), Swift 6.
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.1.0")
+.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.5.0")
 ```
 
 ```swift

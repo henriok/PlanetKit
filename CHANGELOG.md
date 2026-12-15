@@ -6,6 +6,8 @@ All notable changes to PlanetKit are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] – 2026-12-15
+
 ### Added
 - Non-blocking planet setup (#12):
   `PlanetRenderer(device:spec:globalFieldResolution:globalLayerSynchronous:)`
@@ -72,3 +74,7 @@ All notable changes to PlanetKit are documented here. The format follows
 ### Changed
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
+
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.5.0...main
+[0.5.0]: https://github.com/henriok/PlanetKit/compare/v0.1.0...v0.5.0
+[0.1.0]: https://github.com/henriok/PlanetKit/releases/tag/v0.1.0
