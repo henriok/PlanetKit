@@ -40,7 +40,7 @@ import simd
         try r.capturePNG(to: URL(fileURLWithPath: dir).appendingPathComponent("system-earth.png"), width: 1280, height: 800)
         r.frameSystem(); r.step(seconds: 1)
     }
-    #expect(out.gpuMs < 8)
+    #expect(out.gpuMs < PerfBudget.ms(8))
     // Hit test: Earth is where it was drawn.
     let earth = r.system.bodies.firstIndex { $0.spec.name == "Earth" }!
     let p = SystemLayout.position(of: r.system.bodies[earth], in: r.system, years: r.years)
