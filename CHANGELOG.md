@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.5.1] – 2026-12-15
+
 ### Added
 - Mercury and Uranus in the catalogue and in `PlanetSystem.sol`, which now
   holds all eight planets at their real semi-major axes and inclinations,
@@ -85,6 +87,7 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.5.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.5.1...main
+[0.5.1]: https://github.com/henriok/PlanetKit/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/henriok/PlanetKit/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/henriok/PlanetKit/releases/tag/v0.1.0
