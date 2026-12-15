@@ -44,19 +44,48 @@ public struct BodyFacts: Sendable, Equatable, Codable {
     public var civilisation: Bool?
     public var phase: Double
     public var inclinationDeg: Double
+    public var eccentricity: Double
+    public var argumentOfPeriapsisDeg: Double
+    public var longitudeOfAscendingNodeDeg: Double
 
     public enum Rings: Sendable, Equatable, Codable {
         case none
         case radii(inner: Float, outer: Float)
     }
 
+    /// `phase` is the mean anomaly at time 0 in radians; angles otherwise in
+    /// degrees (see `Orbit` for the frame).
     public init(id: String, name: String, fab: FABCode, orbitAU: Double, radiusKm: Double? = nil,
                 axialTiltDeg: Double? = nil, rings: Rings? = nil, seed: UInt64? = nil, civilisation: Bool? = nil,
-                phase: Double = 0, inclinationDeg: Double = 0) {
+                phase: Double = 0, inclinationDeg: Double = 0, eccentricity: Double = 0,
+                argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0) {
         self.id = id; self.name = name; self.fab = fab; self.orbitAU = orbitAU
         self.radiusKm = radiusKm; self.axialTiltDeg = axialTiltDeg; self.rings = rings
         self.seed = seed; self.civilisation = civilisation
-        self.phase = phase; self.inclinationDeg = inclinationDeg
+        self.phase = phase; self.inclinationDeg = inclinationDeg; self.eccentricity = eccentricity
+        self.argumentOfPeriapsisDeg = argumentOfPeriapsisDeg; self.longitudeOfAscendingNodeDeg = longitudeOfAscendingNodeDeg
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, fab, orbitAU, radiusKm, axialTiltDeg, rings, seed, civilisation, phase, inclinationDeg
+        case eccentricity, argumentOfPeriapsisDeg, longitudeOfAscendingNodeDeg
+    }
+
+    /// Orbital elements are optional in JSON (0 = circular, in the plane).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id), name: try c.decode(String.self, forKey: .name),
+                  fab: try c.decode(FABCode.self, forKey: .fab), orbitAU: try c.decode(Double.self, forKey: .orbitAU),
+                  radiusKm: try c.decodeIfPresent(Double.self, forKey: .radiusKm),
+                  axialTiltDeg: try c.decodeIfPresent(Double.self, forKey: .axialTiltDeg),
+                  rings: try c.decodeIfPresent(Rings.self, forKey: .rings),
+                  seed: try c.decodeIfPresent(UInt64.self, forKey: .seed),
+                  civilisation: try c.decodeIfPresent(Bool.self, forKey: .civilisation),
+                  phase: try c.decodeIfPresent(Double.self, forKey: .phase) ?? 0,
+                  inclinationDeg: try c.decodeIfPresent(Double.self, forKey: .inclinationDeg) ?? 0,
+                  eccentricity: try c.decodeIfPresent(Double.self, forKey: .eccentricity) ?? 0,
+                  argumentOfPeriapsisDeg: try c.decodeIfPresent(Double.self, forKey: .argumentOfPeriapsisDeg) ?? 0,
+                  longitudeOfAscendingNodeDeg: try c.decodeIfPresent(Double.self, forKey: .longitudeOfAscendingNodeDeg) ?? 0)
     }
 }
 
@@ -97,7 +126,9 @@ public enum RenderContract {
     /// A system body from facts.
     public static func body(_ facts: BodyFacts, starId: String?) -> SystemBody {
         SystemBody(id: facts.id, spec: bodySpec(facts, starId: starId), orbitAU: facts.orbitAU,
-                   phase: facts.phase, inclinationDeg: facts.inclinationDeg)
+                   phase: facts.phase, inclinationDeg: facts.inclinationDeg, eccentricity: facts.eccentricity,
+                   argumentOfPeriapsisDeg: facts.argumentOfPeriapsisDeg,
+                   longitudeOfAscendingNodeDeg: facts.longitudeOfAscendingNodeDeg)
     }
 
     /// The full render spec: body facts plus the star (temperature, insolation, star disc).

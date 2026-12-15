@@ -27,6 +27,12 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - Golden fixtures (`RenderContractFixtures.bundled`, `check(_:)`) for hosts to
   assert they render the reference bodies the same way.
 - Uranus has its narrow rings; Saturn and Neptune their real axial tilts.
+- Keplerian orbits: `SystemBody` and `BodyFacts` gain `eccentricity`,
+  `argumentOfPeriapsisDeg` and `longitudeOfAscendingNodeDeg` (`phase` is the
+  mean anomaly). `Orbit.positionAU(of:in:years:)`, `distanceAU` and
+  `eccentricAnomaly` give true positions; `SystemRenderer` draws and moves
+  planets along their ellipses. `PlanetSystem.sol` carries real J2000
+  elements for all eight planets. Missing elements read as 0 (circular).
 
 ### Changed
 - **Sol's planets get new looks:** catalogue bodies no longer share the

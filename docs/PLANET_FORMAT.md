@@ -80,9 +80,23 @@ opens to exactly the planets the writer showed. Implementation:
 | --- | --- |
 | `system.starId` | Stable catalogue id of the star; seeds of bodies derive from it |
 | `system.bodies[].id` | Stable body id within the system (missing in 0.5.x files: slug of the name) |
+| `system.bodies[].orbitAU` | Semi-major axis a, AU |
+| `system.bodies[].eccentricity` | e, 0 ≤ e < 1 (default 0) |
+| `system.bodies[].inclinationDeg` | i to the system plane, degrees (default 0) |
+| `system.bodies[].longitudeOfAscendingNodeDeg` | Ω from the system's +x axis, degrees (default 0) |
+| `system.bodies[].argumentOfPeriapsisDeg` | ω from the ascending node, degrees (default 0) |
+| `system.bodies[].phase` | Mean anomaly M at time 0, **radians** (default 0) |
 | `system.bodies[].spec` | A `.planet` spec, same rules as above |
 
-Validation and versioning follow `.planet`. Uniform type identifiers:
+Validation and versioning follow `.planet`.
+
+Orbit frame (`Orbit` in `PlanetCore`): y up, star at the origin, the system
+plane is x–z. With Ω = ω = 0 the periapsis lies on +x and bodies move from
++x towards +z; inclination tilts the orbit about the line of nodes.
+`Orbit.positionAU(of:in:years:)` gives the true position in AU, and
+`SystemLayout` keeps that direction while compressing the distance for display.
+
+Uniform type identifiers:
 `se.wannheden.planetgen.planet` and `se.wannheden.planetgen.system`, both
 conforming to `public.json`. Read and write with `PlanetDocument.read(from:)`
 / `write(to:)` and `PlanetSystemDocument.read(from:)` / `write(to:)`.

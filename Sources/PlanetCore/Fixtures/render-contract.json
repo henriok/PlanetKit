@@ -13,12 +13,15 @@
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "ACA",
         "id" : "mercury",
         "inclinationDeg" : 7,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Mercury",
         "orbitAU" : 0.387,
-        "phase" : 6
+        "phase" : 3.050660999560888
       },
       "star" : {
         "id" : "sun",
@@ -35,20 +38,23 @@
         "axialTiltDeg" : 177,
         "fab" : "EEA",
         "hasRings" : false,
-        "insolation" : 1.9290123,
+        "insolation" : 1.9130372,
         "population" : 0,
         "radiusKm" : 6052,
         "seed" : 1905838486603343343,
-        "starAngularDiameterDeg" : 0.740135,
+        "starAngularDiameterDeg" : 0.737064,
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "EEA",
         "id" : "venus",
-        "inclinationDeg" : 3.4,
+        "inclinationDeg" : 3.39,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Venus",
-        "orbitAU" : 0.72,
-        "phase" : 2.1
+        "orbitAU" : 0.723,
+        "phase" : 0.8805186076311393
       },
       "star" : {
         "id" : "sun",
@@ -73,12 +79,15 @@
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "FAC",
         "id" : "earth",
         "inclinationDeg" : 0,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Earth",
         "orbitAU" : 1,
-        "phase" : 0.4
+        "phase" : 6.2397266088049275
       },
       "star" : {
         "id" : "sun",
@@ -95,20 +104,23 @@
         "axialTiltDeg" : 25.2,
         "fab" : "EBA",
         "hasRings" : false,
-        "insolation" : 0.43282548,
+        "insolation" : 0.43055642,
         "population" : 0,
         "radiusKm" : 3390,
         "seed" : 2160459675576924331,
-        "starAngularDiameterDeg" : 0.35059404,
+        "starAngularDiameterDeg" : 0.34967387,
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "EBA",
         "id" : "mars",
-        "inclinationDeg" : 1.9,
+        "inclinationDeg" : 1.85,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Mars",
-        "orbitAU" : 1.52,
-        "phase" : 4
+        "orbitAU" : 1.524,
+        "phase" : 0.3387684078120993
       },
       "star" : {
         "id" : "sun",
@@ -125,20 +137,23 @@
         "axialTiltDeg" : 3,
         "fab" : "TFA",
         "hasRings" : false,
-        "insolation" : 0.03698225,
+        "insolation" : 0.036939614,
         "population" : 0,
         "radiusKm" : 69911,
         "seed" : 9752558561296270591,
-        "starAngularDiameterDeg" : 0.102481626,
+        "starAngularDiameterDeg" : 0.102422535,
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "TFA",
         "id" : "jupiter",
         "inclinationDeg" : 1.3,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Jupiter",
-        "orbitAU" : 5.2,
-        "phase" : 1.2
+        "orbitAU" : 5.203,
+        "phase" : 0.34295719801688573
       },
       "star" : {
         "id" : "sun",
@@ -155,20 +170,23 @@
         "axialTiltDeg" : 26.7,
         "fab" : "SFA",
         "hasRings" : true,
-        "insolation" : 0.010896048,
+        "insolation" : 0.010994524,
         "population" : 0,
         "radiusKm" : 58232,
         "seed" : 5024110028645030469,
-        "starAngularDiameterDeg" : 0.05562678,
+        "starAngularDiameterDeg" : 0.05587759,
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "SFA",
         "id" : "saturn",
-        "inclinationDeg" : 2.5,
+        "inclinationDeg" : 2.49,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Saturn",
-        "orbitAU" : 9.58,
-        "phase" : 5.3
+        "orbitAU" : 9.537,
+        "phase" : 5.541594908007196
       },
       "star" : {
         "id" : "sun",
@@ -185,20 +203,23 @@
         "axialTiltDeg" : 97.8,
         "fab" : "QFA",
         "hasRings" : true,
-        "insolation" : 0.0027126735,
+        "insolation" : 0.0027155015,
         "population" : 0,
         "radiusKm" : 25559,
         "seed" : 6880193408099861926,
-        "starAngularDiameterDeg" : 0.027755449,
+        "starAngularDiameterDeg" : 0.027769912,
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "QFA",
         "id" : "uranus",
-        "inclinationDeg" : 0.8,
+        "inclinationDeg" : 0.77,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Uranus",
-        "orbitAU" : 19.2,
-        "phase" : 1.9
+        "orbitAU" : 19.19,
+        "phase" : 2.4830799268123327
       },
       "star" : {
         "id" : "sun",
@@ -215,20 +236,23 @@
         "axialTiltDeg" : 28.3,
         "fab" : "QFA",
         "hasRings" : false,
-        "insolation" : 0.0011037405,
+        "insolation" : 0.001105944,
         "population" : 0,
         "radiusKm" : 24622,
         "seed" : 16697530744282559199,
-        "starAngularDiameterDeg" : 0.017704472,
+        "starAngularDiameterDeg" : 0.017722135,
         "starTemperatureK" : 5772
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "QFA",
         "id" : "neptune",
-        "inclinationDeg" : 1.8,
+        "inclinationDeg" : 1.77,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Neptune",
-        "orbitAU" : 30.1,
-        "phase" : 3.3
+        "orbitAU" : 30.07,
+        "phase" : 4.536285258858462
       },
       "star" : {
         "id" : "sun",
@@ -253,10 +277,13 @@
         "starTemperatureK" : 2566
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "FAC",
         "id" : "e",
         "inclinationDeg" : 0,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "TRAPPIST-1 e",
         "orbitAU" : 0.02925,
         "phase" : 0,
@@ -285,9 +312,12 @@
         "starTemperatureK" : 2566
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
         "fab" : "DCA",
         "id" : "h",
         "inclinationDeg" : 0,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "TRAPPIST-1 h",
         "orbitAU" : 0.0619,
         "phase" : 0,
@@ -316,10 +346,13 @@
         "starTemperatureK" : 3042
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 30,
+        "eccentricity" : 0,
         "fab" : "EBA",
         "id" : "b",
         "inclinationDeg" : 0,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Proxima Centauri b",
         "orbitAU" : 0.0485,
         "phase" : 0,
@@ -353,11 +386,14 @@
         "starTemperatureK" : 3042
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 16.915120447266972,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "ECA",
         "id" : "f0",
         "inclinationDeg" : 0.8245341869644066,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Proxima Centauri b (forged)",
         "orbitAU" : 0.01410373722346818,
         "phase" : 4.271076757760107,
@@ -387,11 +423,14 @@
         "starTemperatureK" : 3042
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 29.231484060657966,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "ACA",
         "id" : "f1",
         "inclinationDeg" : 0.785414857388295,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Proxima Centauri c (forged)",
         "orbitAU" : 0.01892219699049448,
         "phase" : 1.0974753806738533,
@@ -421,11 +460,14 @@
         "starTemperatureK" : 3042
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 23.341952800277635,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "GGA",
         "id" : "f2",
         "inclinationDeg" : 0.6630721164739827,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Proxima Centauri d (forged)",
         "orbitAU" : 0.02492264888616132,
         "phase" : 3.6421651364437633,
@@ -455,11 +497,14 @@
         "starTemperatureK" : 3195
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 18.124306081733273,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "ECA",
         "id" : "f0",
         "inclinationDeg" : 2.290713987418354,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Barnard's Star b (forged)",
         "orbitAU" : 0.01655006429991867,
         "phase" : 2.686140408424499,
@@ -489,11 +534,14 @@
         "starTemperatureK" : 3195
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 32.276372119345524,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "ECA",
         "id" : "f1",
         "inclinationDeg" : 1.4215197137503026,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Barnard's Star c (forged)",
         "orbitAU" : 0.022872177404421244,
         "phase" : 5.437613991806171,
@@ -523,11 +571,14 @@
         "starTemperatureK" : 3195
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 29.254229832497234,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "ICA",
         "id" : "f2",
         "inclinationDeg" : 1.6891962592553966,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Barnard's Star d (forged)",
         "orbitAU" : 0.03082666206850862,
         "phase" : 0.9981818213952222,
@@ -557,11 +608,14 @@
         "starTemperatureK" : 5344
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 26.46211948882425,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "RFA",
         "id" : "f0",
         "inclinationDeg" : 0.005928932405297998,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Tau Ceti b (forged)",
         "orbitAU" : 0.214573369507915,
         "phase" : 3.924539433394646,
@@ -591,11 +645,14 @@
         "starTemperatureK" : 5344
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 32.380277613479954,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "ACA",
         "id" : "f1",
         "inclinationDeg" : 0.3924386069013867,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Tau Ceti c (forged)",
         "orbitAU" : 0.3579162128113635,
         "phase" : 5.354507934043789,
@@ -625,11 +682,14 @@
         "starTemperatureK" : 5344
       },
       "facts" : {
+        "argumentOfPeriapsisDeg" : 0,
         "axialTiltDeg" : 34.9086964959024,
         "civilisation" : false,
+        "eccentricity" : 0,
         "fab" : "HCA",
         "id" : "f2",
         "inclinationDeg" : 2.145210211948991,
+        "longitudeOfAscendingNodeDeg" : 0,
         "name" : "Tau Ceti d (forged)",
         "orbitAU" : 1.638993772279768,
         "phase" : 3.4583945688893,
