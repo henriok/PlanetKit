@@ -67,6 +67,7 @@ extension PlanetRenderer {
             SIMD3<Double>(Double(rot.columns.0.x), Double(rot.columns.0.y), Double(rot.columns.0.z)),
             SIMD3<Double>(Double(rot.columns.1.x), Double(rot.columns.1.y), Double(rot.columns.1.z)),
             SIMD3<Double>(Double(rot.columns.2.x), Double(rot.columns.2.y), Double(rot.columns.2.z)))
+        if let s = surfaceSpike { return surfaceFrameSetup(s, size: size, rot: rot, rotD: rotD) }
 
         // Camera in world (double precision), never below the terrain.
         var camPos = camera.position

@@ -20,6 +20,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var adaptiveDetail = true
     /// Draws the equator ring and the spin axis.
     public var showGuides = false
+    /// Surface view spike (#4): when set, replaces the orbit camera with an eye-height observer.
+    @_spi(SurfaceSpike) public var surfaceSpike: SurfaceSpikeCamera?
     var lastGPUms: Double = 0
     let gpuTimer = GPUTimer()
     /// Direction towards the star in world space.
