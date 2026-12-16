@@ -87,6 +87,34 @@ import PlanetCore
         #expect(s.starProvenance == nil && s.starLuminositySolar == 1)
     }
 
+    /// Unknown provenance from a newer PlanetKit reads as absent; stored values still load.
+    @Test func unknownProvenanceStillLoads() throws {
+        for prov in [#"{"mode":"simulated"}"#, #"{"mode":"modelled","stage":"neutronStar"}"#,
+                     #"{"mode":"modelled","stage":"giant","input":{"evolutionTrack":{"ageGyr":4}}}"#] {
+            let json = #"{"name":"New","starTemperatureK":4000,"starRadiusSolar":0.7,"starLuminositySolar":0.1,"starProvenance":"#
+                + prov + #","bodies":[]}"#
+            let s = try JSONDecoder().decode(PlanetSystem.self, from: Data(json.utf8))
+            #expect(s.starProvenance == nil && s.starTemperatureK == 4000 && s.starLuminositySolar == 0.1)
+        }
+    }
+
+    @Test func recomputeChecksTheModelVersion() throws {
+        let input = StellarInput.whiteDwarfMass(massSolar: 0.6, temperatureK: 12_000)
+        let star = try StellarModel.resolve(stage: .whiteDwarf, input: input)
+        let sys = PlanetSystem.sol.applying(star, input: input)
+        // The draft is reconstructable from the stored provenance.
+        #expect(try sys.starProvenance!.recompute() == star)
+        let back = try JSONDecoder().decode(PlanetSystem.self, from: JSONEncoder().encode(sys))
+        #expect(try back.starProvenance!.recompute() == star)
+        var future = sys.starProvenance!; future.modelVersion = 99
+        #expect(throws: StellarModelError.unsupportedModelVersion(99)) { try future.recompute() }
+        #expect(throws: StellarModelError.notModelled) { try StarProvenance(mode: .catalogue).recompute() }
+        // Loading never re-runs the model: stored values win even if they disagree.
+        var edited = sys; edited.starLuminositySolar = 5
+        let loaded = try JSONDecoder().decode(PlanetSystem.self, from: JSONEncoder().encode(edited))
+        #expect(loaded.starLuminositySolar == 5)
+    }
+
     /// `PLANETKIT_WRITE_FIXTURES=1 swift test --filter stellarFixtures` rewrites
     /// the bundled file (only when `StellarModel.version` is bumped on purpose).
     @Test func stellarFixturesMatchThisBuild() throws {

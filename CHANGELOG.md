@@ -40,6 +40,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - `StellarFixtures` (bundled `stellar-model.json`, `StellarFixtures.check`) and
   `StellarModelError.code` for hosts' tests and field messages; adoption
   guide in `docs/STARS.md`.
+- `StarProvenance.recompute()` with `unsupportedModelVersion`/`notModelled`
+  errors; provenance from a newer PlanetKit reads as absent instead of
+  failing the load.
 - `StarInput(id:resolved:)` and an explicit `stage` that overrides the
   stage heuristic in PlanetForge.
 - `docs/STARS.md`: which star values are physical and which are
