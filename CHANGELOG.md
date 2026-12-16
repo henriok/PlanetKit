@@ -10,6 +10,19 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Fixed
+- System view: bodies inside a subsystem are now sized relative to their host
+  or barycentre, using `SystemLayout.displayRadius(ofId:in:)`, instead of
+  sharing the global 0.16 floor. Pluto, Charon and the four small moons now keep
+  their size order and no longer intersect. Tiny bodies get a faint
+  screen-space marker ring instead of an inflated sphere. Physical `radiusKm`
+  and stored documents are unchanged
+  ([#36](https://github.com/henriok/PlanetKit/issues/36)).
+- Styx, Nix, Kerberos and Hydra in `PlanetSystem.plutoCharon` are now airless,
+  cratered ice/rock bodies, no longer Earth-like worlds with oceans. The generic
+  micro-body preset (F:M) also no longer inherits 68 % ocean, clouds or plates
+  from the Earth defaults ([#37](https://github.com/henriok/PlanetKit/issues/37)).
+
 ## [0.8.1] - 2026-12-16
 
 ### Fixed

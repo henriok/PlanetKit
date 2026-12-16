@@ -147,6 +147,14 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
         default: break
         }
         switch fab.physical {
+        case "M":
+            // Micro body (asteroid / comet / small moon): far too small to hold
+            // seas, clouds or plates. Only an icy frost where there is no air.
+            // Relief is set per body, since it must scale with the radius (#37).
+            s.waterCoverage = 0; s.vegetation = 0; s.plateCount = 0
+            s.iceCoverage = 0; s.cloudCoverage = 0
+            s.mountainHeightKm = 1; s.craterDensity = 0.9
+            s.rockColor = [0.30, 0.29, 0.28]
         case "A", "E", "I":
             s.waterCoverage = 0; s.vegetation = 0; s.iceCoverage = fab.atmosphere == "C" ? 0 : 0.03
             s.rockColor = fab.physical == "A" ? [0.17, 0.165, 0.155] : [0.55, 0.30, 0.17]

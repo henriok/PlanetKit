@@ -277,6 +277,29 @@ public enum SystemLayout {
         return displayPosition(ofId: p, in: s, years: years) + localOffset(ofId: id, in: s, years: years)
     }
 
+    /// Visual sphere radius of a body in scene units, consistent with the local
+    /// scale its subsystem is laid out with (#36). Top-level bodies use
+    /// `planetRadius(km:)`. Members of a subsystem are sized relative to the
+    /// subsystem's reference body by the same square-root law, without the
+    /// global 0.16 floor, so pair components keep a meaningful size ratio and
+    /// small moons stay clearly smaller. Tiny bodies stay visible through
+    /// screen-space markers and picking tolerance in the renderer, not by
+    /// inflating the sphere. Physical `radiusKm` is never changed.
+    public static func displayRadius(ofId id: String, in s: PlanetSystem) -> Double {
+        guard case let .body(b)? = s.node(id) else { return 0 }
+        guard let p = b.parentId else { return planetRadius(km: b.spec.radiusKm) }
+        let refKm = hostRadiusKm(p, in: s)
+        let ratio = min(1, max(b.spec.radiusKm, 0.01) / refKm)
+        return referenceRadius(p, in: s) * ratio.squareRoot()
+    }
+
+    /// Visual radius of the size a subsystem is scaled to: the host body's own
+    /// display radius, or for a barycentre its largest direct member as a host.
+    static func referenceRadius(_ id: String, in s: PlanetSystem) -> Double {
+        if case .body? = s.node(id) { return displayRadius(ofId: id, in: s) }
+        return planetRadius(km: hostRadiusKm(id, in: s))
+    }
+
     /// Offset from the parent in display units. A subsystem gets its own scale
     /// referenced to the host's size: distances are compressed logarithmically
     /// in multiples of the host radius, so moons clear the host's sphere. Pair
@@ -286,7 +309,7 @@ public enum SystemLayout {
         guard let n = s.node(id), let p = n.parentId,
               let off = try? s.localOffsetKm(of: n, years: years) else { return .zero }
         let refKm = hostRadiusKm(p, in: s)
-        let refVisual = planetRadius(km: refKm)
+        let refVisual = referenceRadius(p, in: s)
         func scaled(_ km: Double) -> Double { refVisual * (1.5 + 1.2 * log2(1 + km / refKm / 4)) }
         if case let .body(b) = n, b.component != nil, case let .barycentre(c)? = s.node(p), let pair = c.pairOrbit {
             return off * (scaled(pair.separationKm) / pair.separationKm)
@@ -418,7 +441,14 @@ public extension PlanetSystem {
         var charon = SystemBody(spec: spec("Charon", "DCA", km: 606), orbitAU: 0)
         charon.parentId = "pluto-charon"; charon.component = .secondary; charon.massKg = 1.5897e21
         func moon(_ name: String, km: Double, a: Double, phaseDeg: Double) -> SystemBody {
-            var m = SystemBody(spec: spec(name, "MCA", km: km), orbitAU: 0, phase: phaseDeg * .pi / 180,
+            // Small irregular moons: airless, cratered water-ice and dark rock,
+            // no seas, clouds or civilisation; relief scaled to a few-km body (#37).
+            var sp = spec(name, "MCA", km: km)
+            sp.waterCoverage = 0; sp.vegetation = 0; sp.cloudCoverage = 0; sp.atmosphereDensity = 0
+            sp.population = 0; sp.plateCount = 0; sp.aurora = 0; sp.haze = 0
+            sp.iceCoverage = 0.6; sp.craterDensity = 0.9; sp.mountainHeightKm = Float(km * 0.15)
+            sp.rockColor = [0.62, 0.61, 0.60]
+            var m = SystemBody(spec: sp, orbitAU: 0, phase: phaseDeg * .pi / 180,
                                inclinationDeg: i, longitudeOfAscendingNodeDeg: node)
             m.parentId = "pluto-charon"; m.orbitKm = a
             return m
