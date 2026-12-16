@@ -200,28 +200,28 @@
             1
           ],
           "cloudCoverage" : 0,
-          "craterDensity" : 0.02,
+          "craterDensity" : 0.9,
           "fab" : "MCA",
           "hasRings" : false,
           "haze" : 0,
-          "iceCoverage" : 0.12,
+          "iceCoverage" : 0.6,
           "insolation" : 1,
-          "mountainHeightKm" : 7,
+          "mountainHeightKm" : 1.2,
           "name" : "Styx",
           "oceanColor" : [
             0.01,
             0.05,
             0.13
           ],
-          "plateCount" : 12,
+          "plateCount" : 0,
           "population" : 0,
           "radiusKm" : 8,
           "ringInnerRadii" : 1.3,
           "ringOuterRadii" : 2.3,
           "rockColor" : [
-            0.3,
-            0.26,
-            0.21
+            0.62,
+            0.61,
+            0.6
           ],
           "seed" : 16590611569799278396,
           "starAngularDiameterDeg" : 0.53,
@@ -234,7 +234,7 @@
             0.035
           ],
           "volcanism" : 0,
-          "waterCoverage" : 0.68
+          "waterCoverage" : 0
         }
       },
       {
@@ -271,28 +271,28 @@
             1
           ],
           "cloudCoverage" : 0,
-          "craterDensity" : 0.02,
+          "craterDensity" : 0.9,
           "fab" : "MCA",
           "hasRings" : false,
           "haze" : 0,
-          "iceCoverage" : 0.12,
+          "iceCoverage" : 0.6,
           "insolation" : 1,
-          "mountainHeightKm" : 7,
+          "mountainHeightKm" : 2.85,
           "name" : "Nix",
           "oceanColor" : [
             0.01,
             0.05,
             0.13
           ],
-          "plateCount" : 12,
+          "plateCount" : 0,
           "population" : 0,
           "radiusKm" : 19,
           "ringInnerRadii" : 1.3,
           "ringOuterRadii" : 2.3,
           "rockColor" : [
-            0.3,
-            0.26,
-            0.21
+            0.62,
+            0.61,
+            0.6
           ],
           "seed" : 13378500680451449381,
           "starAngularDiameterDeg" : 0.53,
@@ -305,7 +305,7 @@
             0.035
           ],
           "volcanism" : 0,
-          "waterCoverage" : 0.68
+          "waterCoverage" : 0
         }
       },
       {
@@ -342,28 +342,28 @@
             1
           ],
           "cloudCoverage" : 0,
-          "craterDensity" : 0.02,
+          "craterDensity" : 0.9,
           "fab" : "MCA",
           "hasRings" : false,
           "haze" : 0,
-          "iceCoverage" : 0.12,
+          "iceCoverage" : 0.6,
           "insolation" : 1,
-          "mountainHeightKm" : 7,
+          "mountainHeightKm" : 0.9,
           "name" : "Kerberos",
           "oceanColor" : [
             0.01,
             0.05,
             0.13
           ],
-          "plateCount" : 12,
+          "plateCount" : 0,
           "population" : 0,
           "radiusKm" : 6,
           "ringInnerRadii" : 1.3,
           "ringOuterRadii" : 2.3,
           "rockColor" : [
-            0.3,
-            0.26,
-            0.21
+            0.62,
+            0.61,
+            0.6
           ],
           "seed" : 2304515426169419963,
           "starAngularDiameterDeg" : 0.53,
@@ -376,7 +376,7 @@
             0.035
           ],
           "volcanism" : 0,
-          "waterCoverage" : 0.68
+          "waterCoverage" : 0
         }
       },
       {
@@ -413,28 +413,28 @@
             1
           ],
           "cloudCoverage" : 0,
-          "craterDensity" : 0.02,
+          "craterDensity" : 0.9,
           "fab" : "MCA",
           "hasRings" : false,
           "haze" : 0,
-          "iceCoverage" : 0.12,
+          "iceCoverage" : 0.6,
           "insolation" : 1,
-          "mountainHeightKm" : 7,
+          "mountainHeightKm" : 2.85,
           "name" : "Hydra",
           "oceanColor" : [
             0.01,
             0.05,
             0.13
           ],
-          "plateCount" : 12,
+          "plateCount" : 0,
           "population" : 0,
           "radiusKm" : 19,
           "ringInnerRadii" : 1.3,
           "ringOuterRadii" : 2.3,
           "rockColor" : [
-            0.3,
-            0.26,
-            0.21
+            0.62,
+            0.61,
+            0.6
           ],
           "seed" : 11424956524867700782,
           "starAngularDiameterDeg" : 0.53,
@@ -447,7 +447,7 @@
             0.035
           ],
           "volcanism" : 0,
-          "waterCoverage" : 0.68
+          "waterCoverage" : 0
         }
       }
     ],

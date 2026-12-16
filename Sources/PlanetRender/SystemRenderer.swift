@@ -80,6 +80,8 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     var bodyBuffer: MTLBuffer
     var orbitBuffer: MTLBuffer?
     let orbitSegments = 256
+    /// Minimum on-screen radius in pixels below which a body gets a marker ring.
+    static let markerMinPixels = 5.0
     var maps: MTLTexture?, glows: MTLTexture?, rings: MTLTexture?
     var pso: SystemPipelines?
     var offscreenPSO: SystemPipelines?
@@ -220,7 +222,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         let p = displayPosition(i)
         camera.yaw = atan2(-p.z, -p.x) + 0.75
         camera.pitch = 0.3
-        let r = SystemLayout.planetRadius(km: b.spec.radiusKm)
+        let r = SystemLayout.displayRadius(ofId: b.id, in: system)
         let extent = summaries.indices.contains(i) && summaries[i].hasRings ? Double(summaries[i].ringOuter) : 1.3
         camera.distance = distance ?? r * extent * 4.5
         focus = i
@@ -298,8 +300,8 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
             guard c.w > 0 else { continue }
             let sx = (Double(c.x / c.w) * 0.5 + 0.5) * viewSize.width
             let sy = (0.5 - Double(c.y / c.w) * 0.5) * viewSize.height
-            let r = SystemLayout.planetRadius(km: b.spec.radiusKm)
-            let pr = max(14, r / Double(c.w) * viewSize.height * 1.1)
+            let r = SystemLayout.displayRadius(ofId: b.id, in: system)
+            let pr = max(14, r / Double(c.w) * viewSize.height * 1.1)   // picking tolerance keeps tiny bodies clickable
             let d = hypot(sx - point.x, sy - point.y)
             if d < pr && d < (best?.1 ?? .infinity) { best = (i, d) }
         }

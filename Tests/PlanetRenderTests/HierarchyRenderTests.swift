@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Metal
 import Testing
@@ -24,5 +25,41 @@ import simd
             r.advance(dt: 1)
             try r.capturePNG(to: URL(fileURLWithPath: dir).appendingPathComponent("pluto-charon.png"), width: 1280, height: 800)
         }
+    }
+
+    /// #37: rendered in isolation, the small moons show no blue ocean pixels.
+    @Test(arguments: ["Styx", "Nix", "Kerberos", "Hydra"])
+    func smallMoonsHaveNoOceans(name: String) throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let spec = try #require(PlanetSystem.plutoCharon.bodies.first { $0.spec.name == name }).spec
+        let r = try PlanetRenderer(device: device, spec: spec)
+        try r.prepareOffscreen()
+        let img = try r.captureImage(width: 256, height: 160, maxFrames: 8)
+        let px = try rgba(img)
+        var blue = 0
+        for i in stride(from: 0, to: px.count, by: 4) {
+            let (cr, cg, cb) = (Int(px[i]), Int(px[i + 1]), Int(px[i + 2]))
+            if cb > 40 && cb > cr + 25 && cb > cg + 10 { blue += 1 }
+        }
+        #expect(blue < px.count / 4 / 200, "\(name): \(blue) ocean-blue pixels")
+    }
+
+    /// #36: tiny bodies get screen-space marker rings; large ones do not.
+    @Test func tinyBodiesGetMarkers() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let r = try SystemRenderer(device: device, system: .plutoCharon, mapWidth: 64)
+        r.focus(on: 0, distance: 9)
+        r.advance(dt: 1)
+        let rings = r.markerRings(size: CGSize(width: 1280, height: 800)).count / 3 / (r.markerSegments + 1)
+        #expect(rings >= 1 && rings <= 4)
+    }
+
+    private func rgba(_ img: CGImage) throws -> [UInt8] {
+        var px = [UInt8](repeating: 0, count: img.width * img.height * 4)
+        let ctx = try #require(CGContext(data: &px, width: img.width, height: img.height, bitsPerComponent: 8,
+                                         bytesPerRow: img.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+        return px
     }
 }

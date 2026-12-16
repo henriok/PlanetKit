@@ -162,11 +162,54 @@ import simd
         for t in [0.0, 0.003, 0.01] {
             let p = SystemLayout.displayPosition(ofId: "pluto", in: s, years: t)
             let c = SystemLayout.displayPosition(ofId: "charon", in: s, years: t)
-            let rp = SystemLayout.planetRadius(km: 1188.3), rc = SystemLayout.planetRadius(km: 606)
+            let rp = SystemLayout.displayRadius(ofId: "pluto", in: s), rc = SystemLayout.displayRadius(ofId: "charon", in: s)
             #expect(simd_distance(p, c) > rp + rc)
             let h = SystemLayout.displayPosition(ofId: "hydra", in: s, years: t)
             #expect(simd_distance(h, SystemLayout.displayPosition(ofId: "pluto-charon", in: s, years: t)) > simd_distance(p, c))
         }
+    }
+
+    /// #36: display radii follow the hierarchy: Pluto > Charon > the small
+    /// moons, with meaningful ratios and no sphere overlap at any time.
+    @Test func plutoCharonDisplayRadiiKeepSizeOrderAndClearance() throws {
+        let s = PlanetSystem.plutoCharon
+        func r(_ id: String) -> Double { SystemLayout.displayRadius(ofId: id, in: s) }
+        #expect(r("pluto") > r("charon"))
+        // Pair ratio keeps the square-root law: sqrt(606 / 1188.3) ≈ 0.71.
+        #expect(abs(r("charon") / r("pluto") - (606 / 1188.3).squareRoot()) < 1e-9)
+        for m in ["styx", "nix", "kerberos", "hydra"] { #expect(r(m) < r("charon") * 0.3, "\(m)") }
+        #expect(r("nix") > r("styx") && r("styx") > r("kerberos") && r("hydra") == r("nix"))
+        // Physical radii are untouched.
+        #expect(s.bodies.map(\.spec.radiusKm) == [1188.3, 606, 8, 19, 6, 19])
+        let ids = s.bodies.map(\.id)
+        for k in 0...60 {
+            let t = Double(k) * 0.002
+            for (a, ia) in ids.enumerated() {
+                for ib in ids[(a + 1)...] {
+                    let d = simd_distance(SystemLayout.displayPosition(ofId: ia, in: s, years: t),
+                                          SystemLayout.displayPosition(ofId: ib, in: s, years: t))
+                    #expect(d > r(ia) + r(ib), "\(ia)–\(ib) overlap at t \(t)")
+                }
+            }
+        }
+        // Flat systems are unchanged.
+        let sol = PlanetSystem.sol
+        for b in sol.bodies { #expect(SystemLayout.displayRadius(ofId: b.id, in: sol) == SystemLayout.planetRadius(km: b.spec.radiusKm)) }
+    }
+
+    /// #37: the four small moons are airless, cratered ice/rock bodies.
+    @Test func plutoCharonSmallMoonsAreAirlessIceRock() {
+        let s = PlanetSystem.plutoCharon
+        for b in s.bodies where ["styx", "nix", "kerberos", "hydra"].contains(b.id) {
+            let p = b.spec
+            #expect(p.waterCoverage == 0 && p.vegetation == 0 && p.cloudCoverage == 0, "\(b.id)")
+            #expect(p.atmosphereDensity == 0 && p.population == 0 && p.plateCount == 0 && p.aurora == 0, "\(b.id)")
+            #expect(p.craterDensity >= 0.8 && p.mountainHeightKm < 4, "\(b.id)")
+        }
+        // Identities, seeds and orbits preserved.
+        #expect(s.bodies.map(\.id) == ["pluto", "charon", "styx", "nix", "kerberos", "hydra"])
+        #expect(s.bodies.compactMap(\.orbitKm) == [42_656, 48_694, 57_783, 64_738])
+        #expect(s.bodies[3].spec.seed == PlanetSeed.derive(starId: PlanetSystem.solStarId, bodyId: "nix"))
     }
 
     /// `docs/examples/pluto-charon.planetsystem` is `PlanetSystem.plutoCharon`.

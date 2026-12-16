@@ -98,7 +98,7 @@ extension SystemRenderer {
     func bodyUniforms() -> [SysBody] {
         system.bodies.enumerated().map { i, b in
             let s = i < summaries.count ? summaries[i] : nil
-            let r = Float(SystemLayout.planetRadius(km: b.spec.radiusKm))
+            let r = Float(SystemLayout.displayRadius(ofId: b.id, in: system))
             let p = SIMD3<Float>(displayPosition(i))
             let tilt = simd_quatf(angle: b.spec.axialTiltDeg * .pi / 180, axis: SIMD3(1, 0, 0))
             // Each body spins at its own rate so they do not turn in lockstep.
@@ -160,6 +160,18 @@ extension SystemRenderer {
                 enc.drawPrimitives(type: .lineStrip, vertexStart: i * (orbitSegments + 1), vertexCount: orbitSegments + 1)
             }
         }
+        // Tiny bodies: a faint screen-space ring keeps them findable without
+        // inflating their sphere (#36).
+        let marks = markerRings(size: size)
+        if !marks.isEmpty {
+            enc.setRenderPipelineState(pso.orbit)
+            marks.withUnsafeBytes { raw in enc.setVertexBytes(raw.baseAddress!, length: raw.count, index: 0) }
+            var c = SIMD4<Float>(0.55, 0.65, 0.85, 1) * 0.45
+            enc.setVertexBytes(&c, length: 16, index: 3)
+            for k in 0..<(marks.count / 3 / (markerSegments + 1)) {
+                enc.drawPrimitives(type: .lineStrip, vertexStart: k * (markerSegments + 1), vertexCount: markerSegments + 1)
+            }
+        }
         if drawStar {
             enc.setRenderPipelineState(pso.star)
             var bb = billboard()
@@ -186,6 +198,33 @@ extension SystemRenderer {
                                       indexBuffer: sphereIndices, indexBufferOffset: 0, instanceCount: n)
         }
         enc.endEncoding()
+    }
+
+    var markerSegments: Int { 24 }
+
+    /// Bodies smaller on screen than `markerMinPixels` get a camera-facing
+    /// ring of that pixel radius (line-strip points, world space).
+    func markerRings(size: CGSize) -> [Float] {
+        let vp = viewProjection(size: size)
+        let f = simd_normalize(SIMD3<Float>(camera.position - camera.target) + SIMD3(0, 1e-6, 0))
+        let right = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), f) + SIMD3(1e-6, 0, 0))
+        let up = simd_cross(f, right)
+        var pts: [Float] = []
+        for (i, b) in system.bodies.enumerated() {
+            let p = SIMD3<Float>(displayPosition(i))
+            let c = vp * SIMD4<Float>(p, 1)
+            guard c.w > 0 else { continue }
+            let r = Float(SystemLayout.displayRadius(ofId: b.id, in: system))
+            let pixels = Double(r / c.w) * size.height * 1.2   // ~projected radius at 45° fov
+            guard pixels < Self.markerMinPixels else { continue }
+            let world = Float(Self.markerMinPixels / size.height / 1.2) * c.w
+            for k in 0...markerSegments {
+                let a = Float(k) / Float(markerSegments) * 2 * .pi
+                let q = p + (right * cos(a) + up * sin(a)) * world
+                pts += [q.x, q.y, q.z]
+            }
+        }
+        return pts
     }
 
     /// Camera-facing frame at the origin for the star billboard.
