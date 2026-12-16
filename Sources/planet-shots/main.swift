@@ -285,6 +285,10 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         }
         continue
     }
+    // BLOOM=off|low|high (#24) for image and GPU timing comparisons; default high.
+    if let q = ProcessInfo.processInfo.environment["BLOOM"].flatMap(PresentationSettings.Quality.init(rawValue:)) {
+        renderer.presentation = q == .off ? .off : PresentationSettings(quality: q)
+    }
     try renderer.capturePNG(to: url, width: width, height: height)
     let t0 = Date()
     let frameMs = try renderer.benchmark(width: width, height: height, frames: 30)

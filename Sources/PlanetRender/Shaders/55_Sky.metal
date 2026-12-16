@@ -87,5 +87,5 @@ fragment float4 skyFragment(SkyOut in [[stage_in]],
     float3 betaO = float3(0.65, 1.88, 0.085) * 1e-6 * S.ozone * 6.0;
     float3 trView = exp(-(S.betaR * odR + S.betaM * 1.1 * odM + betaO * odR));
     float a = S.transmit * S.weight * (1.0 - (trView.r + trView.g + trView.b) / 3.0);
-    return float4(toneMap(col) * S.weight, a);
+    return float4(sceneOut(col) * S.weight, a);
 }

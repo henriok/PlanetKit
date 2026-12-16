@@ -22,8 +22,8 @@ extension PlanetRenderer {
         guard let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable,
               let cmd = queue.makeCommandBuffer() else { inflight.signal(); return }
-        pass.depthAttachment.clearDepth = 0 // reversed-Z
-        encode(cmd: cmd, pass: pass, size: view.drawableSize, using: pipelines)
+        try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
+                       size: view.drawableSize, using: pipelines, tonemap: true)
         cmd.present(drawable)
         let sem = inflight
         cmd.addCompletedHandler { [gpuTimer] cb in
@@ -33,6 +33,18 @@ extension PlanetRenderer {
         cmd.commit()
         adaptDetail(gpuMs: gpuTimer.latest)
         onFrame?(self)
+    }
+
+    /// HDR frame (#24): scene into PlanetKit's linear target (4× MSAA,
+    /// resolved), bloom from the resolved, occluded image, then one composite
+    /// into `destination` (tone mapped, or linear HDR for a host).
+    func encodeHDR(cmd: MTLCommandBuffer, destination: MTLRenderPassDescriptor, format: MTLPixelFormat, samples: Int,
+                   size: CGSize, using pipelines: Pipelines, tonemap: Bool) throws {
+        let post = try postProcessor()
+        let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
+        encode(cmd: cmd, pass: scene, size: size, using: pipelines)
+        try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationSamples: samples,
+                        settings: presentation, tonemap: tonemap)
     }
 
     /// Smoothly coarsens geometry when the GPU is over budget and refines it

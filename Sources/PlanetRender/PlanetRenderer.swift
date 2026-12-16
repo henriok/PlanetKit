@@ -65,6 +65,9 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     var offscreen: Pipelines?
     /// Pipelines for host mode (`prepareHost(format:)`).
     var hostPipelines: Pipelines?
+    var post: PostProcessor?
+    /// Exposure and bloom (#24). Presentation only; never stored in documents.
+    public var presentation = PresentationSettings.standard
     public internal(set) var hostFormat: RenderTargetFormat?
     var platesBuffer: MTLBuffer
     /// Global-layer field (erosion, climate, biomes) per cube-grid cell; 32 bytes per cell.
@@ -132,9 +135,23 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         view.depthStencilPixelFormat = .depth32Float
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         view.preferredFramesPerSecond = 120
-        view.sampleCount = 4
-        pipelines = try Pipelines(device: device, library: library, view: view)
+        // The scene is drawn with 4× MSAA into PlanetKit's HDR target (#24);
+        // the view only receives the full-screen tone-mapped composite.
+        view.sampleCount = 1
+        view.depthStencilPixelFormat = .invalid
+        pipelines = try Pipelines(device: device, library: library, colorFormat: hdrSceneFormat,
+                                  depthFormat: .depth32Float, sampleCount: Self.sceneSamples)
         view.delegate = self
+    }
+
+    static let sceneSamples = 4
+
+    /// Shared HDR post-processor (bloom, tone mapping), created on first use.
+    func postProcessor() throws -> PostProcessor {
+        if let post { return post }
+        let p = try PostProcessor(device: device)
+        post = p
+        return p
     }
 
     private func specChanged(old: PlanetSpec) {
