@@ -49,7 +49,7 @@ vertex SphereOut sysSphereVertex(device const packed_float3 *dirs [[buffer(0)]],
 }
 
 inline float2 equirect(float3 d) {
-    float lon = atan2(d.z, d.x);
+    float lon = (abs(d.x) + abs(d.z) > 1e-12) ? atan2(d.z, d.x) : 0.0;   // pole: atan2(0,0) is NaN (#34)
     float lat = asin(clamp(d.y, -1.0, 1.0));
     return float2(lon / (2.0 * M_PI_F) + 0.5, 0.5 - lat / M_PI_F);
 }

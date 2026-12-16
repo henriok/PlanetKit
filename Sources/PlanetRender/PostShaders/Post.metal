@@ -49,6 +49,9 @@ fragment float4 bloomPrefilter(QuadOut in [[stage_in]], texture2d<float> src [[t
     const float2 offs[5] = { float2(0, 0), float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
     for (int i = 0; i < 5; i++) {
         float3 c = src.sample(s, in.uv + offs[i] * t).rgb * P.exposure;
+        // A stray non-finite or fp16-max pixel must never seed a bloom blob (#34).
+        c = select(c, float3(0), isnan(c) || isinf(c));
+        c = min(c, float3(1024.0));
         c = brightPass(c, P.threshold, P.knee);
         float w = 1.0 / (1.0 + max(c.r, max(c.g, c.b)));   // Karis
         acc += c * w; wsum += w;
