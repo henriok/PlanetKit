@@ -22,6 +22,8 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     /// How the star values were obtained (`nil`: catalogue values as stored). See `StarProvenance`.
     public var starProvenance: StarProvenance?
     public var bodies: [SystemBody]
+    /// Non-rendered reference nodes for moons and binary pairs (#26).
+    public var barycentres: [Barycentre] = []
 
     public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
@@ -38,7 +40,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres
     }
 
     /// Older files without luminosity or mass get one solar unit.
@@ -55,21 +57,60 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         // must not block loading: it reads as absent (catalogue, as stored).
         starProvenance = (try? c.decodeIfPresent(StarProvenance.self, forKey: .starProvenance)) ?? nil
         bodies = try c.decode([SystemBody].self, forKey: .bodies)
+        barycentres = try c.decodeIfPresent([Barycentre].self, forKey: .barycentres) ?? []
     }
+
+    /// Flat systems write no hierarchy keys, so their JSON is unchanged.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encodeIfPresent(starId, forKey: .starId)
+        try c.encode(starTemperatureK, forKey: .starTemperatureK)
+        try c.encode(starRadiusSolar, forKey: .starRadiusSolar)
+        try c.encode(starLuminositySolar, forKey: .starLuminositySolar)
+        try c.encode(starMassSolar, forKey: .starMassSolar)
+        try c.encodeIfPresent(spectralClass, forKey: .spectralClass)
+        try c.encodeIfPresent(starProvenance, forKey: .starProvenance)
+        try c.encode(bodies, forKey: .bodies)
+        if !barycentres.isEmpty { try c.encode(barycentres, forKey: .barycentres) }
+    }
+
+    /// Whether the system uses moons or pairs (needs `.planetsystem` version 2).
+    public var isHierarchical: Bool { !barycentres.isEmpty || bodies.contains { $0.parentId != nil } }
 
     /// Orbital period of a body around this star, in years (Kepler III, P = sqrt(a³ / M)).
     public func periodYears(of body: SystemBody) -> Double {
         (pow(max(body.orbitAU, 1e-4), 3) / max(starMassSolar, 1e-3)).squareRoot()
     }
 
-    /// Stellar flux at a body relative to Earth's (L / a²).
+    /// Stellar flux at a body relative to Earth's (L / a²). Moons and pair
+    /// members use the semi-major axis of their top-level ancestor around the
+    /// star, never the local km separation.
     public func insolation(of body: SystemBody) -> Double {
-        starLuminositySolar / pow(max(body.orbitAU, 1e-4), 2)
+        starLuminositySolar / pow(max(heliocentricAU(of: body), 1e-4), 2)
     }
 
     /// Angular diameter of the star seen from a body, in radians: 2·atan(R / a).
     public func starAngularDiameter(of body: SystemBody) -> Double {
-        2 * atan(starRadiusSolar * Self.solarRadiusAU / max(body.orbitAU, 1e-6))
+        2 * atan(starRadiusSolar * Self.solarRadiusAU / max(heliocentricAU(of: body), 1e-6))
+    }
+
+    /// Semi-major axis around the star in AU: the body's own, or that of the
+    /// top-level body or barycentre it belongs to.
+    public func heliocentricAU(of body: SystemBody) -> Double {
+        guard body.parentId != nil else { return body.orbitAU }
+        var id = body.parentId, steps = 0
+        while let cur = id, steps <= bodies.count + barycentres.count {
+            steps += 1
+            if let b = bodies.first(where: { $0.id == cur }) {
+                if b.parentId == nil { return b.orbitAU }
+                id = b.parentId
+            } else if let c = barycentres.first(where: { $0.id == cur }) {
+                if c.parentId == nil { return c.orbitAU ?? 0 }
+                id = c.parentId
+            } else { break }
+        }
+        return body.orbitAU
     }
 
     /// One solar radius in AU.
@@ -110,6 +151,16 @@ public struct SystemBody: Codable, Sendable, Equatable {
     public var argumentOfPeriapsisDeg: Double
     /// Longitude of the ascending node Ω, degrees, from the system's +x axis.
     public var longitudeOfAscendingNodeDeg: Double
+    /// Id of the barycentre or body this orbits; nil orbits the star (#26).
+    public var parentId: String?
+    /// Set for the two members of a binary pair; their positions come from
+    /// the parent barycentre's `pairOrbit`, so they carry no orbit distance.
+    public var component: PairComponent?
+    /// Semi-major axis in km, for orbits around a body or barycentre. Exactly
+    /// one of `orbitAU` (around the star) and `orbitKm` is used; see `parentId`.
+    public var orbitKm: Double?
+    /// Mass in kg; needed only where dynamics uses it (pair components, hosts of orbits).
+    public var massKg: Double?
 
     /// `id` defaults to a slug of the spec name ("Proxima b" → "proxima-b").
     public init(id: String? = nil, spec: PlanetSpec, orbitAU: Double, phase: Double = 0, inclinationDeg: Double = 0,
@@ -126,6 +177,7 @@ public struct SystemBody: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, spec, orbitAU, phase, inclinationDeg, eccentricity, argumentOfPeriapsisDeg, longitudeOfAscendingNodeDeg
+        case parentId, component, orbitKm, massKg
     }
 
     /// Files without `id` (0.5.x) get the slug of the spec name; missing
@@ -134,12 +186,33 @@ public struct SystemBody: Codable, Sendable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         spec = try c.decode(PlanetSpec.self, forKey: .spec)
         id = try c.decodeIfPresent(String.self, forKey: .id) ?? Self.slug(spec.name)
-        orbitAU = try c.decode(Double.self, forKey: .orbitAU)
+        parentId = try c.decodeIfPresent(String.self, forKey: .parentId)
+        component = try c.decodeIfPresent(PairComponent.self, forKey: .component)
+        orbitKm = try c.decodeIfPresent(Double.self, forKey: .orbitKm)
+        massKg = try c.decodeIfPresent(Double.self, forKey: .massKg)
+        // Components and km orbits have no AU distance; it reads as 0 then.
+        orbitAU = try c.decodeIfPresent(Double.self, forKey: .orbitAU) ?? 0
         phase = try c.decodeIfPresent(Double.self, forKey: .phase) ?? 0
         inclinationDeg = try c.decodeIfPresent(Double.self, forKey: .inclinationDeg) ?? 0
         eccentricity = min(max(try c.decodeIfPresent(Double.self, forKey: .eccentricity) ?? 0, 0), 0.99)
         argumentOfPeriapsisDeg = try c.decodeIfPresent(Double.self, forKey: .argumentOfPeriapsisDeg) ?? 0
         longitudeOfAscendingNodeDeg = try c.decodeIfPresent(Double.self, forKey: .longitudeOfAscendingNodeDeg) ?? 0
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(spec, forKey: .spec)
+        if component == nil && orbitKm == nil { try c.encode(orbitAU, forKey: .orbitAU) }
+        try c.encode(phase, forKey: .phase)
+        try c.encode(inclinationDeg, forKey: .inclinationDeg)
+        try c.encode(eccentricity, forKey: .eccentricity)
+        try c.encode(argumentOfPeriapsisDeg, forKey: .argumentOfPeriapsisDeg)
+        try c.encode(longitudeOfAscendingNodeDeg, forKey: .longitudeOfAscendingNodeDeg)
+        try c.encodeIfPresent(parentId, forKey: .parentId)
+        try c.encodeIfPresent(component, forKey: .component)
+        try c.encodeIfPresent(orbitKm, forKey: .orbitKm)
+        try c.encodeIfPresent(massKg, forKey: .massKg)
     }
 
     /// Lower-case ASCII letters and digits, other runs replaced by "-".
@@ -183,6 +256,69 @@ public enum SystemLayout {
         let p = Orbit.positionAU(of: b, meanAnomaly: b.phase + 2 * .pi * years / periodYears)
         let d = simd_length(p)
         return d > 0 ? p / d * orbitRadius(au: d) : p
+    }
+
+    // MARK: Hierarchies (#26)
+
+    /// Display position of any body or barycentre. Top-level nodes use the
+    /// compressed AU layout above; children sit at their parent's display
+    /// position plus `localOffset(ofId:in:years:)`. Flat bodies give exactly
+    /// `position(of:in:years:)`.
+    public static func displayPosition(ofId id: String, in s: PlanetSystem, years: Double) -> SIMD3<Double> {
+        guard let n = s.node(id) else { return .zero }
+        guard let p = n.parentId else {
+            switch n {
+            case let .body(b): return position(of: b, in: s, years: years)
+            case let .barycentre(c):
+                let el = PlanetSystem.elements(c, au: c.orbitAU ?? 0)
+                return position(of: el, years: years, periodYears: s.periodYears(of: el))
+            }
+        }
+        return displayPosition(ofId: p, in: s, years: years) + localOffset(ofId: id, in: s, years: years)
+    }
+
+    /// Offset from the parent in display units. A subsystem gets its own scale
+    /// referenced to the host's size: distances are compressed logarithmically
+    /// in multiples of the host radius, so moons clear the host's sphere. Pair
+    /// members share one linear factor for the relative orbit, which keeps the
+    /// barycentre at its true mass-weighted fraction of the separation.
+    public static func localOffset(ofId id: String, in s: PlanetSystem, years: Double) -> SIMD3<Double> {
+        guard let n = s.node(id), let p = n.parentId,
+              let off = try? s.localOffsetKm(of: n, years: years) else { return .zero }
+        let refKm = hostRadiusKm(p, in: s)
+        let refVisual = planetRadius(km: refKm)
+        func scaled(_ km: Double) -> Double { refVisual * (1.5 + 1.2 * log2(1 + km / refKm / 4)) }
+        if case let .body(b) = n, b.component != nil, case let .barycentre(c)? = s.node(p), let pair = c.pairOrbit {
+            return off * (scaled(pair.separationKm) / pair.separationKm)
+        }
+        let d = simd_length(off)
+        return d > 0 ? off / d * scaled(d) : off
+    }
+
+    /// Size the local scale is referenced to: a host body's radius, or the
+    /// largest body directly in a barycentre.
+    static func hostRadiusKm(_ id: String, in s: PlanetSystem) -> Double {
+        if case let .body(b)? = s.node(id) { return max(b.spec.radiusKm, 1) }
+        return max(s.bodies.filter { $0.parentId == id }.map(\.spec.radiusKm).max() ?? 1000, 1)
+    }
+
+    /// One orbit path in display units: for a top-level body the fixed ellipse
+    /// around the star; for a child, its local path over one period placed at
+    /// the parent's current display position.
+    public static func orbitPath(ofId id: String, in s: PlanetSystem, years: Double, segments: Int) -> [SIMD3<Double>] {
+        guard let n = s.node(id) else { return [] }
+        guard let p = n.parentId else {
+            guard case var .body(b) = n else { return [] }
+            return (0...segments).map { k in
+                b.phase = Double(k) / Double(segments) * 2 * .pi
+                return position(of: b, years: 0)
+            }
+        }
+        let centre = displayPosition(ofId: p, in: s, years: years)
+        let period = (try? s.orbitPeriodYears(ofId: id).years) ?? 1
+        return (0...segments).map { k in
+            centre + localOffset(ofId: id, in: s, years: years + Double(k) / Double(segments) * period)
+        }
     }
 }
 
@@ -261,5 +397,44 @@ public extension PlanetSystem {
                     body("Uranus", 19.19, 0.0473, 0.77, 74.02, 96.94, 142.27),
                     body("Neptune", 30.07, 0.0086, 1.77, 131.78, 273.19, 259.91)]
         return PlanetSystem(name: "Sol", starId: solStarId, spectralClass: "G2V", bodies: list.compactMap { $0 })
+    }
+
+    /// Pluto–Charon (#26): the binary pair around its barycentre, plus the four
+    /// circumbinary moons as test particles (masses not well known). Sources:
+    /// heliocentric J2000 elements (JPL Horizons/SSD approximate elements);
+    /// pair separation, masses and moon semi-major axes from JPL SSD satellite
+    /// elements and Brozović et al. (2015). The pair's plane comes from the
+    /// IAU pole of Pluto (RA 132.993°, Dec −6.163°): i = 112.9°, Ω = 227.4° to
+    /// the ecliptic, i.e. retrograde (Pluto's rotation is retrograde too).
+    static var plutoCharon: PlanetSystem {
+        func spec(_ name: String, _ code: String, km: Double) -> PlanetSpec {
+            var s = PlanetSpec.preset(FABCode(code)!, seed: PlanetSeed.derive(starId: solStarId, bodyId: SystemBody.slug(name)))
+            s.name = name; s.radiusKm = km
+            return s
+        }
+        let i = 112.9, node = 227.4
+        var pluto = SystemBody(spec: spec("Pluto", "DCA", km: 1188.3), orbitAU: 0)
+        pluto.parentId = "pluto-charon"; pluto.component = .primary; pluto.massKg = 1.3025e22
+        var charon = SystemBody(spec: spec("Charon", "DCA", km: 606), orbitAU: 0)
+        charon.parentId = "pluto-charon"; charon.component = .secondary; charon.massKg = 1.5897e21
+        func moon(_ name: String, km: Double, a: Double, phaseDeg: Double) -> SystemBody {
+            var m = SystemBody(spec: spec(name, "MCA", km: km), orbitAU: 0, phase: phaseDeg * .pi / 180,
+                               inclinationDeg: i, longitudeOfAscendingNodeDeg: node)
+            m.parentId = "pluto-charon"; m.orbitKm = a
+            return m
+        }
+        let bary = Barycentre(id: "pluto-charon", name: "Pluto–Charon", orbitAU: 39.482, phase: 14.53 * .pi / 180,
+                              inclinationDeg: 17.16, eccentricity: 0.2488, argumentOfPeriapsisDeg: 113.83,
+                              longitudeOfAscendingNodeDeg: 110.30,
+                              pairOrbit: PairOrbit(separationKm: 19_596, inclinationDeg: i, eccentricity: 0.0002,
+                                                   longitudeOfAscendingNodeDeg: node))
+        var s = PlanetSystem(name: "Pluto–Charon", starId: solStarId, spectralClass: "G2V",
+                             bodies: [pluto, charon,
+                                      moon("Styx", km: 8, a: 42_656, phaseDeg: 0),
+                                      moon("Nix", km: 19, a: 48_694, phaseDeg: 95),
+                                      moon("Kerberos", km: 6, a: 57_783, phaseDeg: 200),
+                                      moon("Hydra", km: 19, a: 64_738, phaseDeg: 290)])
+        s.barycentres = [bary]
+        return s
     }
 }

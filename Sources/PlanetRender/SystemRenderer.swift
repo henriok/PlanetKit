@@ -195,7 +195,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public func focus(on index: Int?, distance: Double? = nil) {
         guard let i = index, i < system.bodies.count else { frameSystem(); return }
         let b = system.bodies[i]
-        let p = SystemLayout.position(of: b, in: system, years: years)
+        let p = displayPosition(i)
         camera.yaw = atan2(-p.z, -p.x) + 0.75
         camera.pitch = 0.3
         let r = SystemLayout.planetRadius(km: b.spec.radiusKm)
@@ -206,7 +206,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
 
     /// Distance that fits the outermost orbit in view.
     public func frameSystem() {
-        let outer = system.bodies.map { SystemLayout.orbitRadius(au: $0.orbitAU) }.max() ?? 10
+        let outer = system.bodies.map { SystemLayout.orbitRadius(au: system.heliocentricAU(of: $0)) }.max() ?? 10
         camera.distance = outer * 2.1
         focus = nil
     }
@@ -257,7 +257,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         years += dt * yearsPerSecond
         spin += dt * spinPerSecond
         if focusBlend < 1 { focusBlend = min(1, focusBlend + dt * 1.5) }
-        let goal = focus.flatMap { $0 < system.bodies.count ? SystemLayout.position(of: system.bodies[$0], in: system, years: years) : nil } ?? .zero
+        let goal = focus.flatMap { $0 < system.bodies.count ? displayPosition($0) : nil } ?? .zero
         let k = focusBlend < 1 ? focusBlend * focusBlend * (3 - 2 * focusBlend) : 1
         camera.target = camera.target + (goal - camera.target) * k
     }
@@ -268,7 +268,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         let vp = viewProjection(size: viewSize)
         var best: (Int, Double)?
         for (i, b) in system.bodies.enumerated() {
-            let p = SystemLayout.position(of: b, in: system, years: years)
+            let p = displayPosition(i)
             let c = vp * SIMD4<Float>(SIMD3<Float>(p), 1)
             guard c.w > 0 else { continue }
             let sx = (Double(c.x / c.w) * 0.5 + 0.5) * viewSize.width

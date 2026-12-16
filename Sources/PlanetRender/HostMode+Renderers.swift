@@ -77,13 +77,13 @@ extension SystemRenderer {
     /// so the planet view is lit as in the system view.
     public func sunDirection(forBody index: Int) -> SIMD3<Double> {
         guard system.bodies.indices.contains(index) else { return SIMD3(1, 0, 0) }
-        let p = SystemLayout.position(of: system.bodies[index], in: system, years: years)
+        let p = displayPosition(index)
         return simd_length(p) > 0 ? simd_normalize(-p) : SIMD3(1, 0, 0)
     }
 
     /// World position of a body now, in system units.
     public func position(ofBody index: Int) -> SIMD3<Double>? {
         guard system.bodies.indices.contains(index) else { return nil }
-        return SystemLayout.position(of: system.bodies[index], in: system, years: years)
+        return displayPosition(index)
     }
 }

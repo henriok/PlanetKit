@@ -60,18 +60,26 @@ extension SystemRenderer {
         return true
     }
 
-    /// One closed line strip per orbit (unit circle points scaled per body).
+    /// One closed line strip per orbit. Child orbits follow their parent, so
+    /// hierarchical systems rebuild this every frame (`years` matters).
     func buildOrbits() {
         var pts: [Float] = []
         for b in system.bodies {
-            for k in 0...orbitSegments {
-                var o = b
-                o.phase = Double(k) / Double(orbitSegments) * 2 * .pi
-                let p = SystemLayout.position(of: o, years: 0)
+            for p in SystemLayout.orbitPath(ofId: b.id, in: system, years: years, segments: orbitSegments) {
                 pts += [Float(p.x), Float(p.y), Float(p.z)]
             }
         }
-        orbitBuffer = pts.isEmpty ? nil : device.makeBuffer(bytes: pts, length: pts.count * 4)
+        let length = pts.count * 4
+        if let ob = orbitBuffer, ob.length == length, length > 0 {
+            ob.contents().copyMemory(from: pts, byteCount: length)
+        } else {
+            orbitBuffer = pts.isEmpty ? nil : device.makeBuffer(bytes: pts, length: length)
+        }
+    }
+
+    /// Display position of body `i` now.
+    func displayPosition(_ i: Int) -> SIMD3<Double> {
+        SystemLayout.displayPosition(ofId: system.bodies[i].id, in: system, years: years)
     }
 
     func viewProjection(size: CGSize) -> float4x4 {
@@ -91,7 +99,7 @@ extension SystemRenderer {
         system.bodies.enumerated().map { i, b in
             let s = i < summaries.count ? summaries[i] : nil
             let r = Float(SystemLayout.planetRadius(km: b.spec.radiusKm))
-            let p = SIMD3<Float>(SystemLayout.position(of: b, in: system, years: years))
+            let p = SIMD3<Float>(displayPosition(i))
             let tilt = simd_quatf(angle: b.spec.axialTiltDeg * .pi / 180, axis: SIMD3(1, 0, 0))
             // Each body spins at its own rate so they do not turn in lockstep.
             let rate = 1 + Double(i % 5) * 0.37
@@ -118,6 +126,7 @@ extension SystemRenderer {
         frame.camPos = SIMD3<Float>(camera.position)
         frame.starRadius = Float(SystemLayout.starRadius(solar: system.starRadiusSolar))
         frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK)
+        if system.isHierarchical { buildOrbits() }
         let bodies = bodyUniforms()
         let n = bodies.count
         bodies.withUnsafeBytes { raw in

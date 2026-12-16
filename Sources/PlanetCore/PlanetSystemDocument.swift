@@ -11,7 +11,7 @@ import Foundation
 /// writer showed, without re-running the generator.
 public struct PlanetSystemDocument: Codable, Sendable, Equatable {
     public static let formatIdentifier = "planetgen.system"
-    public static let currentVersion = 1
+    public static let currentVersion = 2
     public static let fileExtension = "planetsystem"
     /// Uniform type identifier apps declare for the extension (conforms to public.json).
     public static let typeIdentifier = "se.wannheden.planetgen.system"
@@ -20,9 +20,11 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
     public var version: Int
     public var system: PlanetSystem
 
+    /// Flat systems are written as version 1 (byte-compatible with 0.7);
+    /// systems with moons or pairs (#26) as version 2.
     public init(system: PlanetSystem) {
         format = Self.formatIdentifier
-        version = Self.currentVersion
+        version = system.isHierarchical ? 2 : 1
         self.system = system
     }
 
@@ -37,9 +39,13 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
         guard let version = header.version, version >= 1 else { throw PlanetDocument.LoadError.invalid("missing version") }
         guard version <= currentVersion else { throw PlanetDocument.LoadError.unsupportedVersion(version) }
         do {
-            var doc = try JSONDecoder().decode(PlanetSystemDocument.self, from: data)
-            doc.version = currentVersion // migrations from older versions go here
-            return doc
+            let doc = try JSONDecoder().decode(PlanetSystemDocument.self, from: data)
+            // Version 1 has no hierarchy keys, so it decodes as a flat version-2 system.
+            if doc.system.isHierarchical {
+                do { try doc.system.validateHierarchy() }
+                catch let e as HierarchyError { throw PlanetDocument.LoadError.invalid("hierarchy: \(e.code)") }
+            }
+            return PlanetSystemDocument(system: doc.system)
         } catch let error as DecodingError {
             throw PlanetDocument.LoadError.invalid(PlanetDocument.describe(error))
         }
