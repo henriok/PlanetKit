@@ -133,3 +133,26 @@ PlanetForge with an explicit stage, which overrides the stage heuristic.
 (`mode`, `stage`, `input`, `modelVersion`). Absent means catalogue values as
 stored. Stored values are always the resolved ones; loading never re-runs a
 model, so a later `StellarModel.version` does not change saved systems.
+
+## Adopting the stellar model (PlanetGen, Galaxy Simulator)
+
+1. **Editor draft.** Let the user pick `StellarStage` and an input case
+   (`StellarInput`). On every change call
+   `StellarModel.resolve(stage:input:)` and show the `ResolvedStar`: the
+   input fields are editable, `derived` fields are read-only, and
+   `warnings` with kind `.approximate` are shown as approximation labels.
+   Errors map to field messages via `StellarModelError.code`
+   (`outOfRange.mass`, `inputNotForStage.giant`, `notFinitePositive.radius`, …).
+2. **Apply.** `system.applying(resolved, input: input)` returns the new
+   system; bodies, ids, seeds, specs and orbits are unchanged. Cancel drops
+   the draft. Regenerating planets stays a separate explicit action
+   (`PlanetSystem(forging: StarInput(id:resolved:), …)`).
+3. **Catalogue stars.** Do not resolve them. Use `system.checkStar()` to show
+   `radiativeMismatch` warnings; converting to modelled mode is an explicit
+   user action that creates a new `StellarInput`.
+4. **Labels.** Show `temperatureClass` (approximate, from Teff), the stage
+   and the observed `spectralClass` as three separate things.
+5. **Tests.** Run `StellarFixtures.check(try .bundled)` and expect `[]`. It
+   covers resolved values, temperature classes, derived fields, rejected
+   inputs and downstream insolation, angular diameter and period at 1 AU.
+   `RenderContractFixtures.check(try .bundled)` still covers body specs.

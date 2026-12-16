@@ -37,6 +37,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
   `ResolvedStar`, `PlanetSystem.applying(_:input:)` and `checkStar()`.
 - `PlanetSystem.starProvenance` (optional in files): catalogue or modelled,
   stage, inputs and model version. Older files load unchanged.
+- `StellarFixtures` (bundled `stellar-model.json`, `StellarFixtures.check`) and
+  `StellarModelError.code` for hosts' tests and field messages; adoption
+  guide in `docs/STARS.md`.
 - `StarInput(id:resolved:)` and an explicit `stage` that overrides the
   stage heuristic in PlanetForge.
 - `docs/STARS.md`: which star values are physical and which are
