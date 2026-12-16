@@ -8,32 +8,24 @@ extension SystemRenderer {
     /// Renders one frame offscreen and returns it with the average GPU time
     /// of `frames` frames in ms (tests, screenshots, self-test).
     public func capture(width: Int, height: Int, frames: Int = 1) throws -> (image: CGImage, gpuMs: Double) {
-        let samples = 4
         if offscreenPSO == nil {
-            offscreenPSO = try SystemPipelines(device: device, library: library, color: .bgra8Unorm_srgb, depth: .depth32Float, samples: samples)
+            offscreenPSO = try SystemPipelines(device: device, library: library, color: hdrSceneFormat, depth: .depth32Float,
+                                               samples: Self.sceneSamples)
         }
-        func tex(_ f: MTLPixelFormat, ms: Bool, shared: Bool) -> MTLTexture? {
-            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: f, width: width, height: height, mipmapped: false)
-            d.usage = [.renderTarget]
-            d.storageMode = shared ? .shared : .private
-            if ms { d.textureType = .type2DMultisample; d.sampleCount = samples }
-            return device.makeTexture(descriptor: d)
-        }
-        guard let ct = tex(.bgra8Unorm_srgb, ms: true, shared: false), let rt = tex(.bgra8Unorm_srgb, ms: false, shared: true),
-              let dt = tex(.depth32Float, ms: true, shared: false) else { throw RenderError.noDevice }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
+        d.usage = [.renderTarget]
+        d.storageMode = .shared
+        guard let rt = device.makeTexture(descriptor: d) else { throw RenderError.noDevice }
         let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = ct
-        pass.colorAttachments[0].resolveTexture = rt
+        pass.colorAttachments[0].texture = rt
         pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .multisampleResolve
+        pass.colorAttachments[0].storeAction = .store
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        pass.depthAttachment.texture = dt
-        pass.depthAttachment.loadAction = .clear
-        pass.depthAttachment.storeAction = .dontCare
         var total = 0.0
         for _ in 0..<max(frames, 1) {
             guard let cmd = queue.makeCommandBuffer() else { break }
-            encode(cmd: cmd, pass: pass, size: CGSize(width: width, height: height), pso: offscreenPSO!)
+            try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
+                          size: CGSize(width: width, height: height), pso: offscreenPSO!, tonemap: true)
             cmd.commit(); cmd.waitUntilCompleted()
             total += (cmd.gpuEndTime - cmd.gpuStartTime) * 1000
         }

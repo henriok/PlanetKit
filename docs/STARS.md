@@ -26,9 +26,10 @@ physical too, computed from the orbit's semi-major axis.
 ## Presentation values (`StarLook`)
 
 Everything that maps the physical inputs to pixels is a presentation
-choice, tuned for a readable SDR image with the current per-shader tone
-mapping (ACES fit). All of these constants live in one place,
-`Sources/PlanetRender/StarLook.swift`; the Metal shaders read the same values
+choice. Since 0.8.0 (#24) every scene shader writes linear HDR radiance and
+one shared final pass applies exposure, bloom and the ACES tone map once
+(see [HDR pipeline](#hdr-pipeline-and-bloom-24)). The constants live in one
+place, `Sources/PlanetRender/StarLook.swift`; the Metal shaders read the same values
 (they are prepended to both shader libraries at compile time).
 
 | Value | What it does |
@@ -39,19 +40,55 @@ mapping (ACES fit). All of these constants live in one place,
 | `sunDiscGain`, `sunLimb*`, `sunGlow*`, `sunQuad` | Star disc and near halo seen from a planet (HDR gain before tone mapping, limb darkening, glow falloff and extent) |
 | `surfaceSkySunIntensity` | Brightness of scattered sunlight in the surface sky (the Rayleigh/Mie/ozone coefficients and scale heights are physical) |
 | `systemStar*` | Star disc and halo in the system view |
-| `SystemRenderer.exposure` | Overall system-view exposure |
+| `PresentationSettings` | Exposure (EV), bloom on/off, intensity, threshold, soft knee, radius and quality, per renderer (`presentation`) |
 
 What this means in practice:
 
 - Brightness on screen is **not** proportional to luminosity. Luminosity
   reaches the image only through insolation and the compressed daylight
   curve; the star's own disc brightness does not depend on it.
-- The halo around the disc is a presentation glow, not a physical corona and
-  not camera bloom. It is currently painted per star sprite, so a planet in
-  front covers the disc (depth order) but the halo outside the planet's
-  silhouette stays. Occlusion-aware bloom is planned for 0.8.0 (#24).
+- The near halo around the disc is a presentation glow painted with the
+  star sprite. Camera bloom (#24) is separate: it is built from the
+  finished, depth-tested scene, so a planet in front of the star removes
+  the bloom with the disc. The painted halo outside the planet's silhouette
+  stays (the planet only covers what it covers).
 - PlanetSpec, PlanetSeed and BodyFacts never contain presentation values;
   changing the look of stars does not change any planet.
+
+## HDR pipeline and bloom (#24)
+
+Per frame, in both `PlanetRenderer` and `SystemRenderer`:
+
+1. The scene is drawn with 4× MSAA into a PlanetKit-owned `rgba16Float`
+   target with its own reversed-Z depth, in linear light at the reference
+   exposure. Scene shaders never tone map.
+2. Bloom is built from the resolved scene (soft-knee bright pass with a
+   Karis average, then a downsample/upsample chain). Because the input is
+   the occluded image, a transiting planet darkens the bloom as well.
+3. One composite pass multiplies by `2^exposureEV`, adds bloom and applies
+   ACES with display dither, written premultiplied over the destination
+   (scene alpha = coverage), so a host background stays visible.
+
+`PresentationSettings.off` (no bloom, fixed exposure) is deterministic and
+cheapest; use it for tests and thumbnails. `.low` limits bloom to 4 levels
+(distant systems). None of these values is stored in documents.
+
+Host mode: `HostFrameOptions.output` chooses who tone maps.
+`.planetKitTonemapped` (default) writes the finished image into the host's
+pass. `.linearHDR` writes linear radiance × exposure plus bloom (no ACES)
+into a float pass (`RenderTargetFormat(color: .rgba16Float, …)`) for a host
+that composites and tone maps itself. Either way tone mapping and bloom
+happen exactly once, and `encode` never commits or presents.
+
+GPU time at 2560×1600, Apple Silicon, release build, converged view:
+
+| Shot | 0.7 (per-shader tone map) | HDR, bloom off | HDR, bloom low | HDR, bloom high |
+| --- | --- | --- | --- | --- |
+| Planet in orbit (`A1-FAC-orbit`) | 10.3 ms | 9.2 ms | 9.7 ms | 9.7 ms |
+| Ringed giant (`B3-SFA-rings`) | 4.9 ms | 4.0 ms | 4.6 ms | 4.4 ms |
+
+Bloom costs about 0.5 ms; the HDR target itself costs nothing measurable.
+Measure with `BLOOM=off|low|high SHOT=<name> planet-shots <dir> 2560 1600`.
 
 ## The system view is schematic
 

@@ -5,9 +5,11 @@ import simd
 /// Render target a host app draws into (host mode). Pipelines are built for
 /// exactly this format; the pass the host passes to `encode` must match it.
 ///
-/// Requirements: depth is reversed-Z (clear to 0, `greater` passes). Colour is
-/// linear-light blending into an sRGB or float format; PlanetKit draws
-/// additively and with premultiplied alpha on top of what the pass holds.
+/// Requirements: the pass's colour (and optional depth) attachments match
+/// this format. PlanetKit renders its scene into its own HDR target with its
+/// own reversed-Z depth (#24) and writes one full-screen composite into the
+/// host's pass, blended premultiplied over what it holds. Use a float colour
+/// format (e.g. `.rgba16Float`) with `HDROutput.linearHDR`.
 public struct RenderTargetFormat: Hashable, Sendable {
     public var color: MTLPixelFormat
     public var depth: MTLPixelFormat
@@ -69,11 +71,17 @@ public struct HostFrameOptions: Sendable {
     /// Host frame (e.g. ICRS) → PlanetKit's orbit/world frame, for
     /// `PlanetRenderer.skyState(hostToOrbitFrame:)`. Identity by default.
     public var hostToOrbitFrame: simd_quatd
+    /// Who tone maps (#24). Default: PlanetKit (bloom + ACES once, into the
+    /// host's pass). `.linearHDR`: linear radiance × exposure (+ bloom) for a
+    /// float target; the host composites and tone maps exactly once.
+    public var output: HDROutput
 
     public init(drawStars: Bool = false, drawSun: Bool = true, skyTransmittance: Bool = true,
-                hostToOrbitFrame: simd_quatd = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1)) {
+                hostToOrbitFrame: simd_quatd = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1),
+                output: HDROutput = .planetKitTonemapped) {
         self.drawStars = drawStars; self.drawSun = drawSun
         self.skyTransmittance = skyTransmittance; self.hostToOrbitFrame = hostToOrbitFrame
+        self.output = output
     }
 }
 

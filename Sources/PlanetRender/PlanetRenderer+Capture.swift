@@ -19,44 +19,34 @@ extension PlanetRenderer {
     /// Renders until patch generation settles and returns the frame (used by
     /// screenshots and the Quick Look extension). Call `prepareOffscreen` first.
     public func captureImage(width: Int, height: Int, sampleCount: Int = 4, maxFrames: Int = 240) throws -> CGImage {
-        let color = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
-        color.usage = [.renderTarget]
-        color.storageMode = .private
-        color.textureType = .type2DMultisample
-        color.sampleCount = sampleCount
-        let resolve = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
-        resolve.usage = [.renderTarget, .shaderRead]
-        resolve.storageMode = .shared
-        let depth = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: width, height: height, mipmapped: false)
-        depth.usage = [.renderTarget]
-        depth.storageMode = .private
-        depth.textureType = .type2DMultisample
-        depth.sampleCount = sampleCount
-        guard let ct = device.makeTexture(descriptor: color), let rt = device.makeTexture(descriptor: resolve),
-              let dt = device.makeTexture(descriptor: depth) else { throw RenderError.noDevice }
-
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = ct
-        pass.colorAttachments[0].resolveTexture = rt
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .multisampleResolve
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        pass.depthAttachment.texture = dt
-        pass.depthAttachment.loadAction = .clear
-        pass.depthAttachment.storeAction = .dontCare
-        pass.depthAttachment.clearDepth = 0
-
+        let (pass, rt) = try displayTarget(width: width, height: height)
         var stable = 0
         for _ in 0..<maxFrames {
             let before = cache.entryCount
             guard let cmd = queue.makeCommandBuffer() else { break }
-            encode(cmd: cmd, pass: pass, size: CGSize(width: width, height: height), using: offscreen!)
+            try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
+                          size: CGSize(width: width, height: height), using: offscreen!, tonemap: true)
             cmd.commit(); cmd.waitUntilCompleted()
             while !cache.isIdle { usleep(1000) }
             stable = cache.entryCount == before ? stable + 1 : 0
             if stable >= 3 { break }
         }
         return try makeImage(texture: rt)
+    }
+
+    /// Single-sample sRGB target for the tone-mapped composite (readable).
+    func displayTarget(width: Int, height: Int) throws -> (MTLRenderPassDescriptor, MTLTexture) {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
+        d.usage = [.renderTarget, .shaderRead]
+        d.storageMode = .shared
+        guard let rt = device.makeTexture(descriptor: d) else { throw RenderError.noDevice }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = rt
+        // The composite blends over the destination (scene alpha = coverage), so clear to black.
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        pass.colorAttachments[0].storeAction = .store
+        return (pass, rt)
     }
 
     private func makeImage(texture: MTLTexture) throws -> CGImage {
@@ -72,26 +62,15 @@ extension PlanetRenderer {
         return image
     }
 
-    /// Average GPU frame time in ms for a converged view (no generation).
+    /// Average GPU frame time in ms for a converged view (no generation),
+    /// including bloom and tone mapping with the current `presentation`.
     public func benchmark(width: Int, height: Int, frames: Int) throws -> Double {
-        let color = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
-        color.usage = [.renderTarget]; color.storageMode = .private
-        color.textureType = .type2DMultisample; color.sampleCount = 4
-        let depth = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: width, height: height, mipmapped: false)
-        depth.usage = [.renderTarget]; depth.storageMode = .private
-        depth.textureType = .type2DMultisample; depth.sampleCount = 4
-        guard let ct = device.makeTexture(descriptor: color), let dt = device.makeTexture(descriptor: depth) else { throw RenderError.noDevice }
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = ct
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .dontCare
-        pass.depthAttachment.texture = dt
-        pass.depthAttachment.loadAction = .clear
-        pass.depthAttachment.clearDepth = 0
+        let (pass, _) = try displayTarget(width: width, height: height)
         var total = 0.0
         for _ in 0..<frames {
             guard let cmd = queue.makeCommandBuffer() else { break }
-            encode(cmd: cmd, pass: pass, size: CGSize(width: width, height: height), using: offscreen!)
+            try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
+                          size: CGSize(width: width, height: height), using: offscreen!, tonemap: true)
             cmd.commit(); cmd.waitUntilCompleted()
             total += (cmd.gpuEndTime - cmd.gpuStartTime) * 1000
         }
@@ -103,26 +82,14 @@ extension PlanetRenderer {
     /// Returns per-frame (fallback patches, summed missing depth levels, screen-weighted stand-ins).
     public func simulateMove(width: Int, height: Int, frames: Int,
                              step: (inout OrbitCamera, Int) -> Void) throws -> [(Int, Int, Double)] {
-        let color = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
-        color.usage = [.renderTarget]; color.storageMode = .private
-        color.textureType = .type2DMultisample; color.sampleCount = 4
-        let depth = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: width, height: height, mipmapped: false)
-        depth.usage = [.renderTarget]; depth.storageMode = .private
-        depth.textureType = .type2DMultisample; depth.sampleCount = 4
-        guard let ct = device.makeTexture(descriptor: color), let dt = device.makeTexture(descriptor: depth) else { throw RenderError.noDevice }
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = ct
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .dontCare
-        pass.depthAttachment.texture = dt
-        pass.depthAttachment.loadAction = .clear
-        pass.depthAttachment.clearDepth = 0
+        let (pass, _) = try displayTarget(width: width, height: height)
         var out: [(Int, Int, Double)] = []
         lastMoveFrameMs = []
         for i in 0..<frames {
             step(&camera, i)
             guard let cmd = queue.makeCommandBuffer() else { break }
-            encode(cmd: cmd, pass: pass, size: CGSize(width: width, height: height), using: offscreen!)
+            try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
+                          size: CGSize(width: width, height: height), using: offscreen!, tonemap: true)
             cmd.commit(); cmd.waitUntilCompleted()
             out.append((fallbackCount, fallbackDepthDeficit, fallbackScreenWeight))
             lastMoveFrameMs.append((cmd.gpuEndTime - cmd.gpuStartTime) * 1000)
@@ -132,8 +99,11 @@ extension PlanetRenderer {
         return out
     }
 
-    /// Creates pipelines for offscreen use without an MTKView.
+    /// Creates pipelines for offscreen use without an MTKView. The scene is
+    /// always rendered with `sceneSamples` MSAA into the HDR target (#24);
+    /// `sampleCount` is kept for source compatibility.
     public func prepareOffscreen(sampleCount: Int = 4) throws {
-        offscreen = try Pipelines(device: device, library: library, colorFormat: .bgra8Unorm_srgb, depthFormat: .depth32Float, sampleCount: sampleCount)
+        offscreen = try Pipelines(device: device, library: library, colorFormat: hdrSceneFormat, depthFormat: .depth32Float,
+                                  sampleCount: Self.sceneSamples)
     }
 }

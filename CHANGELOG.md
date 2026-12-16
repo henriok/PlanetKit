@@ -10,24 +10,19 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
-### Changed
-- **Seeds of Sol bodies:** Sol's star id is now the language-neutral catalogue
-  name `"Sol"` (exact case) instead of `"sun"` (#23). `PlanetSystem.solStarId`,
-  `PlanetSystem.sol`, `CatalogueEntry.starId` and the render-contract fixtures
-  use it, so `PlanetSeed.derive(starId:bodyId:)` gives new seeds for newly
-  created Sol catalogue bodies (Earth: `fnv1a("Sol/earth")`). Existing
-  `.planet`/`.planetsystem` files keep their stored seeds and look. Galaxy
-  Simulator and PlanetGen should switch to `"Sol"` together.
-- **Breaking:** the star id `"sun"` is no longer treated as Sol. Only `"Sol"`
-  (exact case) gets the catalogue look in `RenderContract`; a host passing
-  `"sun"` gets generic FAB presets with seeds derived from `"sun"`. Hosts must
-  switch to `"Sol"`. Seeds stored in existing documents are still never
-  re-derived.
-- Star and star-glow presentation constants are collected in one place
-  (`StarLook`, shared by the Swift code and both shader libraries). Rendered
-  output is unchanged.
-
 ### Added
+- **HDR pipeline with occlusion-aware bloom (#24).** Both renderers draw the
+  scene into a PlanetKit-owned linear `rgba16Float` target (4× MSAA) and tone
+  map once in a shared final pass. Bloom is built from the finished, occluded
+  scene, so a planet in front of the star also hides its bloom.
+- `PresentationSettings` (`presentation` on `PlanetRenderer` and
+  `SystemRenderer`): exposure EV, bloom on/off, intensity, threshold, soft
+  knee, radius, and quality `off`/`low`/`high`. `.off` is deterministic for
+  tests. Presentation only; never stored in documents.
+- Host mode: `HostFrameOptions.output` (`.planetKitTonemapped` default,
+  `.linearHDR` for a float target the host tone maps itself).
+- `planet-shots`: `BLOOM=off|low|high` for image and GPU timing comparisons.
+  Timings at 2560×1600 are in `docs/STARS.md`.
 - **Moons and binary pairs (#26):** `SystemBody.parentId`, `orbitKm`,
   `massKg` and `component`, plus `Barycentre` with an optional `PairOrbit`.
   `PlanetSystem` resolves positions recursively (`positionAU(ofId:years:)`,
@@ -59,6 +54,35 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - `docs/STARS.md`: which star values are physical and which are
   presentation, the schematic system view, and how inconsistent
   temperature/radius/luminosity data is handled (groundwork for #24).
+
+### Changed
+- **Rendered output (#24):** reference images change, since blending now
+  happens in linear HDR before tone mapping and bloom is on by default.
+  Without bloom the difference from 0.7 is small (mean < 1.5/255).
+- Host mode: PlanetKit no longer draws scene geometry into the host's pass.
+  It writes one premultiplied full-screen composite instead, so the host's
+  depth attachment is neither required nor written, and `clearDepth` is no
+  longer changed on the host's pass. `RenderTargetFormat.depth` and
+  `sampleCount` must still match the pass.
+- `configure(view:)` sets the `MTKView` to 1 sample and no depth; MSAA and
+  depth live in PlanetKit's HDR target.
+- `prepareOffscreen(sampleCount:)` ignores `sampleCount` (the scene always
+  uses 4× MSAA).
+- **Seeds of Sol bodies:** Sol's star id is now the language-neutral catalogue
+  name `"Sol"` (exact case) instead of `"sun"` (#23). `PlanetSystem.solStarId`,
+  `PlanetSystem.sol`, `CatalogueEntry.starId` and the render-contract fixtures
+  use it, so `PlanetSeed.derive(starId:bodyId:)` gives new seeds for newly
+  created Sol catalogue bodies (Earth: `fnv1a("Sol/earth")`). Existing
+  `.planet`/`.planetsystem` files keep their stored seeds and look. Galaxy
+  Simulator and PlanetGen should switch to `"Sol"` together.
+- **Breaking:** the star id `"sun"` is no longer treated as Sol. Only `"Sol"`
+  (exact case) gets the catalogue look in `RenderContract`; a host passing
+  `"sun"` gets generic FAB presets with seeds derived from `"sun"`. Hosts must
+  switch to `"Sol"`. Seeds stored in existing documents are still never
+  re-derived.
+- Star and star-glow presentation constants are collected in one place
+  (`StarLook`, shared by the Swift code and both shader libraries). Rendered
+  output is unchanged.
 
 ## [0.7.0] - 2026-12-15
 

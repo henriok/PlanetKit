@@ -84,6 +84,28 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     var pso: SystemPipelines?
     var offscreenPSO: SystemPipelines?
     var hostPSO: SystemPipelines?
+    var post: PostProcessor?
+    /// Exposure and bloom (#24). Presentation only; never stored in documents.
+    public var presentation = PresentationSettings.standard
+    static let sceneSamples = 4
+
+    func postProcessor() throws -> PostProcessor {
+        if let post { return post }
+        let p = try PostProcessor(device: device)
+        post = p
+        return p
+    }
+
+    /// HDR frame (#24): scene into the linear target, bloom from the
+    /// resolved (occluded) image, one composite into `destination`.
+    func encodeHDR(cmd: MTLCommandBuffer, destination: MTLRenderPassDescriptor, format: MTLPixelFormat,
+                   depth: MTLPixelFormat = .invalid, samples: Int, size: CGSize, pso: SystemPipelines, tonemap: Bool) throws {
+        let post = try postProcessor()
+        let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
+        encode(cmd: cmd, pass: scene, size: size, pso: pso)
+        try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationDepth: depth,
+                        destinationSamples: samples, settings: presentation, tonemap: tonemap)
+    }
     public internal(set) var hostFormat: RenderTargetFormat?
     /// Host mode can leave the star billboard out.
     var drawStar = true
@@ -228,9 +250,11 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         view.depthStencilPixelFormat = .depth32Float
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         view.preferredFramesPerSecond = 120
-        view.sampleCount = 4
-        pso = try SystemPipelines(device: device, library: library, color: view.colorPixelFormat,
-                                  depth: view.depthStencilPixelFormat, samples: view.sampleCount)
+        // Scene: 4× MSAA HDR target owned by PlanetKit; the view gets the composite (#24).
+        view.sampleCount = 1
+        view.depthStencilPixelFormat = .invalid
+        pso = try SystemPipelines(device: device, library: library, color: hdrSceneFormat,
+                                  depth: .depth32Float, samples: Self.sceneSamples)
         view.delegate = self
     }
 
@@ -246,7 +270,8 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         frameTimes.append(dt)
         if frameTimes.count > 60 { frameTimes.removeFirst() }
         fps = Double(frameTimes.count) / max(frameTimes.reduce(0, +), 1e-6)
-        encode(cmd: cmd, pass: pass, size: view.drawableSize, pso: pso)
+        try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
+                       size: view.drawableSize, pso: pso, tonemap: true)
         cmd.present(drawable)
         cmd.commit()
     }

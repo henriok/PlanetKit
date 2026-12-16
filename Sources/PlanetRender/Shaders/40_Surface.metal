@@ -68,10 +68,10 @@ inline float4 microRelief(float3 d, float spacing, float footprint, float3 seed,
     return float4(g, r);
 }
 
-inline float3 toneMap(float3 c) {
-    // ACES fitted curve for filmic, non-cartoonish highlights.
-    c *= 0.9;
-    return saturate((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14));
+// Scene output (#24): linear HDR radiance at PlanetKit's reference exposure.
+// Tone mapping happens once, in the shared post pass (PostShaders/Post.metal).
+inline float3 sceneOut(float3 c) {
+    return max(c * 0.9, 0.0);
 }
 
 // Approximate transmittance through the atmosphere towards the sun.
@@ -288,5 +288,5 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
     // survives the haze, so the cracks stay sharp under the envelope.
     col += magmaEm * haze * 0.7;
     col += lc * in.skyglow * night * 0.04 * min(P.atmoDensity, 2.0);
-    return float4(toneMap(col), 1);
+    return float4(sceneOut(col), 1);
 }

@@ -67,8 +67,9 @@ inline float sysRingShadow(float3 pLocal, float3 sunLocal, SysBody b, texture2d_
     return 1.0 - 0.85 * rings.sample(s, float2(x, 0.5), layer).r;
 }
 
-inline float3 sysToneMap(float3 c) {
-    return saturate((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14));
+// Linear HDR output (#24); the shared post pass tone maps once.
+inline float3 sysOut(float3 c) {
+    return max(c, 0.0);
 }
 
 fragment float4 sysSphereFragment(SphereOut in [[stage_in]],
@@ -96,7 +97,7 @@ fragment float4 sysSphereFragment(SphereOut in [[stage_in]],
     float rim = pow(1.0 - saturate(dot(n, toCam)), 3.0);
     float air = saturate(b.atmoDensity);
     c += b.atmoColor * Fr.starColor * rim * air * (smoothstep(-0.3, 0.4, ndl) * 1.2 + 0.03);
-    return float4(sysToneMap(c * Fr.exposure), 1);
+    return float4(sysOut(c * Fr.exposure), 1);
 }
 
 // Atmosphere halo: a slightly larger shell, additive, only the limb shows.
@@ -114,7 +115,7 @@ fragment float4 sysHaloFragment(SphereOut in [[stage_in]],
     float a = exp(-max(imp - 1.0, 0.0) * 60.0) * (1.0 - smoothstep(1.03, 1.06, imp)) * saturate(b.atmoDensity * 1.5);
     float day = smoothstep(-0.4, 0.5, dot(limbN, toStar));
     float3 c = b.atmoColor * Fr.starColor * a * day * 0.8;
-    return float4(sysToneMap(c * Fr.exposure), 0);
+    return float4(sysOut(c * Fr.exposure), 0);
 }
 
 // Rings: a flat annulus per ringed body, lit by the star, shadowed by the planet.
@@ -156,7 +157,7 @@ fragment float4 sysRingFragment(RingOut in [[stage_in]],
     float perp = length(p - toStar * along);
     float shadow = along < 0 ? mix(0.05, 1.0, smoothstep(0.97, 1.02, perp)) : 1.0;
     float3 c = b.ringColor * Fr.starColor * dens * shadow * 0.9;
-    return float4(sysToneMap(c * Fr.exposure), dens * 0.85);
+    return float4(sysOut(c * Fr.exposure), dens * 0.85);
 }
 
 // Star: a bright disc with limb darkening and a soft corona billboard.
@@ -186,7 +187,7 @@ fragment float4 sysStarFragment(StarOut in [[stage_in]], constant SysFrame &Fr [
     } else {
         c = Fr.starColor * exp(-(r - 1.0) * kSysStarGlowFalloff) * kSysStarGlowGain / r;
     }
-    return float4(sysToneMap(c), 0);
+    return float4(sysOut(c), 0);
 }
 
 // Orbits: thin line strips, faded.

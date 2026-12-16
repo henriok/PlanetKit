@@ -1,6 +1,6 @@
 // Shell geometry: clouds, atmosphere, rings and star field. Each is a mesh whose
 // colour and opacity are computed per vertex (strict geometry-only rule);
-// the fragment stage only interpolates and tone-maps.
+// the fragment stage only interpolates. Output is linear HDR (#24).
 #include <metal_stdlib>
 using namespace metal;
 
@@ -169,18 +169,14 @@ fragment float4 atmoFragment(AtmoOut in [[stage_in]],
     col += P.cloudColor * P.sunColor * sum * P.haze * 0.9 * (0.3 + phaseM * 2.0) / max(H, 1e-4) * 0.02 * groundW;
     col += aur * P.aurora * 14.0 / max(top - 1.0, 1e-4);
     col *= U.weight;
-    // Output dither of ±0.5 LSB in display (sRGB-like) space, so it hides the
-    // 8-bit steps of the smooth twilight gradient without adding grain to
-    // the dark night side.
-    float dn = fract(jit * 7.31 + 0.5) - 0.5;
-    float3 enc = pow(max(col, 0.0), 1.0 / 2.2) + dn / 255.0;
-    col = pow(max(enc, 0.0), 2.2);
+    // Linear HDR (#24): banding in the twilight gradient is dithered once,
+    // after tone mapping, in the post pass.
     return float4(col, 0);
 }
 
 fragment float4 shellFragment(ShellOut in [[stage_in]]) {
     float3 c = in.color.rgb;
-    return float4(toneMap(c), in.color.a);
+    return float4(sceneOut(c), in.color.a);
 }
 
 // Cloud layer drawn on the same adaptive quadtree patches as the ground, so
@@ -298,7 +294,7 @@ fragment float4 ringFragment(RingOut in [[stage_in]], constant PlanetParams &P [
     float perp = length(p - P.sunDir * along);
     float shadow = along < 0 ? mix(0.05, 1.0, smoothstep(0.985, 1.01, perp)) : 1.0;
     float3 c = in.color.rgb * shadow + in.emit;
-    return float4(toneMap(c), in.color.a);
+    return float4(sceneOut(c), in.color.a);
 }
 
 // Orientation guides: equator ring and spin axis as thin line strips. Drawn
@@ -392,5 +388,5 @@ fragment float4 sunFragment(SunOut in [[stage_in]], constant PlanetParams &P [[b
     float3 core = P.sunColor * disc * (kSunLimbBase + kSunLimbWeight * limb) * kSunDiscGain;
     float glow = exp(-max(d - 1.0, 0.0) * kSunGlowFalloff) * (1.0 - disc) * kSunGlowGain;
     float3 c = core + P.sunColor * glow * smoothstep(kSunQuad, kSunQuad * kSunGlowFadeStart, d);
-    return float4(toneMap(c), 0);
+    return float4(sceneOut(c), 0);
 }
