@@ -19,11 +19,14 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var starMassSolar: Double
     /// Spectral class for display, e.g. "M8V". Not used for rendering.
     public var spectralClass: String?
+    /// How the star values were obtained (`nil`: catalogue values as stored). See `StarProvenance`.
+    public var starProvenance: StarProvenance?
     public var bodies: [SystemBody]
 
     public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
-                bodies: [SystemBody]) {
+                starProvenance: StarProvenance? = nil, bodies: [SystemBody]) {
+        self.starProvenance = starProvenance
         self.name = name
         self.starId = starId
         self.starTemperatureK = starTemperatureK
@@ -35,7 +38,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, bodies
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies
     }
 
     /// Older files without luminosity or mass get one solar unit.
@@ -48,6 +51,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         starLuminositySolar = try c.decodeIfPresent(Double.self, forKey: .starLuminositySolar) ?? 1
         starMassSolar = try c.decodeIfPresent(Double.self, forKey: .starMassSolar) ?? 1
         spectralClass = try c.decodeIfPresent(String.self, forKey: .spectralClass)
+        starProvenance = try c.decodeIfPresent(StarProvenance.self, forKey: .starProvenance)
         bodies = try c.decode([SystemBody].self, forKey: .bodies)
     }
 
