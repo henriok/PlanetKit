@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
 ### Added
 - **HDR pipeline with occlusion-aware bloom (#24).** Both renderers draw the
   scene into a PlanetKit-owned linear `rgba16Float` target (4× MSAA) and tone
@@ -230,7 +232,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.7.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.8.0...main
+[0.8.0]: https://github.com/henriok/PlanetKit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/henriok/PlanetKit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/henriok/PlanetKit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/henriok/PlanetKit/compare/v0.5.1...v0.6.0
