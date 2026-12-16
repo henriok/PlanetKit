@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-16
+
 ### Fixed
 - System view: bodies inside a subsystem are now sized relative to their host
   or barycentre, using `SystemLayout.displayRadius(ofId:in:)`, instead of
@@ -256,7 +258,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.8.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.8.2...main
+[0.8.2]: https://github.com/henriok/PlanetKit/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/henriok/PlanetKit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/henriok/PlanetKit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/henriok/PlanetKit/compare/v0.6.1...v0.7.0
