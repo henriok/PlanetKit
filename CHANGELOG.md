@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-16
+
 ### Fixed
 - Gas and ice giants no longer show a bright point at the poles that bloom
   spread into a large white glow. At the pole, `atan2(0, 0)` is undefined under
@@ -241,7 +243,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.8.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.8.1...main
+[0.8.1]: https://github.com/henriok/PlanetKit/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/henriok/PlanetKit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/henriok/PlanetKit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/henriok/PlanetKit/compare/v0.6.0...v0.6.1
