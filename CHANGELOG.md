@@ -28,6 +28,17 @@ Depend on PlanetKit with `from: "0.5.0"`.
   output is unchanged.
 
 ### Added
+- Shared stellar model (#27) in `PlanetCore`, see `docs/STARS.md`:
+  `StellarRadiation` (exact L = R²·(T/5772 K)⁴ for any two of T, R, L, with
+  validation), `StellarModel.resolve(stage:input:)` with an explicit
+  `StellarStage` (versioned main-sequence and white-dwarf approximations,
+  giants from a radiative pair plus mass), `StellarModel.check` for
+  catalogue stars (warnings, never rewrites), `TemperatureClass`,
+  `ResolvedStar`, `PlanetSystem.applying(_:input:)` and `checkStar()`.
+- `PlanetSystem.starProvenance` (optional in files): catalogue or modelled,
+  stage, inputs and model version. Older files load unchanged.
+- `StarInput(id:resolved:)` and an explicit `stage` that overrides the
+  stage heuristic in PlanetForge.
 - `docs/STARS.md`: which star values are physical and which are
   presentation, the schematic system view, and how inconsistent
   temperature/radius/luminosity data is handled (groundwork for #24).

@@ -82,5 +82,54 @@ time. PlanetKit's rule is **no reconciliation**:
   minimum daylight. Radius and luminosity must be positive; non-positive
   values are not supported (no validation on `PlanetSystem` yet).
 - Hosts that want physically consistent stars (for example an editor) should
-  derive the missing value themselves before passing it in; PlanetKit does not
-  guess.
+  use the shared stellar model below instead of deriving values themselves.
+
+## Stellar model (#27)
+
+`StellarModel` (in `PlanetCore`) is the one place where star values are
+derived. PlanetGen and Galaxy Simulator use it instead of their own physics.
+
+**Catalogue mode** — `StellarModel.check(...)` / `PlanetSystem.checkStar()`
+returns the given values unchanged, with a `radiativeMismatch` warning when L
+differs from R²·(T/T☉)⁴ by more than `catalogueTolerance` (10 %). Nothing
+is rewritten.
+
+**Modelled mode** — `StellarModel.resolve(stage:input:)` with an explicit
+`StellarStage` and one `StellarInput`:
+
+| Input | Stages | Authoritative | Derived |
+| --- | --- | --- | --- |
+| `.radiative(pair, first, second, massSolar)` | any | the pair + mass | the third of T, R, L (exact) |
+| `.mainSequenceMass(massSolar)` | main sequence | mass (0.1–20 M☉) | R, L, T (approximate) |
+| `.whiteDwarfMass(massSolar, temperatureK)` | white dwarf | mass (0.15–1.3 M☉), T | R (approximate), L |
+
+- Radiative relation (`StellarRadiation`): L/L☉ = (R/R☉)²·(T/5772 K)⁴, effective
+  temperature. Inputs must be finite and positive; results that overflow or
+  underflow are rejected. Nothing is updated circularly.
+- Main sequence (model v1): L = M⁴ for 0.43–2 M☉, continuous power laws
+  M^2.3 below and M^3.5 above; R = M^0.8 below 1 M☉, M^0.57 above. One
+  representative mid-main-sequence star at solar metallicity; mass does not
+  encode age or metallicity. No extrapolation outside the range.
+- Giants: no mass–radius relation. Use a radiative pair plus mass.
+- White dwarfs: Nauenberg (1972) mass–radius, cold C/O interior, M_Ch = 1.44
+  M☉, rejected near the limit. DA/DB is never inferred.
+- `ResolvedStar` lists `derived` fields, `approximate` warnings,
+  `temperatureClass` and `modelVersion`.
+
+**Temperature class** — `TemperatureClass(temperatureK:)`: approximate
+O–M class and subclass from a main-sequence Teff table (Pecaut & Mamajek),
+`nil` outside 2400–41 400 K. Not an MK type or luminosity class. Keep it
+apart from the stage and the observed `spectralClass` label.
+
+**Applying an edit** — `PlanetSystem.applying(_:input:)` replaces only star
+values and `starProvenance`. Bodies, ids, specs, seeds and orbits stay;
+regeneration is a separate explicit action. Drafts are values, so cancel
+means dropping the copy.
+
+**Forging** — `StarInput(id:resolved:)` passes the same values to
+PlanetForge with an explicit stage, which overrides the stage heuristic.
+
+**Files** — `starProvenance` is an optional field in `.planetsystem`
+(`mode`, `stage`, `input`, `modelVersion`). Absent means catalogue values as
+stored. Stored values are always the resolved ones; loading never re-runs a
+model, so a later `StellarModel.version` does not change saved systems.
