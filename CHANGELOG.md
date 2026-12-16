@@ -28,6 +28,17 @@ Depend on PlanetKit with `from: "0.5.0"`.
   output is unchanged.
 
 ### Added
+- **Moons and binary pairs (#26):** `SystemBody.parentId`, `orbitKm`,
+  `massKg` and `component`, plus `Barycentre` with an optional `PairOrbit`.
+  `PlanetSystem` resolves positions recursively (`positionAU(ofId:years:)`,
+  `localPositionKm(ofId:relativeTo:years:)`), periods from enclosed mass
+  (`orbitPeriodYears(ofId:)`, test particles for moons without a mass) and
+  validates with typed `HierarchyError`s. `.planetsystem` version 2 stores
+  the hierarchy; flat systems still write version 1 and version 1 files load
+  unchanged. Insolation uses the top-level ancestor's distance. The system
+  view draws subsystems around their barycentre with a local scale, and child
+  orbits follow their parent. Sample: `PlanetSystem.plutoCharon` and
+  `docs/examples/pluto-charon.planetsystem`.
 - Shared stellar model (#27) in `PlanetCore`, see `docs/STARS.md`:
   `StellarRadiation` (exact L = R²·(T/5772 K)⁴ for any two of T, R, L, with
   validation), `StellarModel.resolve(stage:input:)` with an explicit

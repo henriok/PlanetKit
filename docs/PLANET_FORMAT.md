@@ -90,6 +90,55 @@ opens to exactly the planets the writer showed. Implementation:
 
 Validation and versioning follow `.planet`.
 
+### Moons and binary pairs (version 2, #26)
+
+Version 2 adds an optional hierarchy. Flat systems (no moons or pairs) are
+still written as version 1 with exactly the same keys, and version 1 files
+load unchanged. A version 1 reader rejects version 2 files.
+
+```json
+{ "format": "planetgen.system", "version": 2,
+  "system": { "name": "Pluto–Charon", "starId": "Sol",
+    "barycentres": [ { "id": "pluto-charon", "name": "Pluto–Charon", "orbitAU": 39.482, "eccentricity": 0.2488,
+                       "pairOrbit": { "separationKm": 19596, "inclinationDeg": 112.9, "longitudeOfAscendingNodeDeg": 227.4 } } ],
+    "bodies": [ { "id": "pluto", "parentId": "pluto-charon", "component": "primary", "massKg": 1.3025e22, "spec": { } },
+                { "id": "charon", "parentId": "pluto-charon", "component": "secondary", "massKg": 1.5897e21, "spec": { } },
+                { "id": "hydra", "parentId": "pluto-charon", "orbitKm": 64738, "spec": { } } ] } }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `bodies[].parentId`, `barycentres[].parentId` | Id of the body or barycentre orbited; missing: the star |
+| `bodies[].orbitKm`, `barycentres[].orbitKm` | Semi-major axis around the parent, km (instead of `orbitAU`) |
+| `bodies[].massKg` | Mass, kg. Required for pair components and for bodies other bodies orbit |
+| `bodies[].component` | `primary` or `secondary` in the parent barycentre's pair; no distance of its own |
+| `barycentres[]` | Non-rendered centre of mass of its children, with its own orbit (no spec, no seed) |
+| `barycentres[].pairOrbit` | Relative orbit of the secondary around the primary (`separationKm`, e, i, Ω, ω, phase) |
+
+Rules (`PlanetSystem.validateHierarchy()`, typed `HierarchyError` codes):
+
+- Ids are unique across bodies and barycentres; parents exist; no cycles.
+- Nodes around the star use `orbitAU`; nodes around a node use `orbitKm`.
+- A barycentre's mass is never stored: `enclosedMassKg(of:)` sums its subtree.
+- Pair components sit at r₁ = −r·m₂/(m₁+m₂) and r₂ = +r·m₁/(m₁+m₂) from the
+  barycentre, where r is `pairOrbit`'s relative position; period from
+  Kepler III with m₁ + m₂ (plus anything else under the barycentre).
+- An ordinary moon without `massKg` is a test particle: its period uses the
+  host's enclosed mass only (`orbitPeriodYears(ofId:)` reports this).
+- All elements, at every level, are relative to the system reference plane
+  (the same frame as below), not to the parent's orbital plane. Retrograde
+  orbits use i > 90°.
+- Seeds still derive from star id and body id only; the parent does not
+  change a seed.
+- Insolation and the star's angular size use the top-level ancestor's
+  `orbitAU` (`heliocentricAU(of:)`).
+
+Display: `SystemLayout.displayPosition(ofId:in:years:)` places top-level
+nodes on the compressed AU layout and children around their parent with a
+local scale referenced to the host's radius, so moons clear their host and
+the pair's barycentre stays at its mass-weighted point. Sample:
+[`docs/examples/pluto-charon.planetsystem`](examples/pluto-charon.planetsystem).
+
 Orbit frame (`Orbit` in `PlanetCore`): right-handed, y up, star at the
 origin, the system plane is x–z. +y is north: planets orbit
 counter-clockwise seen from +y, the same sense as they spin. Ecliptic
