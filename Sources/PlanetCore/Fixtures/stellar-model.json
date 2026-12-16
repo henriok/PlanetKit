@@ -1,0 +1,274 @@
+{
+  "cases" : [
+    {
+      "angularDiameterDegAt1AU" : 0.5329007658678175,
+      "derived" : [
+        "luminosity",
+        "radius",
+        "temperature"
+      ],
+      "input" : {
+        "mainSequenceMass" : {
+          "massSolar" : 1
+        }
+      },
+      "insolationAt1AU" : 1,
+      "luminositySolar" : 1,
+      "massSolar" : 1,
+      "name" : "Sun (main sequence, mass)",
+      "periodYearsAt1AU" : 1,
+      "radiusSolar" : 1,
+      "stage" : "mainSequence",
+      "temperatureClass" : "G2",
+      "temperatureK" : 5772
+    },
+    {
+      "angularDiameterDegAt1AU" : 0.1470527780183454,
+      "derived" : [
+        "luminosity",
+        "radius",
+        "temperature"
+      ],
+      "input" : {
+        "mainSequenceMass" : {
+          "massSolar" : 0.2
+        }
+      },
+      "insolationAt1AU" : 0.005878484325337771,
+      "luminositySolar" : 0.005878484325337771,
+      "massSolar" : 0.2,
+      "name" : "Red dwarf 0.2 M☉",
+      "periodYearsAt1AU" : 2.23606797749979,
+      "radiusSolar" : 0.27594593229224296,
+      "stage" : "mainSequence",
+      "temperatureClass" : "M5",
+      "temperatureK" : 3042.5005491133
+    },
+    {
+      "angularDiameterDegAt1AU" : 0.7910968826035336,
+      "derived" : [
+        "luminosity",
+        "radius",
+        "temperature"
+      ],
+      "input" : {
+        "mainSequenceMass" : {
+          "massSolar" : 2
+        }
+      },
+      "insolationAt1AU" : 16,
+      "luminositySolar" : 16,
+      "massSolar" : 2,
+      "name" : "A star 2 M☉",
+      "periodYearsAt1AU" : 0.7071067811865476,
+      "radiusSolar" : 1.4845235706290492,
+      "stage" : "mainSequence",
+      "temperatureClass" : "A0.5",
+      "temperatureK" : 9474.641132108394
+    },
+    {
+      "angularDiameterDegAt1AU" : 1.9797313643821617,
+      "derived" : [
+        "luminosity",
+        "radius",
+        "temperature"
+      ],
+      "input" : {
+        "mainSequenceMass" : {
+          "massSolar" : 10
+        }
+      },
+      "insolationAt1AU" : 4472.13595499958,
+      "luminositySolar" : 4472.13595499958,
+      "massSolar" : 10,
+      "name" : "B star 10 M☉",
+      "periodYearsAt1AU" : 0.31622776601683794,
+      "radiusSolar" : 3.715352290971725,
+      "stage" : "mainSequence",
+      "temperatureClass" : "B2",
+      "temperatureK" : 24488.098973471886
+    },
+    {
+      "angularDiameterDegAt1AU" : 0.06075111956387598,
+      "derived" : [
+        "luminosity"
+      ],
+      "input" : {
+        "radiative" : {
+          "_0" : "temperatureRadius",
+          "first" : 2566,
+          "massSolar" : 0.09,
+          "second" : 0.114
+        }
+      },
+      "insolationAt1AU" : 0.000507610995788893,
+      "luminositySolar" : 0.000507610995788893,
+      "massSolar" : 0.09,
+      "name" : "TRAPPIST-1 (T, R)",
+      "periodYearsAt1AU" : 3.3333333333333335,
+      "radiusSolar" : 0.114,
+      "stage" : "mainSequence",
+      "temperatureClass" : "M8.5",
+      "temperatureK" : 2566
+    },
+    {
+      "angularDiameterDegAt1AU" : 0.5329007658678175,
+      "derived" : [
+        "radius"
+      ],
+      "input" : {
+        "radiative" : {
+          "_0" : "temperatureLuminosity",
+          "first" : 5772,
+          "massSolar" : 1,
+          "second" : 1
+        }
+      },
+      "insolationAt1AU" : 1,
+      "luminositySolar" : 1,
+      "massSolar" : 1,
+      "name" : "Sun (T, L)",
+      "periodYearsAt1AU" : 1,
+      "radiusSolar" : 1,
+      "stage" : "mainSequence",
+      "temperatureClass" : "G2",
+      "temperatureK" : 5772
+    },
+    {
+      "angularDiameterDegAt1AU" : 13.473344903010334,
+      "derived" : [
+        "luminosity"
+      ],
+      "input" : {
+        "radiative" : {
+          "_0" : "temperatureRadius",
+          "first" : 4286,
+          "massSolar" : 1.08,
+          "second" : 25.4
+        }
+      },
+      "insolationAt1AU" : 196.14209530495668,
+      "luminositySolar" : 196.14209530495668,
+      "massSolar" : 1.08,
+      "name" : "Arcturus (T, R)",
+      "periodYearsAt1AU" : 0.9622504486493763,
+      "radiusSolar" : 25.4,
+      "stage" : "giant",
+      "temperatureClass" : "K6.5",
+      "temperatureK" : 4286
+    },
+    {
+      "angularDiameterDegAt1AU" : 5.325209365935902,
+      "derived" : [
+        "temperature"
+      ],
+      "input" : {
+        "radiative" : {
+          "_0" : "radiusLuminosity",
+          "first" : 10,
+          "massSolar" : 2,
+          "second" : 50
+        }
+      },
+      "insolationAt1AU" : 50,
+      "luminositySolar" : 50,
+      "massSolar" : 2,
+      "name" : "Giant (R, L)",
+      "periodYearsAt1AU" : 0.7071067811865476,
+      "radiusSolar" : 10,
+      "stage" : "giant",
+      "temperatureClass" : "K3",
+      "temperatureK" : 4853.654108844441
+    },
+    {
+      "angularDiameterDegAt1AU" : 0.004064951580108436,
+      "derived" : [
+        "luminosity",
+        "radius"
+      ],
+      "input" : {
+        "whiteDwarfMass" : {
+          "massSolar" : 1.02,
+          "temperatureK" : 25000
+        }
+      },
+      "insolationAt1AU" : 0.020477010297713056,
+      "luminositySolar" : 0.020477010297713056,
+      "massSolar" : 1.02,
+      "name" : "Sirius B (mass, T)",
+      "periodYearsAt1AU" : 0.9901475429766743,
+      "radiusSolar" : 0.007627915999543824,
+      "stage" : "whiteDwarf",
+      "temperatureClass" : "B1.5",
+      "temperatureK" : 25000
+    },
+    {
+      "angularDiameterDegAt1AU" : 0.006927759889117117,
+      "derived" : [
+        "luminosity"
+      ],
+      "input" : {
+        "radiative" : {
+          "_0" : "temperatureRadius",
+          "first" : 8000,
+          "massSolar" : 0.6,
+          "second" : 0.013
+        }
+      },
+      "insolationAt1AU" : 0.0006236506264094677,
+      "luminositySolar" : 0.0006236506264094677,
+      "massSolar" : 0.6,
+      "name" : "White dwarf (T, R)",
+      "periodYearsAt1AU" : 1.2909944487358056,
+      "radiusSolar" : 0.013,
+      "stage" : "whiteDwarf",
+      "temperatureClass" : "A5.5",
+      "temperatureK" : 8000
+    },
+    {
+      "error" : "outOfRange.mass",
+      "input" : {
+        "mainSequenceMass" : {
+          "massSolar" : 30
+        }
+      },
+      "name" : "Rejected: 30 M☉ main sequence",
+      "stage" : "mainSequence"
+    },
+    {
+      "error" : "inputNotForStage.giant",
+      "input" : {
+        "mainSequenceMass" : {
+          "massSolar" : 1
+        }
+      },
+      "name" : "Rejected: giant from mass",
+      "stage" : "giant"
+    },
+    {
+      "error" : "outOfRange.mass",
+      "input" : {
+        "whiteDwarfMass" : {
+          "massSolar" : 1.4,
+          "temperatureK" : 10000
+        }
+      },
+      "name" : "Rejected: 1.4 M☉ white dwarf",
+      "stage" : "whiteDwarf"
+    },
+    {
+      "error" : "notFinitePositive.radius",
+      "input" : {
+        "radiative" : {
+          "_0" : "temperatureRadius",
+          "first" : 5772,
+          "massSolar" : 1,
+          "second" : 0
+        }
+      },
+      "name" : "Rejected: zero radius",
+      "stage" : "mainSequence"
+    }
+  ],
+  "modelVersion" : 1
+}

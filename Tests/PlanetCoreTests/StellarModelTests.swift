@@ -86,4 +86,20 @@ import PlanetCore
         let s = try JSONDecoder().decode(PlanetSystem.self, from: Data(json.utf8))
         #expect(s.starProvenance == nil && s.starLuminositySolar == 1)
     }
+
+    /// `PLANETKIT_WRITE_FIXTURES=1 swift test --filter stellarFixtures` rewrites
+    /// the bundled file (only when `StellarModel.version` is bumped on purpose).
+    @Test func stellarFixturesMatchThisBuild() throws {
+        if ProcessInfo.processInfo.environment["PLANETKIT_WRITE_FIXTURES"] != nil {
+            let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().appendingPathComponent("Sources/PlanetCore/Fixtures/stellar-model.json")
+            let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try enc.encode(StellarFixtures(modelVersion: StellarModel.version, cases: StellarFixtures.referenceCases)).write(to: url)
+            return
+        }
+        let f = try StellarFixtures.bundled
+        #expect(f.cases.count >= 14)
+        #expect(f.cases.filter { $0.error != nil }.count == 4)
+        #expect(StellarFixtures.check(f) == [])
+    }
 }

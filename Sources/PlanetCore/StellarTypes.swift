@@ -47,6 +47,17 @@ public enum StellarModelError: Error, Equatable, Sendable {
     case inputNotForStage(StellarStage)
     /// The value is outside the model's validated range (no extrapolation).
     case outOfRange(field: StellarField, value: Double, range: ClosedRange<Double>)
+
+    /// Stable, host-independent code (for fixtures and UI mapping), e.g.
+    /// "outOfRange.mass", "inputNotForStage.giant", "notFinitePositive.radius".
+    public var code: String {
+        switch self {
+        case let .radiation(.notFinitePositive(f)): "notFinitePositive.\(f.rawValue)"
+        case let .radiation(.unrepresentable(f)): "unrepresentable.\(f.rawValue)"
+        case let .inputNotForStage(s): "inputNotForStage.\(s.rawValue)"
+        case let .outOfRange(f, _, _): "outOfRange.\(f.rawValue)"
+        }
+    }
 }
 
 /// A star with all four physical values resolved, plus how they were obtained.
