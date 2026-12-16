@@ -1,9 +1,8 @@
 name: Tests
 
+# Hosted macOS runners are often unavailable, so tests run locally with
+# scripts/local-ci.sh before merging. This workflow is kept for manual runs.
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

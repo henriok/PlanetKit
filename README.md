@@ -111,6 +111,12 @@ swift test
 
 The render tests need a Metal device.
 
+Before merging a PR, run `scripts/local-ci.sh` (a clean checkout of HEAD,
+same steps as the GitHub workflow; about 4 minutes). With
+`op run --env-file=github.env -- scripts/local-ci.sh --report` the result is
+posted on the open PR. The hosted GitHub workflow is manual only
+(`workflow_dispatch`), because macOS runners are often unavailable.
+
 ## GitHub access
 
 Maintenance commands load the GitHub token from 1Password; see
