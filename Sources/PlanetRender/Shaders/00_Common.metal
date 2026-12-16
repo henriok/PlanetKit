@@ -56,6 +56,13 @@ inline float3 hashVec(int3 p) {
 }
 
 // Gradient noise in [-1, 1].
+// Longitude of a direction about +y. At the poles x = z = 0 and atan2(0, 0)
+// is undefined under fast math (NaN on Apple GPUs), which turned pole
+// vertices of giants into fp16-max pixels that bloom blew up (#34).
+inline float safeLon(float z, float x) {
+    return (abs(x) + abs(z) > 1e-12) ? atan2(z, x) : 0.0;
+}
+
 inline float gnoise(float3 p) {
     int3 i = int3(floor(p));
     float3 f = fract(p);

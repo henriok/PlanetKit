@@ -158,7 +158,7 @@ inline float cloudTone(float3 dir, constant PlanetParams &P) {
     float3 s = P.seedOffset;
     // Zonal bands with a Venus-like 'Y' shear: longitude offset grows with latitude.
     float lat = dir.y;
-    float lon = atan2(dir.z, dir.x);
+    float lon = safeLon(dir.z, dir.x);
     float3 q = float3(cos(lon + abs(lat) * 2.2) , lat * 3.0, sin(lon + abs(lat) * 2.2));
     return saturate(fbm(q * 2.5 + s + 5.0, 5) * 0.8 + 0.5);
 }

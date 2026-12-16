@@ -10,6 +10,15 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Fixed
+- Gas and ice giants no longer show a bright point at the poles that bloom
+  spread into a large white glow. At the pole, `atan2(0, 0)` is undefined under
+  Metal fast math, which drove the giant colour to fp16 max. The longitude is now
+  guarded in giant colour, height, the storm swirl and the system view. The bloom
+  prefilter also ignores non-finite values and clamps extreme ones, so a single
+  bad pixel can never seed a bloom blob again
+  ([#34](https://github.com/henriok/PlanetKit/issues/34)).
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

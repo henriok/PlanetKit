@@ -293,7 +293,7 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) 
     float3 s = P.seedOffset;
     int gc = max(P.giantClass, 3);
     float lat = dir.y;
-    float lon = atan2(dir.z, dir.x);
+    float lon = safeLon(dir.z, dir.x);
     // Per-class banding: count, contrast and turbulence.
     float nBands = gc == 0 ? 8.0 : gc == 1 ? 12.0 : gc == 2 ? 18.0 : gc == 4 ? 30.0 : gc == 6 ? 14.0 : 22.0;
     float contrast = gc <= 1 ? 0.25 : gc == 2 ? 0.55 : gc == 6 ? 0.7 : 1.0;
@@ -328,7 +328,7 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) 
         float e = length(d * float3(1.0, 2.0, 1.0)) / size;
         if (e > 1.6) continue;
         // Anticyclonic swirl: spiral arms in the noise lookup.
-        float ang = atan2(d.y * 2.0, dot(d, normalize(float3(-c.z, 0, c.x))));
+        float ang = safeLon(d.y * 2.0, dot(d, normalize(float3(-c.z, 0, c.x))));   // storm centre: (0,0)
         float swirl = fbm(float3(e * 3.0, ang + e * 5.0, float(i) + s.z), 4) * 0.5 + 0.5;
         float3 sc;
         if (gc <= 1) sc = mix(P.bandB * 0.45, P.bandB * 0.7, swirl);              // dark spot
@@ -344,7 +344,7 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) 
     }
     // Hexagonal polar jet on cold, ringed gas giants (Saturn).
     if (gc == 2 && dir.y > 0.8) {
-        float a = atan2(dir.z, dir.x);
+        float a = safeLon(dir.z, dir.x);
         float r = sqrt(1.0 - dir.y * dir.y);
         float hex = r * cos(3.14159 / 6.0) / cos(fmod(a + 6.2832, 1.0472) - 0.5236);
         col = mix(col, P.bandB * 0.8, (1.0 - smoothstep(0.0, 0.03, abs(hex - 0.42))) * 0.6);
