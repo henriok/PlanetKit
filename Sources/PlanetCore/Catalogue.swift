@@ -20,8 +20,8 @@ public struct CatalogueEntry: Hashable, Sendable {
         self.radiusKm = radiusKm; self.debrisRing = debrisRing
     }
 
-    /// Stable id of the catalogue system's star: `"sun"` for Sol (as in
-    /// Galaxy Simulator's catalogue), else a slug of the system name.
+    /// Stable id of the catalogue system's star: `"Sol"` for Sol (the shared,
+    /// language-neutral catalogue id), else a slug of the system name.
     public var starId: String { system == "Sol" ? PlanetSystem.solStarId : SystemBody.slug(system) }
 
     /// Stable body id: a slug of the name ("Moon" → "moon").

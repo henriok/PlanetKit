@@ -8,7 +8,7 @@
         "insolation" : 6.676949,
         "population" : 0,
         "radiusKm" : 2440,
-        "seed" : 9138007609660951159,
+        "seed" : 16055872752179697751,
         "starAngularDiameterDeg" : 1.3769482,
         "starTemperatureK" : 5772
       },
@@ -24,7 +24,7 @@
         "phase" : 3.050660999560888
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",
@@ -41,7 +41,7 @@
         "insolation" : 1.9130372,
         "population" : 0,
         "radiusKm" : 6052,
-        "seed" : 1905838486603343343,
+        "seed" : 7384127384447742159,
         "starAngularDiameterDeg" : 0.737064,
         "starTemperatureK" : 5772
       },
@@ -57,7 +57,7 @@
         "phase" : 0.8805186076311393
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",
@@ -74,7 +74,7 @@
         "insolation" : 1,
         "population" : 0.45,
         "radiusKm" : 6371,
-        "seed" : 16782511903954566734,
+        "seed" : 3429852551241017134,
         "starAngularDiameterDeg" : 0.53290075,
         "starTemperatureK" : 5772
       },
@@ -90,7 +90,7 @@
         "phase" : 6.2397266088049275
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",
@@ -107,7 +107,7 @@
         "insolation" : 0.43055642,
         "population" : 0,
         "radiusKm" : 3390,
-        "seed" : 2160459675576924331,
+        "seed" : 527319989477484043,
         "starAngularDiameterDeg" : 0.34967387,
         "starTemperatureK" : 5772
       },
@@ -123,7 +123,7 @@
         "phase" : 0.3387684078120993
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",
@@ -140,7 +140,7 @@
         "insolation" : 0.036939614,
         "population" : 0,
         "radiusKm" : 69911,
-        "seed" : 9752558561296270591,
+        "seed" : 372722631076277215,
         "starAngularDiameterDeg" : 0.102422535,
         "starTemperatureK" : 5772
       },
@@ -156,7 +156,7 @@
         "phase" : 0.34295719801688573
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",
@@ -173,7 +173,7 @@
         "insolation" : 0.010994524,
         "population" : 0,
         "radiusKm" : 58232,
-        "seed" : 5024110028645030469,
+        "seed" : 1881949044285437349,
         "starAngularDiameterDeg" : 0.05587759,
         "starTemperatureK" : 5772
       },
@@ -189,7 +189,7 @@
         "phase" : 5.541594908007196
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",
@@ -206,7 +206,7 @@
         "insolation" : 0.0027155015,
         "population" : 0,
         "radiusKm" : 25559,
-        "seed" : 6880193408099861926,
+        "seed" : 3738032423740268806,
         "starAngularDiameterDeg" : 0.027769912,
         "starTemperatureK" : 5772
       },
@@ -222,7 +222,7 @@
         "phase" : 2.4830799268123327
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",
@@ -239,7 +239,7 @@
         "insolation" : 0.001105944,
         "population" : 0,
         "radiusKm" : 24622,
-        "seed" : 16697530744282559199,
+        "seed" : 17770614713096184767,
         "starAngularDiameterDeg" : 0.017722135,
         "starTemperatureK" : 5772
       },
@@ -255,7 +255,7 @@
         "phase" : 4.536285258858462
       },
       "star" : {
-        "id" : "sun",
+        "id" : "Sol",
         "luminositySolar" : 1,
         "massSolar" : 1,
         "name" : "Sol",

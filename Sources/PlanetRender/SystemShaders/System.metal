@@ -169,7 +169,7 @@ vertex StarOut sysStarVertex(constant SysFrame &Fr [[buffer(1)]],
                              constant float4x4 &billboard [[buffer(3)]],
                              uint vid [[vertex_id]]) {
     float2 c[4] = { float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
-    float k = 6.0;   // corona extent in star radii
+    float k = kSysStarQuad;   // halo extent in star radii (StarLook.swift)
     float3 w = (billboard * float4(c[vid] * Fr.starRadius * k, 0, 1)).xyz;
     StarOut o;
     o.position = Fr.viewProj * float4(w, 1);
@@ -182,9 +182,9 @@ fragment float4 sysStarFragment(StarOut in [[stage_in]], constant SysFrame &Fr [
     float3 c;
     if (r < 1.0) {
         float mu = sqrt(1.0 - r * r);
-        c = Fr.starColor * (0.4 + 0.6 * mu) * 3.0;      // limb darkening
+        c = Fr.starColor * (kSysStarLimbBase + kSysStarLimbWeight * mu) * kSysStarDiscGain;   // limb darkening
     } else {
-        c = Fr.starColor * exp(-(r - 1.0) * 1.6) * 0.6 / r;
+        c = Fr.starColor * exp(-(r - 1.0) * kSysStarGlowFalloff) * kSysStarGlowGain / r;
     }
     return float4(sysToneMap(c), 0);
 }

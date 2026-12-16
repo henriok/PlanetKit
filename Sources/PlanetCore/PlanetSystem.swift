@@ -6,7 +6,7 @@ import simd
 /// values, compressed for display by `SystemLayout`.
 public struct PlanetSystem: Codable, Sendable, Equatable {
     public var name: String
-    /// Stable catalogue id of the star (for example "sun" or a Gaia id).
+    /// Stable catalogue id of the star (for example "Sol" or a Gaia id).
     /// Seeds of bodies without their own derive from it (`PlanetSeed`).
     public var starId: String?
     /// Star surface temperature in kelvin (colour and the planets' light).
@@ -229,8 +229,11 @@ public enum Orbit {
 }
 
 public extension PlanetSystem {
-    /// Star id of Sol, as used by Galaxy Simulator's catalogue.
-    static let solStarId = "sun"
+    /// Star id of Sol: the language-neutral catalogue name `"Sol"` (exact case),
+    /// shared with PlanetGen and Galaxy Simulator (#23). No other id (such as the
+    /// former `"sun"`) is treated as Sol. Seeds stored in existing documents are
+    /// never re-derived.
+    static let solStarId = "Sol"
 
     /// Sol with the eight planets and their real J2000 orbital elements
     /// (semi-major axis, eccentricity, inclination to the ecliptic, node,

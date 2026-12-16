@@ -10,6 +10,28 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Changed
+- **Seeds of Sol bodies:** Sol's star id is now the language-neutral catalogue
+  name `"Sol"` (exact case) instead of `"sun"` (#23). `PlanetSystem.solStarId`,
+  `PlanetSystem.sol`, `CatalogueEntry.starId` and the render-contract fixtures
+  use it, so `PlanetSeed.derive(starId:bodyId:)` gives new seeds for newly
+  created Sol catalogue bodies (Earth: `fnv1a("Sol/earth")`). Existing
+  `.planet`/`.planetsystem` files keep their stored seeds and look. Galaxy
+  Simulator and PlanetGen should switch to `"Sol"` together.
+- **Breaking:** the star id `"sun"` is no longer treated as Sol. Only `"Sol"`
+  (exact case) gets the catalogue look in `RenderContract`; a host passing
+  `"sun"` gets generic FAB presets with seeds derived from `"sun"`. Hosts must
+  switch to `"Sol"`. Seeds stored in existing documents are still never
+  re-derived.
+- Star and star-glow presentation constants are collected in one place
+  (`StarLook`, shared by the Swift code and both shader libraries). Rendered
+  output is unchanged.
+
+### Added
+- `docs/STARS.md`: which star values are physical and which are
+  presentation, the schematic system view, and how inconsistent
+  temperature/radius/luminosity data is handled (groundwork for #24).
+
 ## [0.7.0] - 2026-12-15
 
 ### Added

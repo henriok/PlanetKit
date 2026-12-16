@@ -10,7 +10,7 @@ import Foundation
 ///
 /// Rules:
 /// - **Seed:** `facts.seed`, else `PlanetSeed.derive(starId:bodyId:)` for
-///   every body, Sol's planets included (star id `"sun"`).
+///   every body, Sol's planets included (star id `"Sol"`).
 /// - **Look:** a catalogue body (Sol, matching name and FAB code) starts from
 ///   its catalogue spec; any other body from `PlanetSpec.preset`.
 /// - **Civilisation:** only catalogue bodies keep the preset's population
@@ -94,7 +94,8 @@ public enum RenderContract {
     public static let version = 1
 
     /// The catalogue entry a body inherits its look from: a Sol body whose
-    /// name (or id) and FAB code match the catalogue.
+    /// name (or id) and FAB code match the catalogue. Only the star id `"Sol"`
+    /// is Sol (exact case).
     public static func catalogueEntry(for facts: BodyFacts, starId: String?) -> CatalogueEntry? {
         guard starId == PlanetSystem.solStarId else { return nil }
         let e = Catalogue.entry(named: facts.name) ?? Catalogue.entry(named: facts.id)
