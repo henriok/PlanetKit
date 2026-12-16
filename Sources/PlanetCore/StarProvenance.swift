@@ -20,6 +20,19 @@ public struct StarProvenance: Codable, Sendable, Equatable {
     public init(mode: Mode, stage: StellarStage? = nil, input: StellarInput? = nil, modelVersion: Int? = nil) {
         self.mode = mode; self.stage = stage; self.input = input; self.modelVersion = modelVersion
     }
+
+    /// Re-resolves the stored modelled draft (for an editor), using `stage`,
+    /// `input` and `modelVersion`. The assumptions of each approximation
+    /// (for example the cold C/O white-dwarf interior) are fixed by the model
+    /// version. Throws `unsupportedModelVersion` for a version this build
+    /// does not have, and `notModelled` for catalogue provenance; stored
+    /// values stay valid for display either way.
+    public func recompute() throws -> ResolvedStar {
+        guard mode == .modelled, let stage, let input else { throw StellarModelError.notModelled }
+        let v = modelVersion ?? StellarModel.version
+        guard v == StellarModel.version else { throw StellarModelError.unsupportedModelVersion(v) }
+        return try StellarModel.resolve(stage: stage, input: input)
+    }
 }
 
 public extension PlanetSystem {

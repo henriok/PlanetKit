@@ -134,6 +134,18 @@ PlanetForge with an explicit stage, which overrides the stage heuristic.
 stored. Stored values are always the resolved ones; loading never re-runs a
 model, so a later `StellarModel.version` does not change saved systems.
 
+- `StarProvenance.recompute()` rebuilds the modelled draft from the stored
+  stage and input (an editor reopening a star). It throws
+  `unsupportedModelVersion` for a version this build does not have and
+  `notModelled` for catalogue provenance. The stored values still display.
+- The assumptions of each approximation (main-sequence power laws, cold C/O
+  white-dwarf interior with M_Ch = 1.44 M☉) are fixed per model version, so
+  `input` plus `modelVersion` is enough to reconstruct a draft.
+- Provenance written by a newer PlanetKit (unknown mode, stage or input case)
+  reads as absent, i.e. catalogue values as stored, and the system still
+  loads. Re-saving it with an older build drops that provenance; the
+  physical values are kept.
+
 ## Adopting the stellar model (PlanetGen, Galaxy Simulator)
 
 1. **Editor draft.** Let the user pick `StellarStage` and an input case

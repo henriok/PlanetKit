@@ -51,7 +51,9 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         starLuminositySolar = try c.decodeIfPresent(Double.self, forKey: .starLuminositySolar) ?? 1
         starMassSolar = try c.decodeIfPresent(Double.self, forKey: .starMassSolar) ?? 1
         spectralClass = try c.decodeIfPresent(String.self, forKey: .spectralClass)
-        starProvenance = try c.decodeIfPresent(StarProvenance.self, forKey: .starProvenance)
+        // Provenance from a newer PlanetKit (unknown mode, stage or input case)
+        // must not block loading: it reads as absent (catalogue, as stored).
+        starProvenance = (try? c.decodeIfPresent(StarProvenance.self, forKey: .starProvenance)) ?? nil
         bodies = try c.decode([SystemBody].self, forKey: .bodies)
     }
 
