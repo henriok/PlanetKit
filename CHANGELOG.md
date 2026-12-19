@@ -10,6 +10,20 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+- **`BlackHoleRenderer`:** a stellar-mass black hole rendered by integrating
+  Schwarzschild null geodesics per pixel. The photon sphere (1.5 Rs) and the
+  shadow (b ≈ 2.6 Rs) come out of the integration itself, with no painted ring.
+  Optional thin **accretion disk**: Novikov–Thorne temperature profile from
+  ISCO, gravitational redshift and Doppler beaming (g⁴), so one side is bright
+  and blue and the other dim and red. Optional **companion star** traced along
+  the bent ray, so it is lensed into arcs when behind the hole. Presets:
+  detached Gaia BH1–like, wind-fed Cygnus X-1–like, and Roche-lobe overflow
+  with a mass-transfer stream. The disk and the companion toggle independently.
+  `BlackHoleSystemPreset`, the Eggleton Roche-lobe helper and
+  `placeCompanionBehindHole(offsetRadians:)`. Shared HDR bloom and host mode;
+  `BLACKHOLE=1` in `planet-shots` writes a reference set.
+
 ## [0.8.2] - 2026-12-16
 
 ### Fixed

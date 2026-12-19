@@ -15,7 +15,7 @@ Requires macOS 15 or later on Apple Silicon (Metal 3.2), Swift 6.
 | `PlanetCore` | FAB classification (codes, rules, findings), `PlanetSpec`, the versioned `.planet` and `.planetsystem` formats (`PlanetDocument`, `PlanetSystemDocument`), the catalogue (Sol, protoplanets, plus bodies apps register at runtime), `PlanetSystem` and the shared render contract (`RenderContract`, `PlanetSeed`, golden fixtures) | Foundation |
 | `PlanetForge` | Deterministic planet systems for any star and the FAB classifier for real exoplanets (moved from Galaxy Simulator) | `PlanetCore` |
 | `PlanetGen` | Global layer on the CPU: erosion, rivers, climate, biomes, settlements | `PlanetCore` |
-| `PlanetRender` | `PlanetRenderer` (one planet, orbit to low flight), `SystemRenderer` (a star and its planets), `PlanetSummary`, maps and offscreen capture | Metal |
+| `PlanetRender` | `PlanetRenderer` (one planet, orbit to low flight), `SystemRenderer` (a star and its planets), `BlackHoleRenderer` (lensed black hole and accretion disk), `PlanetSummary`, maps and offscreen capture | Metal |
 
 ## Use
 
@@ -36,7 +36,19 @@ try systemView.configure(view: mtkView)                       // a star and its 
 
 let planetView = try PlanetRenderer(device: device, spec: system.bodies[0].spec)
 try planetView.configure(view: otherMTKView)                  // one planet, up close
+
+let bh = try BlackHoleRenderer(device: device)
+BlackHoleSystemPreset.cygnusX1Like.apply(to: bh)              // or .gaiaBH1Like, .rocheOverflowLike
+bh.syncRadiusToMass(kmPerSceneUnit: 1e6)
+bh.showAccretionDisk = true                                   // independent of the companion
+try bh.configure(view: bhView)                                // lensed black hole
 ```
+
+Reference stills: `BLACKHOLE=1 swift run planet-shots builds/blackhole-demo 1280 800`
+writes `bh-isolated-disk.png`, `bh-isolated-no-disk.png`, `bh-gaia-lensed.png`
+(companion lensed behind the hole), `bh-gaia-side.png`, `bh-cygx1.png` and
+`bh-rlof-stream.png`, plus `blackhole.png` for your own setup
+(`BH_PRESET=gaia|cygx1|rlof`, `BH_DISK=0|1`, `BH_MASS`, `BH_DIST`, `BH_INCL`).
 
 ### Host mode
 
