@@ -1,0 +1,324 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import Metal
+import MetalKit
+import UniformTypeIdentifiers
+import simd
+
+/// Schwarzschild radius in kilometres for a given mass (solar masses).
+public enum BlackHolePhysics {
+    /// ≈ 2GM☉/c² in km.
+    public static func schwarzschildRadiusKm(massSolar: Double) -> Double { 2.95 * massSolar }
+}
+
+/// Orbit camera for the black hole view (target at the origin).
+public struct BlackHoleCamera: Sendable {
+    public var yaw = 0.55
+    public var pitch = 0.38
+    /// Distance from the hole in multiples of `schwarzschildRadius`.
+    public var distanceRs = 28.0
+
+    public init() {}
+
+    public var position: SIMD3<Double> {
+        let d = distanceRs
+        return SIMD3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw)) * d
+    }
+
+    public mutating func drag(dx: Double, dy: Double) {
+        yaw += dx * 0.006
+        pitch = min(1.45, max(-1.45, pitch + dy * 0.006))
+    }
+
+    public mutating func zoom(_ factor: Double) { distanceRs = min(200, max(4.5, distanceRs * factor)) }
+}
+
+struct BHParams {
+    var invViewProj = float4x4(1)
+    var camPos = SIMD3<Float>()
+    var Rs: Float = 1
+    var diskInnerRs: Float = 3
+    var diskOuterRs: Float = 22
+    var diskNormal = SIMD3<Float>(0, 1, 0)
+    var showDisk: Float = 1
+    var exposure: Float = 1
+    var time: Float = 0
+    var spin: Float = 0
+    var showCompanion: Float = 0
+    var companionRadiusRs: Float = 0
+    var companionLuma: Float = 1
+    var companionRoche: Float = 0
+    var companionStream: Float = 0
+    var padAlign0: Float = 0
+    var padAlign1: Float = 0
+    var companionPos = SIMD3<Float>()
+    var padPos: Float = 0
+    var companionColor = SIMD3<Float>(1, 1, 1)
+    var padCol: Float = 0
+    var companionToBH = SIMD3<Float>(1, 0, 0)
+    var padBH: Float = 0
+}
+
+struct BlackHolePipelines {
+    let fullscreen: MTLRenderPipelineState
+
+    init(device: MTLDevice, library: MTLLibrary, color: MTLPixelFormat, depth: MTLPixelFormat, samples: Int) throws {
+        let d = MTLRenderPipelineDescriptor()
+        d.vertexFunction = library.makeFunction(name: "bhVertex")
+        d.fragmentFunction = library.makeFunction(name: "bhFragment")
+        d.colorAttachments[0].pixelFormat = color
+        d.depthAttachmentPixelFormat = depth
+        d.rasterSampleCount = samples
+        fullscreen = try device.makeRenderPipelineState(descriptor: d)
+    }
+}
+
+/// Ray-marched stellar-mass black hole with gravitational lensing and an optional accretion disk.
+@MainActor
+public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
+  /// Schwarzschild radius in scene units (world-space horizon size).
+    public var schwarzschildRadius: Float = 1
+    /// Informative mass in M☉; does not change `schwarzschildRadius` unless `syncRadiusToMass` is used.
+    public var massSolar: Double = 10
+    public var showAccretionDisk = true
+    /// Disk plane tilt (degrees); 0 = equatorial (normal +Y).
+    public var diskInclinationDeg: Float = 17
+    public var diskInnerRs: Float = 3
+    public var diskOuterRs: Float = 22
+    /// Disk rotation phase multiplier (display).
+    public var spin: Float = 1
+    public var camera = BlackHoleCamera()
+    /// Optional companion star (lensed in the ray marcher). Independent of `showAccretionDisk`.
+    public var companion: BlackHoleCompanionConfig?
+    public var time: Float = 0
+    public var presentation = PresentationSettings(exposureEV: -0.25, bloomIntensity: 0.55, bloomThreshold: 0.45)
+    public internal(set) var fps: Double = 0
+
+    let device: MTLDevice
+    let queue: MTLCommandQueue
+    let library: MTLLibrary
+    var pso: BlackHolePipelines?
+    var offscreenPSO: BlackHolePipelines?
+    var hostPSO: BlackHolePipelines?
+    var post: PostProcessor?
+    var hostFormat: RenderTargetFormat?
+    static let sceneSamples = 4
+
+    var lastTime = CACurrentMediaTime()
+    var frameTimes: [Double] = []
+
+    public init(device: MTLDevice) throws {
+        self.device = device
+        queue = device.makeCommandQueue()!
+        library = try ShaderLibrary.make(device: device, folder: "BlackHoleShaders")
+        super.init()
+    }
+
+    /// Sets `schwarzschildRadius` from `massSolar` and `kmPerSceneUnit`.
+    public func syncRadiusToMass(kmPerSceneUnit: Double = 1e6) {
+        schwarzschildRadius = Float(BlackHolePhysics.schwarzschildRadiusKm(massSolar: massSolar) / kmPerSceneUnit)
+    }
+
+    public func configure(view: MTKView) throws {
+        view.device = device
+        view.colorPixelFormat = .bgra8Unorm_srgb
+        view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        view.preferredFramesPerSecond = 120
+        view.sampleCount = 1
+        view.depthStencilPixelFormat = .invalid
+        pso = try BlackHolePipelines(device: device, library: library, color: hdrSceneFormat,
+                                     depth: .depth32Float, samples: Self.sceneSamples)
+        view.delegate = self
+    }
+
+    func postProcessor() throws -> PostProcessor {
+        if let post { return post }
+        let p = try PostProcessor(device: device)
+        post = p
+        return p
+    }
+
+    func diskNormal() -> SIMD3<Float> {
+        let inc = diskInclinationDeg * .pi / 180
+        return simd_normalize(SIMD3(0, cos(inc), sin(inc)))
+    }
+
+    func projectionAndView(size: CGSize) -> (float4x4, float4x4) {
+        let aspect = Float(size.width / max(size.height, 1))
+        let Rs = schwarzschildRadius
+        let eye = SIMD3<Float>(camera.position) * Rs
+        let proj = reversedInfinitePerspective(fovY: 50 * .pi / 180, aspect: aspect, near: 0.02 * Rs)
+        let view = lookAt(eye: eye, target: SIMD3(0, 0, 0), up: SIMD3(0, 1, 0))
+        return (proj, view)
+    }
+
+    func companionWorldPosition(phase: Double, diskN: SIMD3<Float>) -> SIMD3<Float> {
+        let ref = abs(diskN.y) < 0.9 ? SIMD3<Float>(0, 1, 0) : SIMD3<Float>(1, 0, 0)
+        let t = simd_normalize(simd_cross(ref, diskN))
+        let b = simd_cross(diskN, t)
+        let sep = companion?.separationRs ?? 0
+        let c = cos(phase), s = sin(phase)
+        return (t * Float(c) + b * Float(s)) * sep * schwarzschildRadius
+    }
+
+    func frameParams(size: CGSize) -> BHParams {
+        let (proj, view) = projectionAndView(size: size)
+        let vp = proj * view
+        var p = BHParams()
+        p.invViewProj = vp.inverse
+        p.camPos = SIMD3<Float>(camera.position) * schwarzschildRadius
+        p.Rs = schwarzschildRadius
+        p.diskInnerRs = diskInnerRs
+        p.diskOuterRs = diskOuterRs
+        let diskN = diskNormal()
+        p.diskNormal = diskN
+        p.showDisk = showAccretionDisk ? 1 : 0
+        p.exposure = 1
+        p.time = time
+        p.spin = spin
+        if let c = companion, c.enabled {
+            let phase = c.orbitPhaseRadians + orbitSimTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
+            let pos = companionWorldPosition(phase: phase, diskN: diskN)
+            p.showCompanion = 1
+            let rL = c.rocheLobeRadiusRs(blackHoleMassSolar: massSolar)
+            let rVis = c.fillsRocheLobe ? max(c.displayRadiusRs, rL * 0.55) : c.displayRadiusRs
+            p.companionRadiusRs = rVis
+            p.companionPos = pos
+            p.companionColor = StarColor.rgb(kelvin: c.temperatureK)
+            p.companionLuma = c.temperatureK > 20_000 ? 2.8 : (c.temperatureK > 7000 ? 1.6 : 1.1)
+            p.companionRoche = c.fillsRocheLobe ? 1 : 0
+            p.companionStream = c.showMassTransferStream ? 1 : 0
+            let toBH = simd_length(pos) > 1e-6 ? -simd_normalize(pos) : SIMD3<Float>(1, 0, 0)
+            p.companionToBH = toBH
+        }
+        return p
+    }
+
+    /// Elapsed simulated time for companion orbits (seconds).
+    private var orbitSimTime: Double = 0
+
+    /// Puts the companion straight behind the hole as seen from the camera
+    /// (plus `offsetRadians` along the orbit), so it is lensed into arcs or an
+    /// Einstein ring. Does nothing without a companion.
+    public func placeCompanionBehindHole(offsetRadians: Double = 0) {
+        guard var c = companion else { return }
+        let n = SIMD3<Double>(diskNormal())
+        let ref = abs(n.y) < 0.9 ? SIMD3<Double>(0, 1, 0) : SIMD3<Double>(1, 0, 0)
+        let t = simd_normalize(simd_cross(ref, n)), b = simd_cross(n, t)
+        let away = -camera.position
+        let inPlane = away - n * simd_dot(away, n)
+        guard simd_length(inPlane) > 1e-9 else { return }
+        let target = atan2(simd_dot(inPlane, b), simd_dot(inPlane, t)) + offsetRadians
+        c.orbitPhaseRadians = target - orbitSimTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
+        companion = c
+    }
+
+    func encode(cmd: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, pipes: BlackHolePipelines) {
+        var params = frameParams(size: size)
+        guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
+        enc.setRenderPipelineState(pipes.fullscreen)
+        enc.setFragmentBytes(&params, length: MemoryLayout<BHParams>.stride, index: 0)
+        enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        enc.endEncoding()
+    }
+
+    func encodeHDR(cmd: MTLCommandBuffer, destination: MTLRenderPassDescriptor, format: MTLPixelFormat,
+                   depth: MTLPixelFormat = .invalid, samples: Int, size: CGSize, pipes: BlackHolePipelines, tonemap: Bool) throws {
+        let post = try postProcessor()
+        let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
+        encode(cmd: cmd, pass: scene, size: size, pipes: pipes)
+        try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationDepth: depth,
+                        destinationSamples: samples, settings: presentation, tonemap: tonemap)
+    }
+
+    public func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    public func draw(in view: MTKView) {
+        guard let pso, let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
+              let cmd = queue.makeCommandBuffer() else { return }
+        let now = CACurrentMediaTime()
+        let dt = min(now - lastTime, 0.1)
+        lastTime = now
+        advance(dt: dt)
+        frameTimes.append(dt)
+        if frameTimes.count > 60 { frameTimes.removeFirst() }
+        fps = Double(frameTimes.count) / max(frameTimes.reduce(0, +), 1e-6)
+        try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
+                       size: view.drawableSize, pipes: pso, tonemap: true)
+        cmd.present(drawable)
+        cmd.commit()
+    }
+
+    public func advance(dt: Double) {
+        time += Float(dt)
+        orbitSimTime += dt
+    }
+
+    /// The camera `encode` uses (star at the origin).
+    public func cameraMatrices(size: CGSize) -> CameraMatrices {
+        let (proj, view) = projectionAndView(size: size)
+        return CameraMatrices(view: view, projection: proj, position: camera.position * Double(schwarzschildRadius),
+                              fovY: 50 * .pi / 180, cameraRelative: false)
+    }
+}
+
+extension BlackHoleRenderer {
+    /// Host mode: pipelines for the app's render target.
+    public func prepareHost(format: RenderTargetFormat = .standard) throws {
+        hostPSO = try BlackHolePipelines(device: device, library: library, color: hdrSceneFormat,
+                                         depth: .depth32Float, samples: Self.sceneSamples)
+        hostFormat = format
+    }
+
+    public func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize,
+                       options: HostFrameOptions = HostFrameOptions()) throws {
+        guard let pipes = hostPSO, let format = hostFormat else { throw HostModeError.notPrepared }
+        try encodeHDR(cmd: commandBuffer, destination: pass, format: format.color,
+                      depth: pass.depthAttachment.texture == nil ? .invalid : format.depth,
+                      samples: format.sampleCount, size: size, pipes: pipes,
+                      tonemap: options.output == .planetKitTonemapped)
+    }
+
+    /// Offscreen PNG capture (tests, `planet-shots`).
+    public func capture(width: Int, height: Int, frames: Int = 1) throws -> (image: CGImage, gpuMs: Double) {
+        if offscreenPSO == nil {
+            offscreenPSO = try BlackHolePipelines(device: device, library: library, color: hdrSceneFormat,
+                                                depth: .depth32Float, samples: Self.sceneSamples)
+        }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
+        d.usage = [.renderTarget]
+        d.storageMode = .shared
+        guard let rt = device.makeTexture(descriptor: d) else { throw RenderError.noDevice }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = rt
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        var total = 0.0
+        for _ in 0..<max(frames, 1) {
+            guard let cmd = queue.makeCommandBuffer() else { break }
+            try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
+                          size: CGSize(width: width, height: height), pipes: offscreenPSO!, tonemap: true)
+            cmd.commit()
+            cmd.waitUntilCompleted()
+            total += (cmd.gpuEndTime - cmd.gpuStartTime) * 1000
+        }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        rt.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        guard let ctx = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue),
+              let image = ctx.makeImage() else { throw RenderError.noDevice }
+        return (image, total / Double(max(frames, 1)))
+    }
+
+    public func capturePNG(to url: URL, width: Int, height: Int) throws {
+        let image = try capture(width: width, height: height).image
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            throw RenderError.noDevice
+        }
+        CGImageDestinationAddImage(dest, image, nil)
+        CGImageDestinationFinalize(dest)
+    }
+}

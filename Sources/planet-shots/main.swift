@@ -94,6 +94,53 @@ if ProcessInfo.processInfo.environment["SURFACE"] != nil {
     }
     exit(0)
 }
+// Black hole lensing: BLACKHOLE=1 [BH_PRESET=isolated|gaia|cygx1|rlof] [BH_DISK=0|1]
+// [BH_MASS=10] [BH_DIST=30] [BH_INCL=20]. Writes `blackhole.png` for the chosen
+// setup plus a fixed reference set (disk on/off and the three companion presets).
+if ProcessInfo.processInfo.environment["BLACKHOLE"] != nil {
+    try MainActor.assumeIsolated {
+        let env = ProcessInfo.processInfo.environment
+        func preset(_ name: String) -> BlackHoleSystemPreset {
+            switch name.lowercased() {
+            case "gaia", "gaiabh1": .gaiaBH1Like
+            case "cygx1", "cygnus": .cygnusX1Like
+            case "rlof", "overflow": .rocheOverflowLike
+            default: .isolated
+            }
+        }
+        @MainActor func shot(_ file: String, _ p: BlackHoleSystemPreset, distance: Double, yaw: Double, pitch: Double,
+                  disk: Bool? = nil, behindOffset: Double? = nil, companion: Bool = true) throws {
+            let bh = try BlackHoleRenderer(device: device)
+            p.apply(to: bh)
+            bh.syncRadiusToMass()
+            if let disk { bh.showAccretionDisk = disk }
+            bh.camera.distanceRs = distance; bh.camera.yaw = yaw; bh.camera.pitch = pitch
+            if let behindOffset { bh.placeCompanionBehindHole(offsetRadians: behindOffset) }
+            if !companion { bh.companion?.enabled = false }
+            try bh.capturePNG(to: outDir.appendingPathComponent(file), width: width, height: height)
+        }
+        // The user's own setup.
+        let bh = try BlackHoleRenderer(device: device)
+        preset(env["BH_PRESET"] ?? "isolated").apply(to: bh)
+        if let m = env["BH_MASS"].flatMap(Double.init) { bh.massSolar = m }
+        bh.syncRadiusToMass()
+        if env["BH_DISK"] == "0" { bh.showAccretionDisk = false }
+        if env["BH_DISK"] == "1" { bh.showAccretionDisk = true }
+        bh.camera.distanceRs = env["BH_DIST"].flatMap(Double.init) ?? bh.camera.distanceRs
+        if let i = env["BH_INCL"].flatMap(Float.init) { bh.diskInclinationDeg = i }
+        try bh.capturePNG(to: outDir.appendingPathComponent("blackhole.png"), width: width, height: height)
+        // Reference set.
+        try shot("bh-isolated-disk.png", .isolated, distance: 28, yaw: 0.55, pitch: 0.12, disk: true)
+        try shot("bh-isolated-no-disk.png", .isolated, distance: 28, yaw: 0.55, pitch: 0.12, disk: false)
+        // Gaia BH1: the companion just off the line of sight behind the hole is lensed into arcs.
+        try shot("bh-gaia-lensed.png", .gaiaBH1Like, distance: 40, yaw: 0.55, pitch: 0.08, behindOffset: 0.035)
+        try shot("bh-gaia-no-companion.png", .gaiaBH1Like, distance: 40, yaw: 0.55, pitch: 0.08, companion: false)
+        try shot("bh-gaia-side.png", .gaiaBH1Like, distance: 40, yaw: 0.55, pitch: 0.08, behindOffset: 0.35)
+        try shot("bh-cygx1.png", .cygnusX1Like, distance: 60, yaw: 0.55, pitch: 0.22, behindOffset: 0.9)
+        try shot("bh-rlof-stream.png", .rocheOverflowLike, distance: 45, yaw: 0.55, pitch: 0.45, behindOffset: 1.4)
+    }
+    exit(0)
+}
 for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     var spec = PlanetSpec.preset(FABCode(shot.fab)!, seed: 0x5EED)
     if let b = shot.body, let e = Catalogue.entry(named: b) { spec = e.spec() }
