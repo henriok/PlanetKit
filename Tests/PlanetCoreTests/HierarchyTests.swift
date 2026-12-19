@@ -135,8 +135,8 @@ import simd
         let json = try PlanetSystemDocument(system: bad).encoded()
         #expect(throws: PlanetDocument.LoadError.self) { try PlanetSystemDocument.decode(json) }
         // Future versions are rejected.
-        let future = String(decoding: try doc.encoded(), as: UTF8.self).replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 3")
-        #expect(throws: PlanetDocument.LoadError.unsupportedVersion(3)) { try PlanetSystemDocument.decode(Data(future.utf8)) }
+        let future = String(decoding: try doc.encoded(), as: UTF8.self).replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 4")
+        #expect(throws: PlanetDocument.LoadError.unsupportedVersion(4)) { try PlanetSystemDocument.decode(Data(future.utf8)) }
     }
 
     /// Published values: barycentre ~2 110 km from Pluto's centre (outside its
@@ -227,5 +227,47 @@ import simd
             + String(decoding: try JSONEncoder().encode(Self.spec), as: UTF8.self) + #","orbitAU":2}]}}"#
         let doc = try PlanetSystemDocument.decode(Data(v1.utf8))
         #expect(doc.version == 1 && !doc.system.isHierarchical && doc.system.bodies[0].orbitAU == 2)
+    }
+
+    // MARK: Black holes (#39)
+
+    @Test func blackHoleSystemRoundTripsAsVersion3() throws {
+        let doc = PlanetSystemDocument(system: .gaiaBH1)
+        #expect(doc.version == 3)
+        let back = try PlanetSystemDocument.decode(doc.encoded())
+        #expect(back.system == .gaiaBH1 && back.version == 3)
+        #expect(back.system.blackHole?.companion?.massSolar == 0.93)
+    }
+
+    /// Systems without a black hole write no `blackHole` key and keep their version.
+    @Test func systemsWithoutBlackHoleAreUnchanged() throws {
+        let doc = PlanetSystemDocument(system: .sol)
+        #expect(doc.version == 1)
+        #expect(!String(decoding: try doc.encoded(), as: UTF8.self).contains("blackHole"))
+        #expect(PlanetSystemDocument(system: .plutoCharon).version == 2)
+    }
+
+    /// A black hole in a file that claims an older version is rejected.
+    @Test func blackHoleInOlderVersionIsRejected() throws {
+        var json = String(decoding: try PlanetSystemDocument(system: .gaiaBH1).encoded(), as: UTF8.self)
+        json = json.replacingOccurrences(of: #""version" : 3"#, with: #""version" : 2"#)
+        #expect(throws: PlanetDocument.LoadError.self) { try PlanetSystemDocument.decode(Data(json.utf8)) }
+    }
+
+    /// Missing black hole fields take defaults, so a minimal entry loads.
+    @Test func minimalBlackHoleEntryLoads() throws {
+        let json = #"{"format":"planetgen.system","version":3,"system":{"name":"BH","bodies":[],"blackHole":{"massSolar":7}}}"#
+        let bh = try #require(try PlanetSystemDocument.decode(Data(json.utf8)).system.blackHole)
+        #expect(bh.massSolar == 7 && bh.showAccretionDisk && bh.diskInnerRs == 3 && bh.companion == nil)
+    }
+
+    /// `docs/examples/gaia-bh1.planetsystem` is `PlanetSystem.gaiaBH1`.
+    @Test func gaiaBH1SampleIsCurrent() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../docs/examples/gaia-bh1.planetsystem").standardized
+        let expected = try PlanetSystemDocument(system: .gaiaBH1).encoded()
+        if ProcessInfo.processInfo.environment["UPDATE_SAMPLES"] == "1" { try expected.write(to: url) }
+        let doc = try PlanetSystemDocument.decode(Data(contentsOf: url))
+        #expect(doc.system == .gaiaBH1 && doc.version == 3)
     }
 }

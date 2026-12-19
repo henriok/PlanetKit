@@ -52,8 +52,11 @@ inside `SystemRenderer`):
   presets for dormant (Gaia BH1), wind-fed (Cyg X-1) and Roche-lobe overflow
   systems.
 
-What remains is phase D: mapping the `black-holes` pack fields above onto
-`BlackHoleSystemPreset` / `BlackHoleCompanionConfig` in Galaxy Simulator.
+What remains of phase D is on the Galaxy Simulator side: mapping the
+`black-holes` pack fields above onto `PlanetSystem.blackHole`
+(`BlackHoleSystem`, `.planetsystem` version 3, see `PLANET_FORMAT.md`).
+Showing holes inside `SystemRenderer` will need a minimum screen size: a
+10 M☉ horizon is about 30 km, far below a pixel at system scale.
 
 ## References
 

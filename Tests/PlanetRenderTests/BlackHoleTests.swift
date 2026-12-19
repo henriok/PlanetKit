@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Metal
+import PlanetCore
 @testable import PlanetRender
 import simd
 import Testing
@@ -92,4 +93,51 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     let cosAngle = simd_dot(simd_normalize(cam), simd_normalize(comp))
     #expect(p.showCompanion == 1)
     #expect(cosAngle < -0.9, "companion should be opposite the camera, cos = \(cosAngle)")
+}
+
+/// #39 point 1: with `orbitTimeScale = 0` the lensing alignment survives a
+/// live view, while the disk animation keeps running; at scale 1 it drifts.
+@Test @MainActor func pausedOrbitKeepsTheLensingAlignment() throws {
+    guard let r = try renderer(.cygnusX1Like) else { return }
+    // Companion position in Rs (scene units are tiny at the default scale).
+    func posRs() -> SIMD3<Float> { r.frameParams(size: CGSize(width: 100, height: 100)).companionPos / r.schwarzschildRadius }
+    r.placeCompanionBehindHole()
+    let before = posRs()
+    r.orbitTimeScale = 0
+    for _ in 0..<600 { r.advance(dt: 1.0 / 60) }   // ten seconds at 60 fps
+    #expect(simd_distance(posRs(), before) < 0.01, "paused orbit should not move")
+    #expect(r.time > 9.9, "disk animation should keep running")
+    r.orbitTimeScale = 1
+    r.advance(dt: 1)   // about 1/6 of the ~6 s display period
+    #expect(simd_distance(posRs(), before) > 10, "running orbit should move")
+    // The clock can also be set directly.
+    r.orbitTime = 0
+    #expect(r.orbitTime == 0)
+}
+
+/// #39 point 2: switching presets leaves nothing over, and `reset()` restores
+/// a new renderer's state.
+@Test @MainActor func presetsAreCompleteAndResetRestoresDefaults() throws {
+    guard let device = MTLCreateSystemDefaultDevice() else { return }
+    let fresh = try BlackHoleRenderer(device: device)
+    let r = try BlackHoleRenderer(device: device)
+    BlackHoleSystemPreset.gaiaBH1Like.apply(to: r)
+    BlackHoleSystemPreset.isolated.apply(to: r)
+    #expect(r.system == .isolated)
+    #expect(r.massSolar == 10 && r.diskInclinationDeg == 17 && r.showAccretionDisk && r.companion == nil)
+    #expect(abs(r.schwarzschildRadius - Float(2.95 * 10 / 1e6)) < 1e-9, "radius follows the preset mass")
+
+    BlackHoleSystemPreset.rocheOverflowLike.apply(to: r)
+    r.camera.distanceRs = 90; r.orbitTimeScale = 0; r.advance(dt: 3)
+    r.reset()
+    #expect(r.system == fresh.system)
+    #expect(r.camera.distanceRs == fresh.camera.distanceRs && r.camera.yaw == fresh.camera.yaw)
+    #expect(r.orbitTime == 0 && r.time == 0 && r.orbitTimeScale == 1)
+}
+
+/// #39 point 4: the Cygnus X-1 preset matches Miller-Jones et al. (2021).
+@Test func cygnusX1MassesMatchThePublishedValues() {
+    let s = BlackHoleSystem.cygnusX1Like
+    #expect(s.massSolar == 21)
+    #expect(s.companion?.massSolar == 41)
 }

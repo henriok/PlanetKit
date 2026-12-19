@@ -38,10 +38,13 @@ let planetView = try PlanetRenderer(device: device, spec: system.bodies[0].spec)
 try planetView.configure(view: otherMTKView)                  // one planet, up close
 
 let bh = try BlackHoleRenderer(device: device)
-BlackHoleSystemPreset.cygnusX1Like.apply(to: bh)              // or .gaiaBH1Like, .rocheOverflowLike
+BlackHoleSystemPreset.cygnusX1Like.apply(to: bh)              // whole system: mass, disk, companion
 bh.syncRadiusToMass(kmPerSceneUnit: 1e6)
 bh.showAccretionDisk = true                                   // independent of the companion
+bh.placeCompanionBehindHole(offsetRadians: 0.035)             // lensed arcs…
+bh.orbitTimeScale = 0                                         // …that stay put in a live view
 try bh.configure(view: bhView)                                // lensed black hole
+// bh.system = doc.system.blackHole!  (from a .planetsystem file), bh.reset() for defaults
 ```
 
 Reference stills: `BLACKHOLE=1 swift run planet-shots builds/blackhole-demo 1280 800`

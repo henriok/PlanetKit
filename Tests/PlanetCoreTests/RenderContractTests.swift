@@ -102,8 +102,8 @@ import Testing
     @Test func systemFileRejectsOtherFormats() throws {
         let planet = try PlanetDocument(spec: .preset(FABCode("FAC")!)).encoded()
         #expect(throws: PlanetDocument.LoadError.notAPlanetFile("planetgen.planet")) { try PlanetSystemDocument.decode(planet) }
-        let newer = Data(#"{"format":"planetgen.system","version":3,"system":{}}"#.utf8)
-        #expect(throws: PlanetDocument.LoadError.unsupportedVersion(3)) { try PlanetSystemDocument.decode(newer) }
+        let newer = Data(#"{"format":"planetgen.system","version":4,"system":{}}"#.utf8)
+        #expect(throws: PlanetDocument.LoadError.unsupportedVersion(4)) { try PlanetSystemDocument.decode(newer) }
     }
 
     @Test func planetFileReadsAndWritesURLs() throws {

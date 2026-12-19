@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 import Metal
 import MetalKit
+import PlanetCore
 import UniformTypeIdentifiers
 import simd
 
@@ -77,23 +78,67 @@ struct BlackHolePipelines {
 /// Ray-marched stellar-mass black hole with gravitational lensing and an optional accretion disk.
 @MainActor
 public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
-  /// Schwarzschild radius in scene units (world-space horizon size).
+    /// Schwarzschild radius in scene units (world-space horizon size).
     public var schwarzschildRadius: Float = 1
-    /// Informative mass in M☉; does not change `schwarzschildRadius` unless `syncRadiusToMass` is used.
+    /// Mass in M☉; changes `schwarzschildRadius` only through `syncRadiusToMass` or `system`.
     public var massSolar: Double = 10
     public var showAccretionDisk = true
     /// Disk plane tilt (degrees); 0 = equatorial (normal +Y).
     public var diskInclinationDeg: Float = 17
     public var diskInnerRs: Float = 3
     public var diskOuterRs: Float = 22
-    /// Disk rotation phase multiplier (display).
+    /// Reserved for Kerr spin; the geodesics are Schwarzschild, so it has no effect yet.
     public var spin: Float = 1
     public var camera = BlackHoleCamera()
     /// Optional companion star (lensed in the ray marcher). Independent of `showAccretionDisk`.
-    public var companion: BlackHoleCompanionConfig?
+    public var companion: BlackHoleCompanion?
+    /// Animation time of the disk turbulence (seconds).
     public var time: Float = 0
+    /// Companion orbit clock in display seconds. Hosts may set it directly,
+    /// for example to scrub or to restore a saved moment.
+    public var orbitTime: Double = 0
+    /// How fast `orbitTime` runs relative to wall time in `draw(in:)` and
+    /// `advance(dt:)`: 1 is the preset's display period, 0 pauses the orbit
+    /// (so a lensing alignment from `placeCompanionBehindHole` stays put)
+    /// while the disk keeps turning.
+    public var orbitTimeScale: Double = 1
+    /// Scale used by `system` and `syncRadiusToMass()`.
+    public private(set) var kmPerSceneUnit: Double = 1e6
     public var presentation = PresentationSettings(exposureEV: -0.25, bloomIntensity: 0.55, bloomThreshold: 0.45)
     public internal(set) var fps: Double = 0
+
+    /// The whole system as one value. Setting it replaces mass (and the
+    /// Schwarzschild radius), disk state and geometry and the companion; camera,
+    /// clocks and presentation are left alone.
+    public var system: BlackHoleSystem {
+        get {
+            BlackHoleSystem(massSolar: massSolar, showAccretionDisk: showAccretionDisk,
+                            diskInclinationDeg: diskInclinationDeg, diskInnerRs: diskInnerRs,
+                            diskOuterRs: diskOuterRs, companion: companion)
+        }
+        set {
+            massSolar = newValue.massSolar
+            showAccretionDisk = newValue.showAccretionDisk
+            diskInclinationDeg = newValue.diskInclinationDeg
+            diskInnerRs = newValue.diskInnerRs
+            diskOuterRs = newValue.diskOuterRs
+            companion = newValue.companion
+            syncRadiusToMass(kmPerSceneUnit: kmPerSceneUnit)
+        }
+    }
+
+    /// Restores every setting to the defaults of a new renderer: the isolated
+    /// system, a fresh camera, both clocks at 0, orbit time scale 1 and the
+    /// default presentation. GPU resources are kept.
+    public func reset() {
+        system = .isolated
+        camera = BlackHoleCamera()
+        time = 0
+        orbitTime = 0
+        orbitTimeScale = 1
+        spin = 1
+        presentation = PresentationSettings(exposureEV: -0.25, bloomIntensity: 0.55, bloomThreshold: 0.45)
+    }
 
     let device: MTLDevice
     let queue: MTLCommandQueue
@@ -115,8 +160,10 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         super.init()
     }
 
-    /// Sets `schwarzschildRadius` from `massSolar` and `kmPerSceneUnit`.
+    /// Sets `schwarzschildRadius` from `massSolar` and `kmPerSceneUnit`
+    /// (remembered for later `system` changes).
     public func syncRadiusToMass(kmPerSceneUnit: Double = 1e6) {
+        self.kmPerSceneUnit = kmPerSceneUnit
         schwarzschildRadius = Float(BlackHolePhysics.schwarzschildRadiusKm(massSolar: massSolar) / kmPerSceneUnit)
     }
 
@@ -178,7 +225,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         p.time = time
         p.spin = spin
         if let c = companion, c.enabled {
-            let phase = c.orbitPhaseRadians + orbitSimTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
+            let phase = orbitPhase(of: c)
             let pos = companionWorldPosition(phase: phase, diskN: diskN)
             p.showCompanion = 1
             let rL = c.rocheLobeRadiusRs(blackHoleMassSolar: massSolar)
@@ -195,12 +242,15 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         return p
     }
 
-    /// Elapsed simulated time for companion orbits (seconds).
-    private var orbitSimTime: Double = 0
+    /// Companion's orbit angle at the current `orbitTime` (radians).
+    func orbitPhase(of c: BlackHoleCompanion) -> Double {
+        c.orbitPhaseRadians + orbitTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
+    }
 
     /// Puts the companion straight behind the hole as seen from the camera
     /// (plus `offsetRadians` along the orbit), so it is lensed into arcs or an
-    /// Einstein ring. Does nothing without a companion.
+    /// Einstein ring. Does nothing without a companion. The orbit keeps
+    /// running from there; set `orbitTimeScale = 0` to hold the alignment.
     public func placeCompanionBehindHole(offsetRadians: Double = 0) {
         guard var c = companion else { return }
         let n = SIMD3<Double>(diskNormal())
@@ -210,7 +260,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         let inPlane = away - n * simd_dot(away, n)
         guard simd_length(inPlane) > 1e-9 else { return }
         let target = atan2(simd_dot(inPlane, b), simd_dot(inPlane, t)) + offsetRadians
-        c.orbitPhaseRadians = target - orbitSimTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
+        c.orbitPhaseRadians = target - orbitTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
         companion = c
     }
 
@@ -250,9 +300,11 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         cmd.commit()
     }
 
+    /// Moves the clocks on by `dt` wall seconds: disk animation always, the
+    /// companion orbit scaled by `orbitTimeScale`.
     public func advance(dt: Double) {
         time += Float(dt)
-        orbitSimTime += dt
+        orbitTime += dt * orbitTimeScale
     }
 
     /// The camera `encode` uses (star at the origin).

@@ -10,6 +10,29 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+- Black hole systems can be saved: `.planetsystem` version 3 carries an
+  optional black hole (mass, accretion disk, companion) next to the visible
+  star, as `BlackHoleSystem` in `PlanetCore`. Systems without one are still
+  written as version 1 or 2, unchanged. Example:
+  `docs/examples/gaia-bh1.planetsystem` (#39).
+- Black hole view: the companion's orbit clock can be paused or scaled
+  (`orbitTimeScale`, 0 = paused) or set directly (`orbitTime`), so the lensed
+  arcs from `placeCompanionBehindHole` stay in a live view (#39).
+- `BlackHoleRenderer.reset()` restores a new renderer's settings, and
+  `system` gets or sets the whole black hole system as one value (#39).
+
+### Changed
+- Black hole presets now set the whole system: mass and horizon size, disk
+  on or off and its geometry, and the companion. Switching from Gaia BH1 to
+  the isolated hole no longer keeps 9.6 M☉ and an 8° disk (#39).
+- The companion type moved to `PlanetCore` as `BlackHoleCompanion`;
+  `BlackHoleCompanionConfig` remains as an alias.
+
+### Fixed
+- Cygnus X-1 preset: the O-star companion is now ~41 M☉ (Miller-Jones et al.
+  2021), and its note no longer says ~21 M☉ (#39).
+
 ## [0.9.0] - 2026-12-19
 
 ### Added

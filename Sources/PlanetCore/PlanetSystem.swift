@@ -24,6 +24,10 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var bodies: [SystemBody]
     /// Non-rendered reference nodes for moons and binary pairs (#26).
     public var barycentres: [Barycentre] = []
+    /// Set when the system's primary is a black hole (#39). The star fields
+    /// then describe the hole's visible companion, as in Galaxy Simulator's
+    /// `black-holes` pack; render it with `BlackHoleRenderer`.
+    public var blackHole: BlackHoleSystem?
 
     public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
@@ -40,7 +44,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole
     }
 
     /// Older files without luminosity or mass get one solar unit.
@@ -58,6 +62,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         starProvenance = (try? c.decodeIfPresent(StarProvenance.self, forKey: .starProvenance)) ?? nil
         bodies = try c.decode([SystemBody].self, forKey: .bodies)
         barycentres = try c.decodeIfPresent([Barycentre].self, forKey: .barycentres) ?? []
+        blackHole = try c.decodeIfPresent(BlackHoleSystem.self, forKey: .blackHole)
     }
 
     /// Flat systems write no hierarchy keys, so their JSON is unchanged.
@@ -73,6 +78,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         try c.encodeIfPresent(starProvenance, forKey: .starProvenance)
         try c.encode(bodies, forKey: .bodies)
         if !barycentres.isEmpty { try c.encode(barycentres, forKey: .barycentres) }
+        try c.encodeIfPresent(blackHole, forKey: .blackHole)
     }
 
     /// Whether the system uses moons or pairs (needs `.planetsystem` version 2).
@@ -394,6 +400,16 @@ public enum Orbit {
 }
 
 public extension PlanetSystem {
+    /// Gaia BH1 (#39): the visible G dwarf as the star, the ~9.6 M☉ dormant
+    /// hole in `blackHole`, no planets. Star values from El-Badry et al. (2023).
+    static var gaiaBH1: PlanetSystem {
+        var s = PlanetSystem(name: "Gaia BH1", starId: "Gaia DR3 4373465352415301632", starTemperatureK: 5850,
+                             starRadiusSolar: 0.99, starLuminositySolar: 1.06, starMassSolar: 0.93,
+                             spectralClass: "G", bodies: [])
+        s.blackHole = .gaiaBH1Like
+        return s
+    }
+
     /// Star id of Sol: the language-neutral catalogue name `"Sol"` (exact case),
     /// shared with PlanetGen and Galaxy Simulator (#23). No other id (such as the
     /// former `"sun"`) is treated as Sol. Seeds stored in existing documents are
