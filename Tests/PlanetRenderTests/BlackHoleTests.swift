@@ -246,3 +246,70 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     r.reset()
     #expect(r.backgroundTexture == nil && r.quality == .full)
 }
+
+/// #45: L1 and circularisation radius match the textbook fits (Frank, King
+/// & Raine), and the disk is truncated inside the hole's Roche lobe.
+@Test func massTransferGeometry() {
+    // q = 1: L1 halfway; r_circ = 2 · 0.5⁴ = 0.125 a.
+    #expect(abs(BlackHoleCompanion.l1DistanceRatio(massRatio: 1) - 0.5) < 1e-9)
+    #expect(abs(BlackHoleCompanion.circularisationRadiusRatio(massRatio: 1) - 0.125) < 1e-9)
+    // A light donor: L1 moves toward the donor.
+    #expect(BlackHoleCompanion.l1DistanceRatio(massRatio: 0.1) > 0.7)
+    let s = BlackHoleSystem.rocheOverflowLike
+    let tidal = try! #require(s.tidalDiskRadiusRs)
+    let c = s.companion!
+    let holeLobe = Float(BlackHoleCompanion.rocheLobeRadiusRatio(massRatio: s.massSolar / c.massSolar)) * c.separationRs
+    #expect(tidal < holeLobe && tidal > 0.8 * holeLobe)
+    #expect(s.effectiveDiskOuterRs <= tidal)
+    // Detached systems keep their own disk size.
+    #expect(BlackHoleSystem.cygnusX1Like.effectiveDiskOuterRs == BlackHoleSystem.cygnusX1Like.diskOuterRs)
+}
+
+/// #45: the ballistic stream starts at L1 and ends at the disk rim, and the
+/// Coriolis force bends it ahead of the hole (+y, along the orbital motion).
+@Test func ballisticStreamCurvesAheadOfTheHole() throws {
+    let s = BlackHoleSystem.rocheOverflowLike
+    let path = s.streamPath()
+    let c = try #require(s.companion)
+    #expect(path.count == 24)
+    let b1 = BlackHoleCompanion.l1DistanceRatio(massRatio: c.massSolar / s.massSolar)
+    #expect(abs(path[0].x - b1) < 0.02 && abs(path[0].y) < 1e-6)
+    let end = Double(s.effectiveDiskOuterRs / c.separationRs)
+    #expect(abs(simd_length(path.last!) - end) < 0.01)
+    #expect(path[path.count / 2].y > 0.02, "stream should curve along the motion")
+    // No stream when the flag is off.
+    var off = s; off.companion?.showMassTransferStream = false
+    #expect(off.streamPath().isEmpty)
+}
+
+/// #45: the stream follows the companion around the orbit, and the hot spot
+/// sits on the disk rim where the stream ends.
+@Test @MainActor func streamAndHotSpotFollowTheOrbit() throws {
+    guard let r = try renderer(.rocheOverflowLike) else { return }
+    r.orbitTimeScale = 0
+    let p0 = r.frameParams(size: CGSize(width: 100, height: 100))
+    #expect(p0.streamCount == 24 && p0.hotSpotIntensity > 0)
+    let rim = simd_length(p0.hotSpot) / r.schwarzschildRadius
+    #expect(abs(rim - r.system.effectiveDiskOuterRs) < 0.2, "hot spot on the rim, r = \(rim)")
+    let first = r.streamPoints[0]
+    let toComp = simd_normalize(p0.companionPos)
+    #expect(simd_dot(simd_normalize(SIMD3(first.x, first.y, first.z)), toComp) > 0.99, "stream starts toward the donor")
+    r.orbitTime = r.companion!.orbitalPeriodSeconds / 4
+    let p1 = r.frameParams(size: CGSize(width: 100, height: 100))
+    #expect(simd_distance(p0.hotSpot, p1.hotSpot) / r.schwarzschildRadius > 5, "hot spot moves with the orbit")
+    r.showAccretionDisk = false
+    #expect(r.frameParams(size: CGSize(width: 100, height: 100)).hotSpotIntensity == 0)
+}
+
+/// #45: the stream is visible: with it on, a side view gains bright pixels
+/// between the donor and the disk.
+@Test @MainActor func massTransferStreamIsVisible() throws {
+    guard let r = try renderer(.rocheOverflowLike) else { return }
+    r.camera.distanceRs = 45; r.camera.pitch = 0.45; r.orbitTimeScale = 0
+    r.placeCompanionBehindHole(offsetRadians: 1.4)
+    let with = luminance(try r.capture(width: 320, height: 200).image)
+    r.companion?.showMassTransferStream = false
+    let without = luminance(try r.capture(width: 320, height: 200).image)
+    let brighter = zip(with.l, without.l).filter { $0 > $1 + 20 }.count
+    #expect(brighter > 150, "stream and hot spot should add light, got \(brighter) px")
+}

@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// Companion star of a black-hole binary (Gaia-style detached pair or X-ray binary).
 /// Display values are in Schwarzschild radii (Rs) of the hole; physical star
@@ -117,9 +118,75 @@ public struct BlackHoleCompanion: Codable, Sendable, Equatable {
         return 0.49 * q23 / (0.6 * q23 + log(1 + q13))
     }
 
+    /// Distance from the accretor to the inner Lagrange point L1 in units of
+    /// the separation (Plavec & Kratochvil 1964 fit): 0.5 − 0.227 log₁₀ q,
+    /// q = M_donor / M_accretor. Clamped to 0.1…0.9.
+    public static func l1DistanceRatio(massRatio q: Double) -> Double {
+        guard q > 0, q.isFinite else { return 0.5 }
+        return min(max(0.5 - 0.227 * log10(q), 0.1), 0.9)
+    }
+
+    /// Circularisation radius of gas from L1 around the accretor, in units of
+    /// the separation (Frank, King & Raine): (1 + q)(b₁/a)⁴.
+    public static func circularisationRadiusRatio(massRatio q: Double) -> Double {
+        (1 + max(q, 0)) * pow(l1DistanceRatio(massRatio: q), 4)
+    }
+
     /// Roche-lobe radius in Rs for a hole of `blackHoleMassSolar`.
     public func rocheLobeRadiusRs(blackHoleMassSolar: Double) -> Float {
         separationRs * Float(Self.rocheLobeRadiusRatio(massRatio: massSolar / blackHoleMassSolar))
+    }
+
+    /// Ballistic path of gas leaving L1 (#45), in the co-rotating frame and in
+    /// units of the separation: the hole at (0, 0), the donor at (1, 0), +y
+    /// along the orbital motion. Integrates the restricted three-body problem
+    /// (gravity of both bodies, centrifugal and Coriolis forces; Lubow & Shu
+    /// 1975) until the gas reaches `endRadiusRatio` from the hole, so the
+    /// stream curves ahead of the hole the way it does in real binaries.
+    /// Returns `samples` points from L1 to the impact point.
+    public static func ballisticStream(massRatio q: Double, endRadiusRatio: Double,
+                                       samples: Int = 24) -> [SIMD2<Double>] {
+        let mu = q / (1 + q)                    // donor's share of the mass
+        let xcm = mu                            // barycentre on the x axis
+        let b1 = l1DistanceRatio(massRatio: q)
+        func accel(_ p: SIMD2<Double>, _ v: SIMD2<Double>) -> SIMD2<Double> {
+            let r1 = max(simd_length(p), 1e-4)
+            let d2 = p - SIMD2(1, 0)
+            let r2 = max(simd_length(d2), 1e-4)
+            let grav = -(1 - mu) * p / (r1 * r1 * r1) - mu * d2 / (r2 * r2 * r2)
+            let centrifugal = SIMD2(p.x - xcm, p.y)
+            let coriolis = SIMD2(2 * v.y, -2 * v.x)
+            return grav + centrifugal + coriolis
+        }
+        // Start just inside L1, with the small thermal push toward the hole.
+        var p = SIMD2(b1 - 0.01, 0.0), v = SIMD2(-0.05, 0.0)
+        var path = [p]
+        let dt = 2e-4
+        for _ in 0..<200_000 {
+            // RK4 on (p, v).
+            let k1v = accel(p, v), k1p = v
+            let k2v = accel(p + k1p * dt / 2, v + k1v * dt / 2), k2p = v + k1v * dt / 2
+            let k3v = accel(p + k2p * dt / 2, v + k2v * dt / 2), k3p = v + k2v * dt / 2
+            let k4v = accel(p + k3p * dt, v + k3v * dt), k4p = v + k3v * dt
+            p += (k1p + 2 * k2p + 2 * k3p + k4p) * dt / 6
+            v += (k1v + 2 * k2v + 2 * k3v + k4v) * dt / 6
+            path.append(p)
+            if simd_length(p) <= endRadiusRatio { break }
+        }
+        // Resample evenly along the arc length.
+        var cum = [0.0]
+        for i in 1..<path.count { cum.append(cum[i - 1] + simd_distance(path[i], path[i - 1])) }
+        let total = cum.last ?? 0
+        guard total > 0, samples > 1 else { return [path.first ?? .zero] }
+        var out: [SIMD2<Double>] = []
+        var j = 0
+        for k in 0..<samples {
+            let s = total * Double(k) / Double(samples - 1)
+            while j < cum.count - 2 && cum[j + 1] < s { j += 1 }
+            let f = (s - cum[j]) / max(cum[j + 1] - cum[j], 1e-12)
+            out.append(path[j] + (path[j + 1] - path[j]) * f)
+        }
+        return out
     }
 }
 
@@ -187,6 +254,31 @@ public struct BlackHoleSystem: Codable, Sendable, Equatable {
 
     /// A lone ~10 M☉ hole with a disk (the renderer's defaults).
     public static let isolated = BlackHoleSystem()
+
+    /// Tidal truncation radius of the disk in Rs (#45): about 0.9 of the
+    /// hole's Roche lobe (Paczyński 1977), or nil without a visible companion.
+    public var tidalDiskRadiusRs: Float? {
+        guard let c = companion, c.enabled, c.massSolar > 0 else { return nil }
+        let ratio = BlackHoleCompanion.rocheLobeRadiusRatio(massRatio: massSolar / c.massSolar)
+        return Float(0.9 * ratio) * c.separationRs
+    }
+
+    /// Disk outer edge as drawn: `diskOuterRs`, but no larger than the tidal
+    /// radius when the companion fills its Roche lobe and feeds the disk, so
+    /// the disk never reaches past the hole's lobe (#45).
+    public var effectiveDiskOuterRs: Float {
+        guard let c = companion, c.enabled, c.fillsRocheLobe, let tidal = tidalDiskRadiusRs else { return diskOuterRs }
+        return max(min(diskOuterRs, tidal), diskInnerRs + 1)
+    }
+
+    /// Ballistic mass-transfer stream from L1 to the disk edge (#45), in the
+    /// co-rotating frame in units of the current separation (see
+    /// `BlackHoleCompanion.ballisticStream`). Empty when there is no stream.
+    public func streamPath(samples: Int = 24) -> [SIMD2<Double>] {
+        guard let c = companion, c.enabled, c.showMassTransferStream, c.separationRs > 0 else { return [] }
+        let end = Double(effectiveDiskOuterRs / c.separationRs)
+        return BlackHoleCompanion.ballisticStream(massRatio: c.massSolar / massSolar, endRadiusRatio: end, samples: samples)
+    }
 
     /// Gaia BH1: ~9.62 M☉ hole, ~0.93 M☉ G dwarf, 186 d orbit; quiescent, so no disk.
     public static let gaiaBH1Like = BlackHoleSystem(

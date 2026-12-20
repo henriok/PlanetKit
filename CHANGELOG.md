@@ -10,6 +10,20 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+- Black hole: the accretion disk is coupled to the companion (#45). The
+  mass-transfer stream follows the ballistic path from L1 (restricted
+  three-body problem with Coriolis force, Lubow & Shu 1975) and curves ahead
+  of the hole; a hot spot lights the disk rim where it lands; the disk of a
+  Roche-lobe-filling donor is truncated at ~0.9 of the hole's Roche lobe
+  (`BlackHoleSystem.tidalDiskRadiusRs`, `effectiveDiskOuterRs`); the disk
+  heats the donor's inner face. New helpers `l1DistanceRatio`,
+  `circularisationRadiusRatio` and `ballisticStream` on `BlackHoleCompanion`.
+
+### Changed
+- `bh-rlof-stream.png` and `bh-cygx1.png` reference stills: curved stream,
+  hot spot, smaller tidally truncated disk, irradiated donor.
+
 ## [0.10.0] - 2026-12-20
 
 ### Added

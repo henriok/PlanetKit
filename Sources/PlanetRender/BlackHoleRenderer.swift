@@ -95,6 +95,14 @@ struct BHParams {
     var bgMode: Int32 = 0
     var bgIntensity: Float = 1
     var padTail: Float = 0
+    var hotSpot = SIMD3<Float>(0, 0, 0)
+    var hotSpotIntensity: Float = 0
+    var streamCenter = SIMD3<Float>(0, 0, 0)
+    var streamBound: Float = 0
+    var streamCount: Int32 = 0
+    var streamWidthRs: Float = 0.35
+    var companionIrradiation: Float = 0
+    var padS: Float = 0
 }
 
 struct BlackHolePipelines {
@@ -219,6 +227,11 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     var frameTimes: [Double] = []
     var placeholderCubeTex: MTLTexture?
     var placeholder2DTex: MTLTexture?
+    /// Stream polyline of the last `frameParams` (world xyz, w = 0…1 along).
+    var streamPoints: [SIMD4<Float>] = []
+    /// Cached co-rotating stream path; it depends only on the masses, the
+    /// separation and the disk edge, not on the orbit phase.
+    var streamCache: (key: [Float], path: [SIMD2<Double>])?
 
     public init(device: MTLDevice) throws {
         self.device = device
@@ -302,7 +315,32 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         return (t * Float(xy.x) + b * Float(xy.y)) * schwarzschildRadius
     }
 
+    /// Mass-transfer stream in world space (#45): the co-rotating ballistic
+    /// path, rotated so its x axis points from the hole to the companion's
+    /// current position and +y along the orbital motion.
+    func streamWorldPoints(_ c: BlackHoleCompanion, companionPos: SIMD3<Float>) -> [SIMD4<Float>] {
+        guard c.showMassTransferStream else { return [] }
+        let sys = system
+        let key: [Float] = [Float(massSolar), Float(c.massSolar), c.separationRs, sys.effectiveDiskOuterRs]
+        let path: [SIMD2<Double>]
+        if let cache = streamCache, cache.key == key { path = cache.path } else {
+            path = sys.streamPath()
+            streamCache = (key, path)
+        }
+        guard path.count > 1 else { return [] }
+        let (n, _, _) = diskBasis()
+        let d = simd_length(companionPos)
+        guard d > 0 else { return [] }
+        let x = companionPos / d
+        let y = simd_normalize(simd_cross(n, x))
+        return path.enumerated().map { i, q in
+            let w = (x * Float(q.x) + y * Float(q.y)) * d
+            return SIMD4(w, Float(i) / Float(path.count - 1))
+        }
+    }
+
     func frameParams(size: CGSize) -> BHParams {
+        streamPoints = []
         let (proj, view) = projectionAndView(size: size)
         let vp = proj * view
         var p = BHParams()
@@ -310,7 +348,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         p.camPos = SIMD3<Float>(camera.position) * schwarzschildRadius
         p.Rs = schwarzschildRadius
         p.diskInnerRs = diskInnerRs
-        p.diskOuterRs = diskOuterRs
+        p.diskOuterRs = system.effectiveDiskOuterRs
         let diskN = diskNormal()
         p.diskNormal = diskN
         p.showDisk = showAccretionDisk ? 1 : 0
@@ -334,6 +372,25 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
             p.companionStream = c.showMassTransferStream ? 1 : 0
             let toBH = simd_length(pos) > 1e-6 ? -simd_normalize(pos) : SIMD3<Float>(1, 0, 0)
             p.companionToBH = toBH
+            // Disk light on the donor grows as it gets closer (#45).
+            if showAccretionDisk {
+                let dRs = max(simd_length(pos) / schwarzschildRadius, 1)
+                p.companionIrradiation = min(1, 15 / dRs) * (c.fillsRocheLobe ? 1 : 0.4)
+            }
+            let stream = streamWorldPoints(c, companionPos: pos)
+            if stream.count > 1 {
+                p.streamCount = Int32(stream.count)
+                var lo = SIMD3<Float>(repeating: .infinity), hi = -lo
+                for s in stream { let v = SIMD3(s.x, s.y, s.z); lo = simd_min(lo, v); hi = simd_max(hi, v) }
+                p.streamCenter = (lo + hi) / 2
+                p.streamWidthRs = max(0.25, 0.012 * c.separationRs)
+                p.streamBound = simd_length(hi - lo) / 2 + 4 * p.streamWidthRs * schwarzschildRadius
+                if showAccretionDisk, let last = stream.last {
+                    p.hotSpot = SIMD3(last.x, last.y, last.z)
+                    p.hotSpotIntensity = 3.5
+                }
+            }
+            streamPoints = stream
         }
         return p
     }
@@ -366,6 +423,8 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
         enc.setRenderPipelineState(pipes.fullscreen)
         enc.setFragmentBytes(&params, length: MemoryLayout<BHParams>.stride, index: 0)
+        var pts = streamPoints.isEmpty ? [SIMD4<Float>(0, 0, 0, 0)] : streamPoints
+        enc.setFragmentBytes(&pts, length: MemoryLayout<SIMD4<Float>>.stride * pts.count, index: 1)
         // Both slots must be bound; the unused one gets a 1×1 placeholder.
         let bg = backgroundTexture
         enc.setFragmentTexture(bg?.textureType == .typeCube ? bg : placeholderCube(), index: 0)

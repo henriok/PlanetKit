@@ -36,7 +36,19 @@ struct BHParams {
     int bgMode;             // 0 procedural, 1 cube map, 2 equirect
     float bgIntensity;
     float padTail;
+    // Mass-transfer coupling (#45).
+    float3 hotSpot;         // where the stream meets the disk edge (world)
+    float hotSpotIntensity; // 0 without a stream
+    float3 streamCenter;    // bounding sphere of the stream polyline
+    float streamBound;
+    int streamCount;        // points in the stream buffer (0 = none)
+    float streamWidthRs;    // tube radius at L1, in Rs
+    float companionIrradiation; // disk light on the donor's inner face
+    float padS;
 };
+
+// Stream polyline point: xyz world position, w = 0 at L1 … 1 at the disk.
+struct StreamPoint { float4 p; };
 
 struct BHOut { float4 position [[position]]; float2 ndc; };
 
@@ -159,28 +171,42 @@ inline bool rayCompanionHit(float3 ro, float3 rd, float3 center, float3 toBH, fl
     return true;
 }
 
-inline float3 shadeCompanion(float3 n, float3 toBH, float3 col, float luma) {
+inline float3 shadeCompanion(float3 n, float3 toBH, float3 col, float luma, float irradiation) {
     float limb = pow(saturate(-dot(normalize(n), normalize(toBH)) * 0.5 + 0.55), 0.55);
-    float irr = 0.45 * saturate(dot(n, normalize(toBH)));
-    return col * luma * (limb + irr) * 5.5;
+    // The inner face is heated by the disk and the hole's X-rays (#45): it
+    // turns hotter and bluer than the star's own colour.
+    float facing = saturate(dot(n, normalize(toBH)));
+    float3 heated = mix(col, float3(0.75, 0.85, 1.0), 0.5 * irradiation);
+    return col * luma * limb * 5.5 + heated * luma * facing * (0.45 + 1.6 * irradiation) * 5.5;
 }
 
-inline float3 massTransferStream(float3 p, float3 compC, float3 toBH, float R, float Rs,
-                                 float3 diskN, float streamOn) {
-    if (streamOn < 0.5) return float3(0);
-    float3 axis = normalize(toBH);
-    float3 p0 = compC + axis * R * 0.95;
-    float3 p1 = axis * (length(compC) * 0.35);
-    float3 p2 = diskN * dot(p1, diskN) * 0.2;
-    float t = saturate(dot(p - p0, axis) / max(dot(compC, -axis), 1e-4));
-    float3 curve = mix(p0, p1, t) + p2 * sin(t * 3.14159);
-    float d = length(p - curve);
-    float tube = exp(-(d * d) / (0.08 * R * Rs));
-    float hot = exp(-t * 2.2);
-    return float3(1.0, 0.55, 0.2) * tube * hot * 2.2;
+// Ballistic mass-transfer stream (#45): a glowing tube around the polyline
+// computed in Swift from the restricted three-body problem. It widens as it
+// falls and heats up toward the impact point on the disk edge.
+inline float3 massTransferStream(float3 p, constant StreamPoint *S, int n, float Rs, float width) {
+    float best = 1e30, along = 0.0;
+    for (int i = 0; i < n - 1; i++) {
+        float3 a = S[i].p.xyz, b = S[i + 1].p.xyz;
+        float3 ab = b - a;
+        float h = saturate(dot(p - a, ab) / max(dot(ab, ab), 1e-12));
+        float d2 = length_squared(p - a - ab * h);
+        if (d2 < best) { best = d2; along = mix(S[i].p.w, S[i + 1].p.w, h); }
+    }
+    float w = width * Rs * (1.0 + 1.5 * along);
+    float tube = exp(-best / (w * w));
+    float3 col = mix(float3(1.0, 0.45, 0.15), float3(1.0, 0.8, 0.55), along);
+    return col * tube * (0.5 + 1.5 * along * along) * 1.6 / max(w / Rs, 0.05);
+}
+
+// Bright spot where the stream hits the disk rim (#45), on the disk surface.
+inline float3 hotSpotRadiance(float3 pH, float3 spot, float Rs, float intensity) {
+    float d2 = length_squared(pH - spot);
+    float w = 1.4 * Rs;
+    return float3(1.0, 0.82, 0.6) * intensity * exp(-d2 / (w * w));
 }
 
 fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(0)]],
+                           constant StreamPoint *stream [[buffer(1)]],
                            texturecube<float> skyCube [[texture(0)]],
                            texture2d<float> skyEquirect [[texture(1)]]) {
     float4 w = P.invViewProj * float4(in.ndc, 0.5, 1.0);
@@ -228,8 +254,8 @@ fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(
             return float4(acc * P.exposure, 1.0);
         }
 
-        if (hasComp && P.companionStream > 0.5) {
-            acc += trans * massTransferStream(pos, compC, compToBH, compR, Rs, diskN, P.companionStream) * step * 0.04;
+        if (P.streamCount > 1 && length(pos - P.streamCenter) < P.streamBound) {
+            acc += trans * massTransferStream(pos, stream, P.streamCount, Rs, P.streamWidthRs) * (step / Rs) * 0.04;
         }
 
         // Leapfrog step of the geodesic (velocity Verlet).
@@ -246,7 +272,7 @@ fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(
         float tHit = 0.0;
         float3 nHit = float3(0, 1, 0);
         if (hasComp && rayCompanionHit(pos, segDir, compC, compToBH, compR, P.companionRoche, segLen, tHit, nHit)) {
-            acc += trans * shadeCompanion(nHit, compToBH, P.companionColor, P.companionLuma);
+            acc += trans * shadeCompanion(nHit, compToBH, P.companionColor, P.companionLuma, P.companionIrradiation);
             return float4(acc * P.exposure, 1.0);
         }
 
@@ -258,6 +284,7 @@ fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(
             float rp = length(pH - diskN * dot(pH, diskN));
             if (rp > inner && rp < outer) {
                 float3 dcol = diskRadiance(pH, segDir, diskN, diskT, diskB, rp, Rs, inner, outer, P.time);
+                if (P.hotSpotIntensity > 0.0) dcol += hotSpotRadiance(pH, P.hotSpot, Rs, P.hotSpotIntensity);
                 acc += trans * dcol;
                 trans *= 1.0 - diskOpacity * smoothstep(outer, outer * 0.8, rp);
             }
@@ -273,6 +300,10 @@ fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(
         if (hasComp) {
             float dc = length(pos - compC) - compBound;
             step = min(step, max(dc, 0.25 * compR));
+        }
+        if (P.streamCount > 1) {
+            float ds = length(pos - P.streamCenter) - P.streamBound;
+            step = min(step, max(ds, P.streamWidthRs * Rs * 0.7));
         }
         if (rN > 300.0 * Rs && dot(dir, pos) > 0.0) break;
     }
