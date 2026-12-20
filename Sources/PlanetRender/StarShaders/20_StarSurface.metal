@@ -117,7 +117,7 @@ inline float promLoops(float3 ro, float3 rd, float tMax, constant StarParams &P,
 
 // Cinematic style, defined in 25_StarCinematic.metal.
 inline float3 cinematicDisc(float3 p, float mu, constant StarParams &P, float absorb, float glow);
-inline float3 cinematicHalo(float2 q, float rimR, constant StarParams &P, float glow);
+inline float3 cinematicHalo(float2 q, float rimR, float3 foot, constant StarParams &P, float glow);
 
 fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams &P [[buffer(0)]]) {
     float4 w = P.invViewProj * float4(in.ndc, 0.5, 1.0);
@@ -212,7 +212,7 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         }
         // Prominences above the limb glow in H-alpha (in front of the corona).
         col += hAlpha * promGlow * 3.0;
-        if (P.cinematic > 0.5) col = cinematicHalo(q, rimR, P, promGlow);
+        if (P.cinematic > 0.5) col = cinematicHalo(q, rimR, normalize(closest), P, promGlow);
     }
     return float4(col, 1.0);
 }

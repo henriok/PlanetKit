@@ -146,6 +146,34 @@ private func centre(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>]), 
     #expect(stdev(centre(cine, 0.2)) > stdev(centre(real, 0.2)) * 2, "turbulent surface")
 }
 
+/// The cinematic flame halo is anchored on the rotating surface: turning
+/// the star (clock fixed) changes the limb, and a full turn brings it back.
+@Test @MainActor func cinematicHaloRotatesWithTheStar() throws {
+    guard let r = try star(5772) else { return }
+    r.style = .cinematic
+    r.surface.activity = 1; r.surface.cyclePhase = 0.5; r.time = 5
+    r.surface.differentialRotation = 0
+    func halo() throws -> [Double] {
+        let img = lum(try r.capture(width: 256, height: 256))
+        let rPx = Double(img.h) / 2 * tan(asin(1 / r.camera.distanceRadii)) / tan(20 * .pi / 180)
+        var out: [Double] = []
+        for y in 0..<img.h { for x in 0..<img.w {
+            let dx = Double(x - img.w / 2), dy = Double(y - img.h / 2)
+            let d = (dx * dx + dy * dy).squareRoot() / rPx
+            if d > 1.05 && d < 1.3 { out.append(img.l[y * img.w + x]) }
+        } }
+        return out
+    }
+    func diff(_ a: [Double], _ b: [Double]) -> Double { zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Double(a.count) }
+    let a = try halo()
+    r.rotationAngle += 0.6
+    let b = try halo()
+    r.rotationAngle += 2 * .pi - 0.6
+    let c = try halo()
+    #expect(diff(a, b) > 3, "halo changed with rotation: \(diff(a, b))")
+    #expect(diff(a, c) < diff(a, b) * 0.3, "a full turn restores it: \(diff(a, c))")
+}
+
 /// A flare brightens the disc while it lasts; the clock and seed are stable.
 @Test @MainActor func flaresComeAndGo() throws {
     guard let r = try star(3200) else { return }

@@ -10,12 +10,17 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-20
+
 ### Added
 - `StarSurfaceRenderer.style` (`StarRenderStyle`): `.cinematic` (new
   default) gives up realism for drama: domain-warped plasma with white-hot
   filaments and dark pockets, active regions as glowing scars, throbbing
   hot spots, a burning limb, flame tongues and coronal rays off the edge,
   bright loops and explosive flares, all tinted by the star's temperature.
+  The flame halo is anchored on the rotating surface (with differential
+  rotation), so flames ride in over one limb and out over the other, and
+  flare up where an active region crosses the limb.
   Eclipsing companions become smouldering silhouettes. `.realistic` keeps
   the physical look (limb darkening, granulation, spots); use it for
   reference views. Brightness still follows variability.
@@ -25,11 +30,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
   of flat arches painted on the limb. Each is a bundle of three tilted,
   twisted field-line strands in the spot belts or the polar crown, turning
   with the differential rotation and slowly breathing. Above the limb they
-  glow in H-alpha; in front of the disc they absorb and show as dark
-  filaments. Up to 10 per star (was 6), since about half are on the far
-  side.
-
-### Changed
+  glow in H-alpha (bright plasma arcs in the cinematic style); in front of
+  the disc they absorb and show as dark filaments. Up to 10 per star
+  (was 6), since about half are on the far side.
 - Documentation rewritten to describe the current state: a new README, a
   tour of every rendered object and effect with images
   (`docs/ASTRONOMY.md`, `docs/images/`), a feature-based
@@ -428,7 +431,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.13.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.14.0...main
+[0.14.0]: https://github.com/henriok/PlanetKit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/henriok/PlanetKit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/henriok/PlanetKit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/henriok/PlanetKit/compare/v0.10.0...v0.11.0

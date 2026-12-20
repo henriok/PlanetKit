@@ -45,26 +45,35 @@ inline float3 cinematicDisc(float3 p, float mu, constant StarParams &P, float ab
 
 // Everything outside the limb: a burning chromosphere, a flame corona of
 // moving rays, and the loops. `q` is the screen-plane offset (star radii).
-inline float3 cinematicHalo(float2 q, float rimR, constant StarParams &P, float glow) {
+inline float3 cinematicHalo(float2 q, float rimR, float3 foot, constant StarParams &P, float glow) {
     float h = max(rimR - 1.0, 0.0);
-    float ang = atan2(q.y, q.x);
     float t = P.time;
+    // Anchor the halo on the surface point under the limb, in the star's
+    // rotating frame (with differential rotation), so flames and rays ride
+    // in over one limb and out over the other like the spots and loops.
+    float sl = foot.y;
+    float a = P.rotation * (1.0 - P.differential * sl * sl);
+    float3 fr = float3(foot.x * cos(a) + foot.z * sin(a), foot.y, -foot.x * sin(a) + foot.z * cos(a));
+    // Active regions under the limb feed stronger flames.
+    float fac = 0.0;
+    float dark = spots(foot, P, fac);
+    float active = 1.0 + 1.5 * saturate(fac + (1.0 - dark));
     float3 hue = fireHue(P.color);
     float hotStar = saturate((P.color.z - P.color.x) * 4.0);
     float3 flame = hue * mix(float3(1.0, 0.55, 0.3), float3(0.6, 0.75, 1.0), hotStar);
     float3 c = float3(0);
     // Burning edge: a thick, turbulent fire rim.
-    float edgeNoise = fbm(float3(ang * 5.0, t * 0.6, P.seed));
-    float edge = exp(-h / (0.015 + 0.035 * edgeNoise));
+    float edgeNoise = fbm(fr * 5.0 + float3(0, t * 0.6, P.seed));
+    float edge = exp(-h / (0.015 + 0.035 * edgeNoise * active));
     c += mix(flame, hue, 0.5) * edge * 1.2;
-    // Flames: rays licking outward, sheared and flickering.
-    float2 fp = float2(ang * 9.0, log(1.0 + h) * 6.0 - t * 0.9);
-    float rays = ridged(float3(fp.x, fp.y, t * 0.15 + P.seed));
+    // Flames: tongues rooted on the surface, flowing outward and flickering.
+    float lift = log(1.0 + h) * 6.0 - t * 0.9;
+    float rays = ridged(fr * 9.0 + float3(0, 0, lift) + float3(P.seed, 0, t * 0.15));
     float tongues = pow(saturate(rays * 1.15), 4.0);
-    float fall = exp(-h / (0.06 + 0.12 * P.activity));
-    c += flame * tongues * fall * 1.1;
+    float fall = exp(-h / ((0.06 + 0.12 * P.activity) * active));
+    c += flame * tongues * fall * 1.1 * active;
     // Large slow coronal rays plus a faint wide glow.
-    float big = 0.5 + 0.5 * snoise(float3(ang * 3.0, t * 0.08, P.seed + 4.0));
+    float big = 0.5 + 0.5 * snoise(fr * 3.0 + float3(0, t * 0.08, P.seed + 4.0));
     c += flame * pow(1.0 + h, -6.0) * (0.1 + 0.35 * big * big) * 0.5;
     c += hue * pow(1.0 + h, -3.0) * 0.015;
     // Loops: bright plasma arcs (orange, or blue-white on hot stars).
