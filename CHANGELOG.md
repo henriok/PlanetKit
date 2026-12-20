@@ -10,6 +10,11 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Removed
+- Generated demo shots in `builds/` are no longer in the repository (they
+  are output from `planet-shots` and test snapshots; `builds/` is ignored).
+  The documentation's images stay in `docs/images`.
+
 ## [0.15.0] - 2026-12-20
 
 ### Added

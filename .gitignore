@@ -6,3 +6,5 @@ Package.resolved
 .DS_Store
 # Private catalogue data (world-building lore) never goes in the repo.
 private-catalogue/
+# Generated demo shots (planet-shots, test snapshots); regenerate locally.
+builds/
