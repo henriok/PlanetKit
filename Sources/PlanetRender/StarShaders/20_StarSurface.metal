@@ -153,8 +153,7 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
             float irr = saturate(dot(n, normalize(-P.compPos))) * 0.25;
             compCol = P.compColor * (0.35 + 0.65 * pow(cmu, 0.7)) + P.color * irr * 0.2;
             // Cinematic: a dark, smouldering silhouette against the plasma.
-            if (P.cinematic > 0.5) compCol = fireHue(P.compColor) * max(P.compColor.x, max(P.compColor.y, P.compColor.z))
-                                             * float3(1.0, 0.42, 0.14) * (0.25 + 0.75 * pow(cmu, 0.5))
+            if (P.cinematic > 0.5) compCol = mix(starEmber(P.compColor), starGlow(P.compColor), 0.55) * (0.35 + 0.95 * pow(cmu, 0.5))
                                              + fireHue(P.color) * irr * 0.15;
         }
     }
@@ -162,7 +161,9 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
     // Prominence loops in front of whatever the ray hits (#47).
     float promAbsorb = 0.0;
     float promGlow = P.promCount > 0 ? promLoops(ro, rd, min(tComp, tPrim), P, promAbsorb) : 0.0;
-    const float3 hAlpha = float3(1.0, 0.22, 0.14);
+    // Chromosphere/prominence colour: H-alpha red blended with the star's
+    // glow colour, so the rim belongs to the same star as the disc.
+    float3 hAlpha = mix(float3(1.0, 0.22, 0.14), fireHue(P.color), 0.55);
     if (tComp < tPrim) return float4(compCol + hAlpha * promGlow * 3.0, 1.0);
     if (disc > 0.0 && tc > 0.0) {
         float3 p = normalize(ro + rd * (tc - sqrt(disc)));
@@ -202,13 +203,13 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         // Outside the limb: chromosphere rim, prominences, corona.
         float h = rimR - 1.0;
         if (h > 0.0) {
-            // Chromosphere: a thin red rim (H-alpha), ~0.01 R.
-            col += float3(1.0, 0.18, 0.12) * exp(-h / 0.012) * 1.6 * (0.4 + P.activity);
+            // Chromosphere: a thin rim (H-alpha-tinted), ~0.01 R.
+            col += hAlpha * exp(-h / 0.012) * 1.6 * (0.4 + P.activity);
             // Corona: streamers along the equator, plumes at the poles.
             float ang = atan2(q.y, q.x);
             float streamers = 0.55 + 0.45 * pow(abs(cos(ang)), 3.0) + 0.25 * snoise(float3(ang * 6.0, P.seed, 0.0));
             float corona = pow(1.0 + h, -5.0) * streamers;
-            col += float3(0.9, 0.92, 1.0) * corona * P.coronaGain * 0.06;
+            col += mix(P.color, float3(1.0), 0.4) * corona * P.coronaGain * 0.06;
         }
         // Prominences above the limb glow in H-alpha (in front of the corona).
         col += hAlpha * promGlow * 3.0;

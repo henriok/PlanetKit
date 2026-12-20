@@ -44,14 +44,52 @@ enum StarLook {
 
     /// Billboard extent in star radii (room for the halo).
     static let systemStarQuad: Float = 6.0
-    /// HDR gain of the photosphere before tone mapping.
-    static let systemStarDiscGain: Float = 3.0
+    /// Displayed disc level (0…1, after tone mapping) at the centre.
+    static let systemStarDiscGain: Float = 0.97
     /// Limb darkening: base + weight · mu.
     static let systemStarLimbBase: Float = 0.4
     static let systemStarLimbWeight: Float = 0.6
     /// Halo: gain · exp(−falloff · (r − 1)) / r.
     static let systemStarGlowFalloff: Float = 1.6
     static let systemStarGlowGain: Float = 0.6
+    /// Extra saturation of the flat system-view disc, to match the close-ups
+    /// (whose limb darkening and texture deepen the colour).
+    static let systemStarTintBoost: Float = 1.35
+
+    // MARK: Star colour (all views)
+
+    /// `StarColor.display` = blackbody^exponent: pushes the pale blackbody
+    /// towards the familiar spectral-class colours (G yellow-white, K orange,
+    /// M red-orange, A/B/O white-blue to blue).
+    static let tintExponent: Float = 5.0
+    /// Milder push for hot (bluish) stars, so they read white-blue, not navy.
+    static let tintExponentHot: Float = 2.2
+
+    /// Shared Metal helpers so every star view derives its palette from the
+    /// same tint: `starGlow` (saturated: halo, corona, flames, loops) and
+    /// `starEmber` (deep: lanes, spots, cool plasma). Both keep the tint's
+    /// brightness (variability scales it).
+    static let metalHelpers = """
+    inline float3 starShade(float3 tint, float e) {
+        float m = max(max(tint.x, tint.y), max(tint.z, 1e-4));
+        float3 c = pow(max(tint / m, 1e-4), float3(e));
+        return c / max(max(c.x, c.y), c.z) * m;
+    }
+    // StarColor.display from a physical (normalised) blackbody colour.
+    inline float3 starTint(float3 rgb) {
+        return starShade(rgb, rgb.z > rgb.x ? kStarTintExponentHot : kStarTintExponent);
+    }
+    inline float3 starGlow(float3 tint) { return starShade(tint, 1.6); }
+    inline float3 starEmber(float3 tint) { return starShade(tint, 3.0); }
+    // Inverse of the ACES fit in Post.metal (per channel): the HDR value that
+    // tone maps to display value y. Lets a disc keep its exact colour while
+    // staying bright enough (> 1) to bloom.
+    inline float3 acesInverse(float3 y) {
+        y = clamp(y, 0.0, 0.985);
+        float3 a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y, c = -0.14 * y;
+        return (-b + sqrt(b * b - 4.0 * a * c)) / (2.0 * a);
+    }
+    """
 
     /// Metal declarations of the shader constants above.
     static var metalSource: String {
@@ -68,11 +106,15 @@ enum StarLook {
             ("kSysStarLimbBase", systemStarLimbBase),
             ("kSysStarLimbWeight", systemStarLimbWeight),
             ("kSysStarGlowFalloff", systemStarGlowFalloff),
-            ("kSysStarGlowGain", systemStarGlowGain)
+            ("kSysStarGlowGain", systemStarGlowGain),
+            ("kStarTintExponent", tintExponent),
+            ("kStarTintExponentHot", tintExponentHot),
+            ("kSysStarTintBoost", systemStarTintBoost)
         ]
         // `Float.description` is the shortest text that round-trips, so Metal
         // parses exactly the same value.
         return "// Generated from StarLook.swift.\n"
             + values.map { "constant float \($0.0) = \($0.1.description);" }.joined(separator: "\n") + "\n"
+            + metalHelpers + "\n"
     }
 }

@@ -180,12 +180,19 @@ vertex StarOut sysStarVertex(constant SysFrame &Fr [[buffer(1)]],
 
 fragment float4 sysStarFragment(StarOut in [[stage_in]], constant SysFrame &Fr [[buffer(1)]]) {
     float r = length(in.q);
+    // Displayed colour = StarColor.display (shared with the close-ups);
+    // Fr.starColor stays the physical light colour for the planets.
+    float3 tint = starTint(Fr.starColor);
     float3 c;
     if (r < 1.0) {
         float mu = sqrt(1.0 - r * r);
-        c = Fr.starColor * (kSysStarLimbBase + kSysStarLimbWeight * mu) * kSysStarDiscGain;   // limb darkening
+        // Display colour = tint with limb darkening; brightness (variable
+        // stars) scales it. Pre-inverted through ACES so the hue survives.
+        float m = max(max(tint.x, tint.y), tint.z);
+        float lvl = clamp(kSysStarDiscGain * m, 0.0, 1.0) * (kSysStarLimbBase + kSysStarLimbWeight * mu);
+        c = acesInverse(pow(tint / max(m, 1e-4), float3(kSysStarTintBoost)) * lvl) / max(Fr.exposure, 1e-4);
     } else {
-        c = Fr.starColor * exp(-(r - 1.0) * kSysStarGlowFalloff) * kSysStarGlowGain / r;
+        c = starGlow(tint) * exp(-(r - 1.0) * kSysStarGlowFalloff) * kSysStarGlowGain / r;
     }
     return float4(sysOut(c), 0);
 }

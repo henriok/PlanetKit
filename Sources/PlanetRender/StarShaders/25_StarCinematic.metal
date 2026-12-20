@@ -31,15 +31,15 @@ inline float3 cinematicDisc(float3 p, float mu, constant StarParams &P, float ab
     c *= max(P.color.x, max(P.color.y, P.color.z));
     // Limb brightening (anti-physical): the rim burns.
     float rim = pow(1.0 - mu, 4.0);
-    c += fireHue(P.color) * mix(float3(1.0, 0.6, 0.35), float3(0.7, 0.8, 1.0), saturate((P.color.z - P.color.x) * 4.0)) * rim * 0.9;
+    c += fireHue(P.color) * rim * 0.9;
     // Flares are explosive.
     if (P.flare > 0.0) {
         float d = acos(clamp(dot(p, P.flarePos), -1.0, 1.0));
-        c += float3(1.0, 0.9, 0.75) * P.flare * 8.0 * exp(-d * d / 0.004);
+        c += mix(fireHue(P.color), float3(1.0), 0.6) * P.flare * 8.0 * exp(-d * d / 0.004);
     }
     // Loops in front of the disc: glowing, not dark.
     c = mix(c, c * 0.5, absorb * 0.4);
-    c += fireHue(P.color) * float3(1.0, 0.5, 0.2) * glow * 1.5;
+    c += fireHue(P.color) * glow * 1.5;
     return c;
 }
 
@@ -59,8 +59,8 @@ inline float3 cinematicHalo(float2 q, float rimR, float3 foot, constant StarPara
     float dark = spots(foot, P, fac);
     float active = 1.0 + 1.5 * saturate(fac + (1.0 - dark));
     float3 hue = fireHue(P.color);
-    float hotStar = saturate((P.color.z - P.color.x) * 4.0);
-    float3 flame = hue * mix(float3(1.0, 0.55, 0.3), float3(0.6, 0.75, 1.0), hotStar);
+    // Flames: the saturated glow colour, a touch deeper than the rim.
+    float3 flame = mix(hue, hue * hue, 0.35);
     float3 c = float3(0);
     // Burning edge: a thick, turbulent fire rim.
     float edgeNoise = fbm(fr * 5.0 + float3(0, t * 0.6, P.seed));
@@ -76,8 +76,8 @@ inline float3 cinematicHalo(float2 q, float rimR, float3 foot, constant StarPara
     float big = 0.5 + 0.5 * snoise(fr * 3.0 + float3(0, t * 0.08, P.seed + 4.0));
     c += flame * pow(1.0 + h, -6.0) * (0.1 + 0.35 * big * big) * 0.5;
     c += hue * pow(1.0 + h, -3.0) * 0.015;
-    // Loops: bright plasma arcs (orange, or blue-white on hot stars).
-    c += mix(float3(1.0, 0.4, 0.12), float3(0.55, 0.7, 1.0), hotStar) * glow * 2.2;
+    // Loops: bright plasma arcs in the star's glow colour.
+    c += mix(hue, float3(1.0), 0.15) * glow * 2.2;
     c *= max(P.color.x, max(P.color.y, P.color.z));
     return c;
 }

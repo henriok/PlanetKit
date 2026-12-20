@@ -151,4 +151,16 @@ enum StarColor: Sendable {
         let c = SIMD3<Float>(r, g, b).clamped(lowerBound: .zero, upperBound: SIMD3(repeating: 255)) / 255
         return c / max(c.max(), 0.001)
     }
+
+    /// The colour a star is *shown* in, shared by every view (system view,
+    /// realistic and cinematic close-ups): the pale blackbody hue pushed
+    /// towards the conventional spectral-class colours (G yellow-white,
+    /// K orange, M red-orange, A white-blue, O/B blue). Normalised (max 1).
+    /// Shaders derive the rest of the palette from it (`starGlow`,
+    /// `starEmber`). Planet lighting keeps the physical `rgb`.
+    nonisolated static func display(kelvin: Float) -> SIMD3<Float> {
+        let c = rgb(kelvin: kelvin), e = c.z > c.x ? StarLook.tintExponentHot : StarLook.tintExponent
+        let t = SIMD3<Float>(pow(c.x, e), pow(c.y, e), pow(c.z, e))
+        return t / max(t.max(), 0.001)
+    }
 }

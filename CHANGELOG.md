@@ -10,6 +10,19 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Fixed
+- A star now looks like the same star in every view. The system view, the
+  realistic close-up and the cinematic close-up share one display colour,
+  `StarColor.display(kelvin:)`: the blackbody hue pushed towards the
+  familiar spectral-class colours (G yellow-white, K orange, M red-orange,
+  A/B white-blue). Halo, corona, chromosphere, prominences, flames and
+  embers are all derived from it (`starGlow`, `starEmber`), replacing the
+  fixed red and orange used before. The Sun is yellow-white with a warm
+  golden rim in all three; it was a grey disc with a red rim (realistic)
+  and grey with red details (cinematic). The system-view disc keeps its
+  hue through tone mapping instead of burning out white. Planet lighting
+  still uses the physical blackbody colour.
+
 ## [0.14.0] - 2026-12-20
 
 ### Added

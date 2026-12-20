@@ -46,11 +46,11 @@ extension StarSurfaceRenderer {
                 p.compPos = SIMD3<Float>(off)
                 // Radiance ∝ T⁴ relative to the primary, softened like the rest.
                 let rel = pow(vari.companionTemperatureK / Double(temperatureK), 4)
-                p.compColor = StarColor.rgb(kelvin: Float(vari.companionTemperatureK)) * Float(pow(rel, 0.5)) * 0.9
+                p.compColor = StarColor.display(kelvin: Float(vari.companionTemperatureK)) * Float(pow(rel, 0.5)) * 0.9
             } else {
                 // Surface brightness ∝ L / R² (∝ T⁴); eclipses without a drawn companion dim the disc.
                 let sb = v.luminosity / (v.radius * v.radius)
-                p.color = StarColor.rgb(kelvin: temperatureK + Float(v.temperatureOffsetK)) * Float(pow(sb, 0.7))
+                p.color = StarColor.display(kelvin: temperatureK + Float(v.temperatureOffsetK)) * Float(pow(sb, 0.7))
             }
         }
         p.rotation = Float(rotationAngle.truncatingRemainder(dividingBy: 2 * .pi * 1000))

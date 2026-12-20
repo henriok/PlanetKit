@@ -105,19 +105,21 @@ inline float plasma(float3 p, float time, float seed) {
     return saturate(0.35 * n + 0.75 * fil * fil);
 }
 
-// Heat ramp tinted by the star's hue: deep ember → saturated star colour →
-// a little white-hot only at the crests. The hue is pushed away from white
-// (pow) so even a Sun-like star reads as fire, not paper.
+// Cinematic palette, all derived from the star's display tint (the same
+// colour the system view shows) so the views read as one star:
+// fireHue = saturated glow, ember = deep lows, white-hot = the tint itself
+// lifted towards white. Brightness-free (normalised); callers scale it.
 inline float3 fireHue(float3 hue) {
-    return normalize(pow(max(hue, 1e-3), float3(2.6))) * 1.4;
+    return starGlow(hue) / max(max(hue.x, hue.y), max(hue.z, 1e-4));
 }
 inline float3 heatRamp(float t, float3 hue) {
-    float3 f = fireHue(hue);
-    // Cool stars smoulder red; hot (bluish) stars have deep violet-blue lows.
-    float hotStar = saturate((hue.z - hue.x) * 4.0);
-    float3 ember = mix(f * float3(0.85, 0.22, 0.05), f * float3(0.35, 0.3, 0.9), hotStar);
-    float3 c = mix(ember * 0.08, ember * 0.6, smoothstep(0.0, 0.3, t));
-    c = mix(c, f * 0.75, smoothstep(0.25, 0.65, t));
-    c = mix(c, mix(f, float3(1.0), 0.45) * 1.3, smoothstep(0.7, 1.0, t));
-    return c;
+    float m = max(max(hue.x, hue.y), max(hue.z, 1e-4));
+    float3 tint = hue / m, glow = fireHue(hue), ember = starEmber(hue) / m;
+    float3 c = mix(ember * 0.02, ember * 0.3, smoothstep(0.05, 0.35, t));
+    c = mix(c, mix(glow, tint, 0.6) * 0.85, smoothstep(0.3, 0.6, t));
+    c = mix(c, tint * 1.25, smoothstep(0.5, 0.8, t));
+    c = mix(c, mix(tint, float3(1.0), 0.5) * 1.6, smoothstep(0.85, 1.0, t));
+    // Deep blue reads dark: keep hot stars as bright as warm ones.
+    float luma = dot(tint, float3(0.2126, 0.7152, 0.0722));
+    return c * clamp(0.8 / max(luma, 1e-3), 1.0, 2.2);
 }
