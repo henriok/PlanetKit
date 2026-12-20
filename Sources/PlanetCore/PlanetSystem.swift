@@ -28,6 +28,9 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     /// then describe the hole's visible companion, as in Galaxy Simulator's
     /// `black-holes` pack; render it with `BlackHoleRenderer`.
     public var blackHole: BlackHoleSystem?
+    /// Asteroid belts, Kuiper belts and debris disks (#46). Additive: readers
+    /// before 0.12 ignore the key and show the planets without belts.
+    public var belts: [AsteroidBelt] = []
 
     public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
@@ -44,7 +47,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, belts
     }
 
     /// Older files without luminosity or mass get one solar unit.
@@ -63,6 +66,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         bodies = try c.decode([SystemBody].self, forKey: .bodies)
         barycentres = try c.decodeIfPresent([Barycentre].self, forKey: .barycentres) ?? []
         blackHole = try c.decodeIfPresent(BlackHoleSystem.self, forKey: .blackHole)
+        belts = try c.decodeIfPresent([AsteroidBelt].self, forKey: .belts) ?? []
     }
 
     /// Flat systems write no hierarchy keys, so their JSON is unchanged.
@@ -79,6 +83,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         try c.encode(bodies, forKey: .bodies)
         if !barycentres.isEmpty { try c.encode(barycentres, forKey: .barycentres) }
         try c.encodeIfPresent(blackHole, forKey: .blackHole)
+        if !belts.isEmpty { try c.encode(belts, forKey: .belts) }
     }
 
     /// Whether the system uses moons or pairs (needs `.planetsystem` version 2).

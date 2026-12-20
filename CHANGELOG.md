@@ -10,6 +10,35 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
+### Added
+
+- Asteroid belts, Kuiper belts and debris disks (#46): `AsteroidBelt` on
+  `PlanetSystem.belts` (inner/outer AU, composition rocky/icy/dusty,
+  inclination and eccentricity spread, mass, display count) with Kirkwood gaps
+  at mean-motion resonances with a named planet. `BeltParticles` samples
+  deterministic Kepler orbits; `SystemRenderer` draws them as GPU-propagated
+  points plus a faint dust band (`showBelts`, ~1 ms/frame for Sol's two
+  belts). Presets: `AsteroidBelt.mainBelt`, `.kuiperBelt`, `.fomalhautRing`,
+  `.epsilonEridaniInner`/`.epsilonEridaniOuter`, `.vegaDisk`,
+  `.betaPictorisDisk`, and systems `PlanetSystem.solWithBelts`, `.fomalhaut`,
+  `.vega`, `.betaPictoris`, `.epsilonEridani`. The `belts` key is
+  additive: files stay at their current version and older readers ignore it.
+- Habitable zone (`HabitableZone`, `PlanetSystem.habitableZone`) after
+  Kopparapu et al. (2014): optimistic (recent Venus / early Mars) and
+  conservative (runaway / maximum greenhouse) limits from L and T_eff, plus
+  `habitability(au:)`. `SystemRenderer.showHabitableZone` draws it as a soft
+  annulus in the ecliptic, warm→green→cool from the inner to the outer edge,
+  with thin lines at the conservative limits (off by default;
+  `habitableZoneIntensity`). Planets inside the zone get a thin green
+  screen-space ring while it is shown (brighter in the conservative zone);
+  `PlanetSystem.habitability(of:)` gives the same value to hosts.
+- Picking for belts and the zone: `SystemRenderer.belt(at:viewSize:)`,
+  `isInHabitableZone(at:viewSize:)` and `eclipticAU(at:viewSize:)` (distance
+  from the star of the ecliptic point under the cursor), plus
+  `SystemLayout.au(displayRadius:)`, the inverse of `orbitRadius(au:)`.
+
 ## [0.11.0] - 2026-12-20
 
 ### Added
@@ -344,7 +373,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.11.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.12.0...main
+[0.12.0]: https://github.com/henriok/PlanetKit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/henriok/PlanetKit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/henriok/PlanetKit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/henriok/PlanetKit/compare/v0.8.2...v0.9.0

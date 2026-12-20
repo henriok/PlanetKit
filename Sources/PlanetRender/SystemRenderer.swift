@@ -62,6 +62,14 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// Planet spin, in turns per simulated second (display only).
     public var spinPerSecond: Double = 0.02
     public var showOrbits = true
+    /// Asteroid belts and debris disks (#46): particles plus a faint dust band.
+    public var showBelts = true
+    /// Habitable zone (Kopparapu et al. 2014) as a tinted annulus in the
+    /// ecliptic: optimistic margins soft, conservative zone fuller, with thin
+    /// lines at the conservative limits. Off by default.
+    public var showHabitableZone = false
+    /// Strength of the habitable-zone overlay (presentation only).
+    public var habitableZoneIntensity: Float = 0.05
     /// Body the camera follows, or nil for the star.
     public var focus: Int? { didSet { focusBlend = 0 } }
     public internal(set) var fps: Double = 0
@@ -79,6 +87,9 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     let ring: MTLBuffer, ringIndices: MTLBuffer, ringIndexCount: Int
     var bodyBuffer: MTLBuffer
     var orbitBuffer: MTLBuffer?
+    /// Belt particles, one range per belt (built in `setSystem` / `loadSystem`).
+    var beltBuffer: MTLBuffer?
+    var beltRanges: [Range<Int>] = []
     let orbitSegments = 256
     /// Minimum on-screen radius in pixels below which a body gets a marker ring.
     static let markerMinPixels = 5.0
@@ -137,6 +148,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public func setSystem(_ s: PlanetSystem, mapWidth: Int = 512) throws {
         let t0 = CACurrentMediaTime()
         system = s
+        buildBelts()
         loadGeneration += 1
         let builder = try summaryBuilder()
         let options = SummaryOptions(mapWidth: mapWidth, globalFieldResolution: Self.summaryFieldResolution)
@@ -157,6 +169,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
                            built: (@MainActor (Int, PlanetSummary) -> Void)? = nil) throws {
         let t0 = CACurrentMediaTime()
         system = s
+        buildBelts()
         loadGeneration += 1
         let gen = loadGeneration
         let specs = s.bodies.map { s.spec(of: $0) }
@@ -230,7 +243,8 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
 
     /// Distance that fits the outermost orbit in view.
     public func frameSystem() {
-        let outer = system.bodies.map { SystemLayout.orbitRadius(au: system.heliocentricAU(of: $0)) }.max() ?? 10
+        let outer = (system.bodies.map { SystemLayout.orbitRadius(au: system.heliocentricAU(of: $0)) }
+                     + system.belts.map { SystemLayout.orbitRadius(au: $0.outerAU) }).max() ?? 10
         camera.distance = outer * 2.1
         focus = nil
     }
