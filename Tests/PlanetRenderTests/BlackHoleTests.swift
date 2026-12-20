@@ -141,3 +141,108 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     #expect(s.massSolar == 21)
     #expect(s.companion?.massSolar == 41)
 }
+
+/// #43: an eccentric orbit follows Kepler's equation with the hole at the
+/// focus: periapsis a(1 − e), apoapsis a(1 + e), and placing the companion
+/// behind the hole still lines it up.
+@Test @MainActor func eccentricOrbitFollowsKepler() throws {
+    guard let r = try renderer(.gaiaBH3Like) else { return }
+    let c = try #require(r.companion)
+    let a = Double(c.separationRs), e = c.eccentricity
+    #expect(e == 0.73)
+    r.orbitTimeScale = 0
+    var lo = Double.infinity, hi = 0.0
+    for i in 0..<720 {
+        r.orbitTime = c.orbitalPeriodSeconds * Double(i) / 720
+        let d = simd_length(try #require(r.companionPosition)) / Double(r.schwarzschildRadius)
+        lo = min(lo, d); hi = max(hi, d)
+    }
+    #expect(abs(lo - a * (1 - e)) < 0.05 * a, "periapsis \(lo)")
+    #expect(abs(hi - a * (1 + e)) < 0.01 * a, "apoapsis \(hi)")
+
+    r.orbitTime = 17
+    r.placeCompanionBehindHole()
+    let cam = simd_normalize(r.camera.position)
+    let comp = simd_normalize(try #require(r.companionPosition))
+    #expect(simd_dot(cam, comp) < -0.9, "eccentric companion should be opposite the camera")
+}
+
+/// A circular companion's JSON has no eccentricity keys (older readers and
+/// sample files are unaffected); an eccentric one round-trips.
+@Test func companionEccentricityCoding() throws {
+    let circular = try JSONEncoder().encode(BlackHoleSystem.gaiaBH1Like)
+    #expect(!String(decoding: circular, as: UTF8.self).contains("eccentricity"))
+    let data = try JSONEncoder().encode(BlackHoleSystem.gaiaBH3Like)
+    #expect(try JSONDecoder().decode(BlackHoleSystem.self, from: data) == .gaiaBH3Like)
+}
+
+/// #44: the camera range is public and `zoom` respects it.
+@Test func cameraDistanceRangeIsPublic() {
+    var cam = BlackHoleCamera()
+    cam.zoom(1000)
+    #expect(cam.distanceRs == BlackHoleCamera.distanceRange.upperBound)
+    cam.zoom(0.0001)
+    #expect(cam.distanceRs == BlackHoleCamera.distanceRange.lowerBound)
+}
+
+/// #44: a lower render scale ray-marches fewer pixels (cheaper) and still
+/// produces the same picture at the output size.
+@Test @MainActor func renderScaleKeepsThePicture() throws {
+    guard let r = try renderer(.cygnusX1Like) else { return }
+    r.camera.distanceRs = 40; r.camera.pitch = 0.2
+    r.orbitTimeScale = 0
+    let full = luminance(try r.capture(width: 320, height: 200).image)
+    r.quality = .fast
+    #expect(r.sceneSize(for: CGSize(width: 320, height: 200)) == CGSize(width: 160, height: 100))
+    let fast = luminance(try r.capture(width: 320, height: 200).image)
+    #expect(fast.w == 320 && fast.h == 200)
+    let diff = zip(full.l, fast.l).map { abs($0 - $1) }.reduce(0, +) / Double(full.l.count)
+    #expect(diff < 8, "half-resolution frame should look the same, mean |Δ| = \(diff)")
+    #expect(BlackHoleQuality(renderScale: 0.01, maxSteps: 5) == BlackHoleQuality(renderScale: 0.25, maxSteps: 64))
+}
+
+/// #44: the system's exposure bias lowers the frame's exposure (Cygnus X-1
+/// keeps its disk gradient), and it is part of `system`.
+@Test @MainActor func systemExposureBiasDarkensTheFrame() throws {
+    guard let r = try renderer(.cygnusX1Like) else { return }
+    r.camera.distanceRs = 40; r.camera.pitch = 0.2
+    r.orbitTimeScale = 0
+    #expect(r.exposureBiasEV == -1 && r.system.exposureBiasEV == -1)
+    let biased = mean(luminance(try r.capture(width: 200, height: 120).image).l)
+    r.exposureBiasEV = 0
+    let plain = mean(luminance(try r.capture(width: 200, height: 120).image).l)
+    #expect(biased < plain * 0.85, "−1 EV should darken: \(biased) vs \(plain)")
+}
+
+/// #42: escaped rays sample the host's sky texture. A uniform cube map of
+/// known radiance shows up around the shadow, the shadow stays black, and
+/// an equirect texture works too.
+@Test @MainActor func backgroundTextureIsSeenThroughTheLens() throws {
+    guard let r = try renderer(), let device = MTLCreateSystemDefaultDevice() else { return }
+    r.showAccretionDisk = false
+    r.camera.distanceRs = 28
+    func uniform(cube: Bool) -> MTLTexture {
+        let d = cube ? MTLTextureDescriptor.textureCubeDescriptor(pixelFormat: .rgba32Float, size: 4, mipmapped: false)
+                     : MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float, width: 8, height: 4, mipmapped: false)
+        d.usage = [.shaderRead]
+        let t = device.makeTexture(descriptor: d)!
+        let w = cube ? 4 : 8, h = 4
+        var px = [Float](repeating: 0, count: w * h * 4)
+        for i in 0..<(w * h) { px[i * 4] = 0.2; px[i * 4 + 1] = 0.6; px[i * 4 + 2] = 0.2; px[i * 4 + 3] = 1 }
+        for slice in 0..<(cube ? 6 : 1) {
+            t.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, slice: slice, withBytes: px,
+                      bytesPerRow: w * 16, bytesPerImage: w * h * 16)
+        }
+        return t
+    }
+    let stars = luminance(try r.capture(width: 200, height: 200).image)
+    for cube in [true, false] {
+        r.backgroundTexture = uniform(cube: cube)
+        let img = luminance(try r.capture(width: 200, height: 200).image)
+        #expect(centreMean(img, fraction: 0.05) < 3, "shadow stays black")
+        #expect(img.l[5 * 200 + 5] > 60, "corner shows the uniform sky (cube \(cube))")
+        #expect(mean(img.l) > mean(stars.l) * 2)
+    }
+    r.reset()
+    #expect(r.backgroundTexture == nil && r.quality == .full)
+}

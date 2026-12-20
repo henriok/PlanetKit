@@ -16,6 +16,8 @@ public enum BlackHoleSystemPreset: String, CaseIterable, Sendable {
     case cygnusX1Like
     /// Roche-lobe overflow low-mass X-ray binary: teardrop donor and gas stream.
     case rocheOverflowLike
+    /// Gaia BH3–like: massive dormant hole, very eccentric orbit (e = 0.73).
+    case gaiaBH3Like
 
     public var system: BlackHoleSystem {
         switch self {
@@ -23,6 +25,7 @@ public enum BlackHoleSystemPreset: String, CaseIterable, Sendable {
         case .gaiaBH1Like: .gaiaBH1Like
         case .cygnusX1Like: .cygnusX1Like
         case .rocheOverflowLike: .rocheOverflowLike
+        case .gaiaBH3Like: .gaiaBH3Like
         }
     }
 

@@ -15,6 +15,10 @@ public enum BlackHolePhysics {
 
 /// Orbit camera for the black hole view (target at the origin).
 public struct BlackHoleCamera: Sendable {
+    /// Distances `zoom` keeps to, in Rs (#44). Hosts that set `distanceRs`
+    /// directly can clamp to it. Inside ~4.5 Rs the view is mostly shadow.
+    public static let distanceRange: ClosedRange<Double> = 4.5...200
+
     public var yaw = 0.55
     public var pitch = 0.38
     /// Distance from the hole in multiples of `schwarzschildRadius`.
@@ -32,7 +36,32 @@ public struct BlackHoleCamera: Sendable {
         pitch = min(1.45, max(-1.45, pitch + dy * 0.006))
     }
 
-    public mutating func zoom(_ factor: Double) { distanceRs = min(200, max(4.5, distanceRs * factor)) }
+    public mutating func zoom(_ factor: Double) {
+        distanceRs = min(Self.distanceRange.upperBound, max(Self.distanceRange.lowerBound, distanceRs * factor))
+    }
+}
+
+/// Ray-march cost of `BlackHoleRenderer` (#44). Most of the frame time is the
+/// per-pixel geodesic integration, so it scales with pixel count × steps.
+public struct BlackHoleQuality: Sendable, Equatable {
+    /// Fraction of the output resolution the ray marcher runs at, 0.25…1;
+    /// the result is upsampled (bilinear) before bloom and tone mapping.
+    public var renderScale: Double
+    /// Upper bound on integration steps per pixel, 64…400. Rays that escape
+    /// early stop long before; the limit matters near the photon sphere.
+    public var maxSteps: Int
+
+    public init(renderScale: Double = 1, maxSteps: Int = 400) {
+        self.renderScale = min(max(renderScale, 0.25), 1)
+        self.maxSteps = min(max(maxSteps, 64), 400)
+    }
+
+    /// Full resolution, 400 steps (the default).
+    public static let full = BlackHoleQuality()
+    /// Three quarters resolution, 300 steps: about half the cost.
+    public static let balanced = BlackHoleQuality(renderScale: 0.75, maxSteps: 300)
+    /// Half resolution, 240 steps: roughly a fifth of the cost.
+    public static let fast = BlackHoleQuality(renderScale: 0.5, maxSteps: 240)
 }
 
 struct BHParams {
@@ -59,6 +88,13 @@ struct BHParams {
     var padCol: Float = 0
     var companionToBH = SIMD3<Float>(1, 0, 0)
     var padBH: Float = 0
+    /// Rotation world → background frame (columns), for `backgroundTexture`.
+    var bgRotation = float3x3(1)
+    var maxSteps: Int32 = 400
+    /// 0 procedural star field, 1 cube map, 2 equirectangular 2D texture.
+    var bgMode: Int32 = 0
+    var bgIntensity: Float = 1
+    var padTail: Float = 0
 }
 
 struct BlackHolePipelines {
@@ -104,6 +140,21 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     public var orbitTimeScale: Double = 1
     /// Scale used by `system` and `syncRadiusToMass()`.
     public private(set) var kmPerSceneUnit: Double = 1e6
+    /// Exposure offset from the system (`BlackHoleSystem.exposureBiasEV`),
+    /// added to `presentation.exposureEV` at draw time (#44).
+    public var exposureBiasEV: Float = 0
+    /// Ray-march cost versus quality (#44). See `BlackHoleQuality`.
+    public var quality = BlackHoleQuality.full
+    /// Host sky seen through the lens (#42): a cube map, or a 2D
+    /// equirectangular texture (longitude across, latitude down), in linear
+    /// HDR radiance. Escaped rays sample it; nil keeps the procedural star field.
+    public var backgroundTexture: MTLTexture?
+    /// Rotation from this renderer's world frame (y = disk-plane north before
+    /// the disk tilt) into the background texture's frame, for example the
+    /// host's ICRS sky. Identity by default.
+    public var backgroundFrame = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
+    /// Brightness multiplier for `backgroundTexture` (linear).
+    public var backgroundIntensity: Float = 1
     public var presentation = PresentationSettings(exposureEV: -0.25, bloomIntensity: 0.55, bloomThreshold: 0.45)
     public internal(set) var fps: Double = 0
 
@@ -114,7 +165,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         get {
             BlackHoleSystem(massSolar: massSolar, showAccretionDisk: showAccretionDisk,
                             diskInclinationDeg: diskInclinationDeg, diskInnerRs: diskInnerRs,
-                            diskOuterRs: diskOuterRs, companion: companion)
+                            diskOuterRs: diskOuterRs, companion: companion, exposureBiasEV: exposureBiasEV)
         }
         set {
             massSolar = newValue.massSolar
@@ -123,13 +174,15 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
             diskInnerRs = newValue.diskInnerRs
             diskOuterRs = newValue.diskOuterRs
             companion = newValue.companion
+            exposureBiasEV = newValue.exposureBiasEV
             syncRadiusToMass(kmPerSceneUnit: kmPerSceneUnit)
         }
     }
 
     /// Restores every setting to the defaults of a new renderer: the isolated
-    /// system, a fresh camera, both clocks at 0, orbit time scale 1 and the
-    /// default presentation. GPU resources are kept.
+    /// system, a fresh camera, both clocks at 0, orbit time scale 1, full
+    /// quality, no background texture and the default presentation. GPU
+    /// resources are kept.
     public func reset() {
         system = .isolated
         camera = BlackHoleCamera()
@@ -137,7 +190,19 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         orbitTime = 0
         orbitTimeScale = 1
         spin = 1
+        quality = .full
+        backgroundTexture = nil
+        backgroundFrame = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
+        backgroundIntensity = 1
         presentation = PresentationSettings(exposureEV: -0.25, bloomIntensity: 0.55, bloomThreshold: 0.45)
+    }
+
+    /// Presentation used for a frame: `presentation` plus the system's
+    /// exposure bias.
+    var effectivePresentation: PresentationSettings {
+        var p = presentation
+        p.exposureEV += exposureBiasEV
+        return p
     }
 
     let device: MTLDevice
@@ -152,6 +217,8 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
 
     var lastTime = CACurrentMediaTime()
     var frameTimes: [Double] = []
+    var placeholderCubeTex: MTLTexture?
+    var placeholder2DTex: MTLTexture?
 
     public init(device: MTLDevice) throws {
         self.device = device
@@ -200,13 +267,39 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         return (proj, view)
     }
 
-    func companionWorldPosition(phase: Double, diskN: SIMD3<Float>) -> SIMD3<Float> {
-        let ref = abs(diskN.y) < 0.9 ? SIMD3<Float>(0, 1, 0) : SIMD3<Float>(1, 0, 0)
-        let t = simd_normalize(simd_cross(ref, diskN))
-        let b = simd_cross(diskN, t)
-        let sep = companion?.separationRs ?? 0
-        let c = cos(phase), s = sin(phase)
-        return (t * Float(c) + b * Float(s)) * sep * schwarzschildRadius
+    /// Disk-plane basis (t, b): t is the reference axis of the companion's
+    /// orbit, b points along the motion (b = n × t).
+    func diskBasis() -> (n: SIMD3<Float>, t: SIMD3<Float>, b: SIMD3<Float>) {
+        let n = diskNormal()
+        let ref = abs(n.y) < 0.9 ? SIMD3<Float>(0, 1, 0) : SIMD3<Float>(1, 0, 0)
+        let t = simd_normalize(simd_cross(ref, n))
+        return (n, t, simd_cross(n, t))
+    }
+
+    /// Companion centre in scene units at the current `orbitTime` (Kepler
+    /// orbit with the hole at the focus), or nil without a visible companion.
+    /// With `cameraMatrices(size:)` a host can label and pick the star (#43).
+    public var companionPosition: SIMD3<Double>? {
+        guard let c = companion, c.enabled else { return nil }
+        return SIMD3<Double>(companionWorldPosition(c))
+    }
+
+    /// Companion's apparent radius in scene units (Roche-lobe size when it
+    /// fills its lobe), for picking tolerances.
+    public var companionRadius: Double? {
+        guard let c = companion, c.enabled else { return nil }
+        return Double(companionDisplayRadiusRs(c) * schwarzschildRadius)
+    }
+
+    func companionDisplayRadiusRs(_ c: BlackHoleCompanion) -> Float {
+        let rL = c.rocheLobeRadiusRs(blackHoleMassSolar: massSolar)
+        return c.fillsRocheLobe ? max(c.displayRadiusRs, rL * 0.55) : c.displayRadiusRs
+    }
+
+    func companionWorldPosition(_ c: BlackHoleCompanion) -> SIMD3<Float> {
+        let (_, t, b) = diskBasis()
+        let xy = c.planePositionRs(orbitTime: orbitTime)
+        return (t * Float(xy.x) + b * Float(xy.y)) * schwarzschildRadius
     }
 
     func frameParams(size: CGSize) -> BHParams {
@@ -224,13 +317,16 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         p.exposure = 1
         p.time = time
         p.spin = spin
+        p.maxSteps = Int32(quality.maxSteps)
+        if let bg = backgroundTexture {
+            p.bgMode = bg.textureType == .typeCube ? 1 : 2
+            p.bgRotation = float3x3(backgroundFrame)
+            p.bgIntensity = backgroundIntensity
+        }
         if let c = companion, c.enabled {
-            let phase = orbitPhase(of: c)
-            let pos = companionWorldPosition(phase: phase, diskN: diskN)
+            let pos = companionWorldPosition(c)
             p.showCompanion = 1
-            let rL = c.rocheLobeRadiusRs(blackHoleMassSolar: massSolar)
-            let rVis = c.fillsRocheLobe ? max(c.displayRadiusRs, rL * 0.55) : c.displayRadiusRs
-            p.companionRadiusRs = rVis
+            p.companionRadiusRs = companionDisplayRadiusRs(c)
             p.companionPos = pos
             p.companionColor = StarColor.rgb(kelvin: c.temperatureK)
             p.companionLuma = c.temperatureK > 20_000 ? 2.8 : (c.temperatureK > 7000 ? 1.6 : 1.1)
@@ -249,18 +345,19 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
 
     /// Puts the companion straight behind the hole as seen from the camera
     /// (plus `offsetRadians` along the orbit), so it is lensed into arcs or an
-    /// Einstein ring. Does nothing without a companion. The orbit keeps
-    /// running from there; set `orbitTimeScale = 0` to hold the alignment.
+    /// Einstein ring. Works on eccentric orbits too (it solves for the mean
+    /// anomaly at that direction). Does nothing without a companion. The orbit
+    /// keeps running from there; set `orbitTimeScale = 0` to hold the alignment.
     public func placeCompanionBehindHole(offsetRadians: Double = 0) {
         guard var c = companion else { return }
-        let n = SIMD3<Double>(diskNormal())
-        let ref = abs(n.y) < 0.9 ? SIMD3<Double>(0, 1, 0) : SIMD3<Double>(1, 0, 0)
-        let t = simd_normalize(simd_cross(ref, n)), b = simd_cross(n, t)
+        let (nf, tf, bf) = diskBasis()
+        let n = SIMD3<Double>(nf), t = SIMD3<Double>(tf), b = SIMD3<Double>(bf)
         let away = -camera.position
         let inPlane = away - n * simd_dot(away, n)
         guard simd_length(inPlane) > 1e-9 else { return }
         let target = atan2(simd_dot(inPlane, b), simd_dot(inPlane, t)) + offsetRadians
-        c.orbitPhaseRadians = target - orbitTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
+        c.orbitPhaseRadians = c.meanAnomaly(atPlaneAngle: target)
+            - orbitTime / max(c.orbitalPeriodSeconds, 1e-6) * 2 * .pi
         companion = c
     }
 
@@ -269,17 +366,47 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
         enc.setRenderPipelineState(pipes.fullscreen)
         enc.setFragmentBytes(&params, length: MemoryLayout<BHParams>.stride, index: 0)
+        // Both slots must be bound; the unused one gets a 1×1 placeholder.
+        let bg = backgroundTexture
+        enc.setFragmentTexture(bg?.textureType == .typeCube ? bg : placeholderCube(), index: 0)
+        enc.setFragmentTexture(bg != nil && bg?.textureType != .typeCube ? bg : placeholder2D(), index: 1)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
+    }
+
+    func placeholderCube() -> MTLTexture? {
+        if let placeholderCubeTex { return placeholderCubeTex }
+        let d = MTLTextureDescriptor.textureCubeDescriptor(pixelFormat: .rgba16Float, size: 1, mipmapped: false)
+        d.usage = [.shaderRead]
+        placeholderCubeTex = device.makeTexture(descriptor: d)
+        return placeholderCubeTex
+    }
+
+    func placeholder2D() -> MTLTexture? {
+        if let placeholder2DTex { return placeholder2DTex }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: 1, height: 1, mipmapped: false)
+        d.usage = [.shaderRead]
+        placeholder2DTex = device.makeTexture(descriptor: d)
+        return placeholder2DTex
+    }
+
+    /// Ray-march target size for an output of `size`: scaled by
+    /// `quality.renderScale` (#44). The composite upsamples it bilinearly.
+    func sceneSize(for size: CGSize) -> CGSize {
+        let s = quality.renderScale
+        guard s < 0.999 else { return size }
+        return CGSize(width: max((size.width * s).rounded(), 1), height: max((size.height * s).rounded(), 1))
     }
 
     func encodeHDR(cmd: MTLCommandBuffer, destination: MTLRenderPassDescriptor, format: MTLPixelFormat,
                    depth: MTLPixelFormat = .invalid, samples: Int, size: CGSize, pipes: BlackHolePipelines, tonemap: Bool) throws {
         let post = try postProcessor()
-        let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
-        encode(cmd: cmd, pass: scene, size: size, pipes: pipes)
+        let inner = sceneSize(for: size)
+        let scene = try post.scenePass(size: inner, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
+        // Same aspect at any scale, so the projection is that of the output.
+        encode(cmd: cmd, pass: scene, size: inner, pipes: pipes)
         try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationDepth: depth,
-                        destinationSamples: samples, settings: presentation, tonemap: tonemap)
+                        destinationSamples: samples, settings: effectivePresentation, tonemap: tonemap)
     }
 
     public func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}

@@ -166,7 +166,9 @@ star, and a `blackHole` in a file marked version 1 or 2 is rejected.
 | `blackHole.companion` | Optional companion as drawn by `BlackHoleRenderer`; missing: none |
 | `companion.massSolar`, `temperatureK` | Mass (Eggleton Roche lobe) and colour |
 | `companion.displayRadiusRs`, `separationRs` | Display size and distance, in Rs (not physical) |
-| `companion.orbitPhaseRadians`, `orbitalPeriodSeconds` | Circular display orbit in the disk plane |
+| `companion.orbitPhaseRadians`, `orbitalPeriodSeconds` | Mean anomaly at time 0 and display period; orbit in the disk plane |
+| `companion.eccentricity`, `argumentOfPeriapsisRadians` | Kepler orbit with the hole at the focus, `separationRs` = semi-major axis (default 0: circular; keys omitted then) |
+| `blackHole.exposureBiasEV` | Exposure offset for bright disks, EV (default 0; omitted then) |
 | `companion.fillsRocheLobe`, `showMassTransferStream`, `enabled` | Roche-lobe overflow look, gas stream, visibility |
 
 Missing `blackHole` fields take the defaults, so minimal entries load. The

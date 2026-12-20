@@ -21,6 +21,22 @@ Depend on PlanetKit with `from: "0.5.0"`.
   arcs from `placeCompanionBehindHole` stay in a live view (#39).
 - `BlackHoleRenderer.reset()` restores a new renderer's settings, and
   `system` gets or sets the whole black hole system as one value (#39).
+- Black hole view: escaped rays can sample the host's own sky
+  (`backgroundTexture`, a cube map or equirectangular HDR texture, with
+  `backgroundFrame` and `backgroundIntensity`), so the real Milky Way is
+  lensed instead of the procedural star field (#42).
+- Eccentric companion orbits: `BlackHoleCompanion.eccentricity` and
+  `argumentOfPeriapsisRadians`, solved with Kepler's equation, the hole at
+  the focus. New preset `gaiaBH3Like` (e = 0.73) (#43).
+- `BlackHoleRenderer.companionPosition` and `companionRadius` (scene units,
+  current orbit time) for host labels and picking with `cameraMatrices` (#43).
+- `BlackHoleRenderer.quality` (`BlackHoleQuality`: render scale and maximum
+  ray-march steps; `.full`, `.balanced`, `.fast`). At 1280×1060 on Apple
+  silicon `.fast` takes about 8.5 ms per frame instead of 30 ms (#44).
+- `BlackHoleSystem.exposureBiasEV`, applied on top of `presentation`; the
+  Cygnus X-1 preset uses −1 EV, which cuts white-clipped disk pixels from
+  about 9.5 % to 2.3 % (#44).
+- `BlackHoleCamera.distanceRange`, the range `zoom` keeps to (#44).
 
 ### Changed
 - Black hole presets now set the whole system: mass and horizon size, disk

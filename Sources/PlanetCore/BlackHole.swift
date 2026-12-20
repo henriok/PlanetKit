@@ -11,12 +11,19 @@ public struct BlackHoleCompanion: Codable, Sendable, Equatable {
     public var temperatureK: Float
     /// Apparent radius in Rs (display scale).
     public var displayRadiusRs: Float
-    /// Centre-to-centre separation from the hole, in Rs.
+    /// Semi-major axis of the companion's orbit around the hole, in Rs (display
+    /// scale). For a circular orbit this is the separation.
     public var separationRs: Float
-    /// Circular-orbit phase at orbit time 0 (radians), in the disk plane.
+    /// Mean anomaly at orbit time 0 (radians). For a circular orbit, the
+    /// angle in the disk plane.
     public var orbitPhaseRadians: Double
     /// Orbital period in display seconds.
     public var orbitalPeriodSeconds: Double
+    /// Orbital eccentricity, 0 (circle) ≤ e < 1 (#43). Gaia BH3 is 0.73.
+    public var eccentricity: Double
+    /// Argument of periapsis ω in the disk plane (radians), from the disk's
+    /// reference axis in the direction of motion.
+    public var argumentOfPeriapsisRadians: Double
     /// Donor fills its Roche lobe (teardrop toward the hole).
     public var fillsRocheLobe: Bool
     /// Gas stream from L1 toward the disk.
@@ -24,6 +31,7 @@ public struct BlackHoleCompanion: Codable, Sendable, Equatable {
 
     public init(massSolar: Double, temperatureK: Float, displayRadiusRs: Float, separationRs: Float,
                 orbitPhaseRadians: Double = 0, orbitalPeriodSeconds: Double = 90,
+                eccentricity: Double = 0, argumentOfPeriapsisRadians: Double = 0,
                 fillsRocheLobe: Bool = false, showMassTransferStream: Bool = false, enabled: Bool = true) {
         self.massSolar = massSolar
         self.temperatureK = temperatureK
@@ -31,9 +39,73 @@ public struct BlackHoleCompanion: Codable, Sendable, Equatable {
         self.separationRs = separationRs
         self.orbitPhaseRadians = orbitPhaseRadians
         self.orbitalPeriodSeconds = orbitalPeriodSeconds
+        self.eccentricity = min(max(eccentricity, 0), 0.99)
+        self.argumentOfPeriapsisRadians = argumentOfPeriapsisRadians
         self.fillsRocheLobe = fillsRocheLobe
         self.showMassTransferStream = showMassTransferStream
         self.enabled = enabled
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case enabled, massSolar, temperatureK, displayRadiusRs, separationRs, orbitPhaseRadians
+        case orbitalPeriodSeconds, eccentricity, argumentOfPeriapsisRadians, fillsRocheLobe, showMassTransferStream
+    }
+
+    /// Only mass, temperature, size and distance are required; the rest
+    /// default (circular orbit, 90 s period, detached, visible).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(massSolar: try c.decode(Double.self, forKey: .massSolar),
+                  temperatureK: try c.decode(Float.self, forKey: .temperatureK),
+                  displayRadiusRs: try c.decode(Float.self, forKey: .displayRadiusRs),
+                  separationRs: try c.decode(Float.self, forKey: .separationRs),
+                  orbitPhaseRadians: try c.decodeIfPresent(Double.self, forKey: .orbitPhaseRadians) ?? 0,
+                  orbitalPeriodSeconds: try c.decodeIfPresent(Double.self, forKey: .orbitalPeriodSeconds) ?? 90,
+                  eccentricity: try c.decodeIfPresent(Double.self, forKey: .eccentricity) ?? 0,
+                  argumentOfPeriapsisRadians: try c.decodeIfPresent(Double.self, forKey: .argumentOfPeriapsisRadians) ?? 0,
+                  fillsRocheLobe: try c.decodeIfPresent(Bool.self, forKey: .fillsRocheLobe) ?? false,
+                  showMassTransferStream: try c.decodeIfPresent(Bool.self, forKey: .showMassTransferStream) ?? false,
+                  enabled: try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true)
+    }
+
+    /// Circular orbits write no eccentricity keys, so their JSON is unchanged.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(enabled, forKey: .enabled)
+        try c.encode(massSolar, forKey: .massSolar)
+        try c.encode(temperatureK, forKey: .temperatureK)
+        try c.encode(displayRadiusRs, forKey: .displayRadiusRs)
+        try c.encode(separationRs, forKey: .separationRs)
+        try c.encode(orbitPhaseRadians, forKey: .orbitPhaseRadians)
+        try c.encode(orbitalPeriodSeconds, forKey: .orbitalPeriodSeconds)
+        if eccentricity != 0 {
+            try c.encode(eccentricity, forKey: .eccentricity)
+            try c.encode(argumentOfPeriapsisRadians, forKey: .argumentOfPeriapsisRadians)
+        }
+        try c.encode(fillsRocheLobe, forKey: .fillsRocheLobe)
+        try c.encode(showMassTransferStream, forKey: .showMassTransferStream)
+    }
+
+    /// Position in the orbit plane at `orbitTime` display seconds: (x, y) in
+    /// Rs, with the hole at the focus, x along the plane's reference axis and
+    /// y in the direction of motion. Solves Kepler's equation.
+    public func planePositionRs(orbitTime: Double) -> SIMD2<Double> {
+        let m = orbitPhaseRadians + orbitTime / max(orbitalPeriodSeconds, 1e-6) * 2 * .pi
+        let e = eccentricity, a = Double(separationRs)
+        let E = Orbit.eccentricAnomaly(meanAnomaly: m, eccentricity: e)
+        let p = a * (cos(E) - e), q = a * (1 - e * e).squareRoot() * sin(E)
+        let w = argumentOfPeriapsisRadians
+        return SIMD2(p * cos(w) - q * sin(w), p * sin(w) + q * cos(w))
+    }
+
+    /// Mean anomaly that puts the companion at true anomaly direction
+    /// `angle` (radians in the orbit plane, from the reference axis), so
+    /// a host can place it along a line of sight on an eccentric orbit.
+    public func meanAnomaly(atPlaneAngle angle: Double) -> Double {
+        let e = eccentricity
+        let nu = angle - argumentOfPeriapsisRadians
+        let E = 2 * atan2((1 - e).squareRoot() * sin(nu / 2), (1 + e).squareRoot() * cos(nu / 2))
+        return E - e * sin(E)
     }
 
     /// Eggleton (1983) Roche-lobe radius of the companion in units of the
@@ -66,15 +138,25 @@ public struct BlackHoleSystem: Codable, Sendable, Equatable {
     public var diskInnerRs: Float
     public var diskOuterRs: Float
     public var companion: BlackHoleCompanion?
+    /// Exposure offset in EV added to the renderer's presentation exposure
+    /// (#44). Bright accreting systems use a negative value so the disk keeps
+    /// its colour gradient near ISCO instead of clipping to white.
+    public var exposureBiasEV: Float
 
     public init(massSolar: Double = 10, showAccretionDisk: Bool = true, diskInclinationDeg: Float = 17,
-                diskInnerRs: Float = 3, diskOuterRs: Float = 22, companion: BlackHoleCompanion? = nil) {
+                diskInnerRs: Float = 3, diskOuterRs: Float = 22, companion: BlackHoleCompanion? = nil,
+                exposureBiasEV: Float = 0) {
         self.massSolar = massSolar
         self.showAccretionDisk = showAccretionDisk
         self.diskInclinationDeg = diskInclinationDeg
         self.diskInnerRs = diskInnerRs
         self.diskOuterRs = diskOuterRs
         self.companion = companion
+        self.exposureBiasEV = exposureBiasEV
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case massSolar, showAccretionDisk, diskInclinationDeg, diskInnerRs, diskOuterRs, companion, exposureBiasEV
     }
 
     /// Missing keys take the defaults above, so files stay readable when
@@ -88,6 +170,19 @@ public struct BlackHoleSystem: Codable, Sendable, Equatable {
         diskInnerRs = try c.decodeIfPresent(Float.self, forKey: .diskInnerRs) ?? d.diskInnerRs
         diskOuterRs = try c.decodeIfPresent(Float.self, forKey: .diskOuterRs) ?? d.diskOuterRs
         companion = try c.decodeIfPresent(BlackHoleCompanion.self, forKey: .companion)
+        exposureBiasEV = try c.decodeIfPresent(Float.self, forKey: .exposureBiasEV) ?? 0
+    }
+
+    /// No exposure key when it is 0, so files without a bias stay unchanged.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(massSolar, forKey: .massSolar)
+        try c.encode(showAccretionDisk, forKey: .showAccretionDisk)
+        try c.encode(diskInclinationDeg, forKey: .diskInclinationDeg)
+        try c.encode(diskInnerRs, forKey: .diskInnerRs)
+        try c.encode(diskOuterRs, forKey: .diskOuterRs)
+        try c.encodeIfPresent(companion, forKey: .companion)
+        if exposureBiasEV != 0 { try c.encode(exposureBiasEV, forKey: .exposureBiasEV) }
     }
 
     /// A lone ~10 M☉ hole with a disk (the renderer's defaults).
@@ -104,7 +199,16 @@ public struct BlackHoleSystem: Codable, Sendable, Equatable {
     public static let cygnusX1Like = BlackHoleSystem(
         massSolar: 21, showAccretionDisk: true, diskInclinationDeg: 22, diskInnerRs: 3, diskOuterRs: 18,
         companion: BlackHoleCompanion(massSolar: 41, temperatureK: 31_000, displayRadiusRs: 4.5, separationRs: 42,
-                                      orbitPhaseRadians: 0.4, orbitalPeriodSeconds: 5.6 * 86400 / 80_000))
+                                      orbitPhaseRadians: 0.4, orbitalPeriodSeconds: 5.6 * 86400 / 80_000),
+        exposureBiasEV: -1)
+
+    /// Gaia BH3 (Gaia Collaboration, Panuzzo et al. 2024): ~33 M☉ dormant hole,
+    /// ~0.76 M☉ metal-poor giant, 11.6 yr orbit with e = 0.73 (#43).
+    public static let gaiaBH3Like = BlackHoleSystem(
+        massSolar: 33, showAccretionDisk: false, diskInclinationDeg: 8, diskInnerRs: 3, diskOuterRs: 22,
+        companion: BlackHoleCompanion(massSolar: 0.76, temperatureK: 5200, displayRadiusRs: 3, separationRs: 80,
+                                      orbitPhaseRadians: 0, orbitalPeriodSeconds: 120,
+                                      eccentricity: 0.73, argumentOfPeriapsisRadians: 1.4))
 
     /// Roche-lobe overflow low-mass X-ray binary (V404 Cyg class): ~6 M☉ hole,
     /// K/M donor filling its Roche lobe, mass-transfer stream into the disk.

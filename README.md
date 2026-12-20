@@ -43,15 +43,19 @@ bh.syncRadiusToMass(kmPerSceneUnit: 1e6)
 bh.showAccretionDisk = true                                   // independent of the companion
 bh.placeCompanionBehindHole(offsetRadians: 0.035)             // lensed arcs…
 bh.orbitTimeScale = 0                                         // …that stay put in a live view
+bh.backgroundTexture = hostSkyCubeMap                         // lens the host's real sky (or nil: star field)
+bh.backgroundFrame = worldToICRS                              // simd_quatf, renderer world → texture frame
+bh.quality = .fast                                            // half-res ray march, ~3.5× cheaper
+let label = bh.companionPosition                              // + cameraMatrices(size:) for labels/picking
 try bh.configure(view: bhView)                                // lensed black hole
 // bh.system = doc.system.blackHole!  (from a .planetsystem file), bh.reset() for defaults
 ```
 
 Reference stills: `BLACKHOLE=1 swift run planet-shots builds/blackhole-demo 1280 800`
 writes `bh-isolated-disk.png`, `bh-isolated-no-disk.png`, `bh-gaia-lensed.png`
-(companion lensed behind the hole), `bh-gaia-side.png`, `bh-cygx1.png` and
-`bh-rlof-stream.png`, plus `blackhole.png` for your own setup
-(`BH_PRESET=gaia|cygx1|rlof`, `BH_DISK=0|1`, `BH_MASS`, `BH_DIST`, `BH_INCL`).
+(companion lensed behind the hole), `bh-gaia-side.png`, `bh-cygx1.png`,
+`bh-rlof-stream.png` and `bh-gaia3-eccentric.png`, plus `blackhole.png` for your own setup
+(`BH_PRESET=gaia|cygx1|rlof|bh3`, `BH_DISK=0|1`, `BH_MASS`, `BH_DIST`, `BH_INCL`).
 
 ### Host mode
 
