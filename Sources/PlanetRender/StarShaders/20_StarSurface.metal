@@ -115,6 +115,10 @@ inline float promLoops(float3 ro, float3 rd, float tMax, constant StarParams &P,
     return glow;
 }
 
+// Cinematic style, defined in 25_StarCinematic.metal.
+inline float3 cinematicDisc(float3 p, float mu, constant StarParams &P, float absorb, float glow);
+inline float3 cinematicHalo(float2 q, float rimR, constant StarParams &P, float glow);
+
 fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams &P [[buffer(0)]]) {
     float4 w = P.invViewProj * float4(in.ndc, 0.5, 1.0);
     float3 rd = normalize(w.xyz / w.w - P.camPos);
@@ -148,6 +152,10 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
             // Lit hemisphere towards the primary (reflection effect), cooler limb.
             float irr = saturate(dot(n, normalize(-P.compPos))) * 0.25;
             compCol = P.compColor * (0.35 + 0.65 * pow(cmu, 0.7)) + P.color * irr * 0.2;
+            // Cinematic: a dark, smouldering silhouette against the plasma.
+            if (P.cinematic > 0.5) compCol = fireHue(P.compColor) * max(P.compColor.x, max(P.compColor.y, P.compColor.z))
+                                             * float3(1.0, 0.42, 0.14) * (0.25 + 0.75 * pow(cmu, 0.5))
+                                             + fireHue(P.color) * irr * 0.15;
         }
     }
     float tPrim = (disc > 0.0 && tc > 0.0) ? tc - sqrt(disc) : 1e30;
@@ -189,6 +197,7 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         // absorbs the light below it, dark with a faint red edge.
         base = mix(base, base * 0.22 + hAlpha * 0.05, promAbsorb * 0.9);
         col = base;
+        if (P.cinematic > 0.5) col = cinematicDisc(p, mu, P, promAbsorb, promGlow);
     } else {
         // Outside the limb: chromosphere rim, prominences, corona.
         float h = rimR - 1.0;
@@ -203,6 +212,7 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         }
         // Prominences above the limb glow in H-alpha (in front of the corona).
         col += hAlpha * promGlow * 3.0;
+        if (P.cinematic > 0.5) col = cinematicHalo(q, rimR, P, promGlow);
     }
     return float4(col, 1.0);
 }

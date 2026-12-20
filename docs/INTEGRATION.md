@@ -31,7 +31,9 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
 ## Star close-up
 
 - `StarSurfaceRenderer.apply(system)` sets temperature, a typical surface
-  (`StarSurface.typical`) and the star's variability.
+  (`StarSurface.typical`) and the star's variability. `style` picks the
+  cinematic (default) or realistic look; offer it as a toggle if the host
+  has an "accurate" mode.
 - Drive `advance(dt:)` from the frame clock (or set `time`).
 
 ## System view

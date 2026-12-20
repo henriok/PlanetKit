@@ -108,15 +108,24 @@ model derives consistent values for main-sequence stars, giants and white
 dwarfs, and gives an approximate spectral class. Details:
 [STARS.md](STARS.md).
 
-`StarSurfaceRenderer` shows a star close up:
+`StarSurfaceRenderer` shows a star close up. By default it uses a
+**cinematic** style that deliberately exaggerates: a churning, white-hot
+plasma surface with dark cool pockets, scarred active regions, a limb that
+burns instead of darkening, flame tongues licking off the edge and bright
+erupting loops. The star's temperature still sets the palette (red embers
+on M dwarfs, fire on the Sun, violet-blue on hot stars).
+`style = .realistic` switches to the physical model described below.
 
 | | |
 | --- | --- |
-| ![Active Sun-like star](images/star-sun-active.jpg) | ![Granulation close-up](images/star-granulation.jpg) |
-| Active Sun: spot groups, faculae, prominences and corona | Granulation and a spot group up close |
+| ![Active Sun-like star](images/star-sun-active.jpg) | ![Plasma close-up](images/star-granulation.jpg) |
+| Cinematic: an active Sun-like star | Close to the surface |
 | ![M dwarf](images/star-m-dwarf.jpg) | ![A-type star](images/star-a-type.jpg) |
-| M dwarf: red, very active, large spots | A-type star: hot, smooth radiative surface, no spots |
+| M dwarf: smouldering red | A-type star: violet-blue and white-hot |
 
+![Realistic style](images/star-sun-realistic.jpg)
+
+*The same active Sun in the realistic style.* It models:
 - **Granulation**: convection cells over the whole photosphere, larger on
   giants, absent on hot stars without a convective envelope.
 - **Sunspots** in bipolar groups (umbra and penumbra). Over an activity

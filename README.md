@@ -70,6 +70,7 @@ try planetView.configure(view: otherMTKView)
 // The star, up close
 let star = try StarSurfaceRenderer(device: device)
 star.apply(system)                      // temperature, typical surface, variability
+star.style = .cinematic                 // default; .realistic for the physical look
 try star.configure(view: starView)
 
 // A black hole with its companion

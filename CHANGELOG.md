@@ -10,6 +10,16 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+- `StarSurfaceRenderer.style` (`StarRenderStyle`): `.cinematic` (new
+  default) gives up realism for drama: domain-warped plasma with white-hot
+  filaments and dark pockets, active regions as glowing scars, throbbing
+  hot spots, a burning limb, flame tongues and coronal rays off the edge,
+  bright loops and explosive flares, all tinted by the star's temperature.
+  Eclipsing companions become smouldering silhouettes. `.realistic` keeps
+  the physical look (limb darkening, granulation, spots); use it for
+  reference views. Brightness still follows variability.
+
 ### Changed
 - Star close-up: prominences are 3D loops anchored on the surface instead
   of flat arches painted on the limb. Each is a bundle of three tilted,

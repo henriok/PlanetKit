@@ -24,6 +24,10 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
         variability.map { $0.state(phase: $0.displayPhase(seconds: time)) }
     }
     public var camera = StarCamera()
+    /// How the star is drawn. `.cinematic` (default) trades physical accuracy
+    /// for a hot, turbulent, dramatic look; `.realistic` is the measured model
+    /// (limb darkening, granulation, spots) for reference views and tests.
+    public var style = StarRenderStyle.cinematic
     /// Seconds of animation (granulation, flares, rotation).
     public var time: Double = 0
     /// Rotation clock multiplier; 0 freezes the rotation, not the granulation.

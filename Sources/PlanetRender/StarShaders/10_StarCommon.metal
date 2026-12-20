@@ -25,7 +25,7 @@ struct StarParams {
     float coronaGain;
     float detail;           // 0 far (smooth disc) … 1 close
     float compRadius;       // eclipsing companion radius (primary radii), 0 = none
-    float pad1;
+    float cinematic;        // 0 realistic … 1 cinematic look
     float3 compPos;         // companion centre (primary radii)
     float3 compColor;       // companion radiance (already scaled)
 };
@@ -77,4 +77,47 @@ inline float granulation(float3 p, float scale, float time) {
     }
     float lane = smoothstep(0.0, 0.22, d2 - d1);
     return 0.86 + 0.22 * lane * (1.0 - 0.35 * d1);
+}
+
+// ---- Cinematic style (not physical): turbulent, glowing plasma ----
+
+// Ridged turbulence: sharp bright crests where the noise folds.
+inline float ridged(float3 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 5; i++) {
+        float n = 1.0 - abs(snoise(p) * 2.0 - 1.0);
+        s += a * n * n;
+        p = p * 2.1 + 3.7; a *= 0.5;
+    }
+    return s;
+}
+
+// Domain-warped plasma, 0…~1: churning cells, bright filaments and dark
+// cool pockets, flowing over time.
+inline float plasma(float3 p, float time, float seed) {
+    float3 q = p * 3.0 + seed;
+    float3 w = float3(fbm(q + float3(0, 0, time * 0.06)),
+                      fbm(q + float3(5.2, 1.3, -time * 0.05)),
+                      fbm(q + float3(2.8, 7.1, time * 0.04)));
+    float3 r = q + 2.2 * w;
+    float n = fbm(r * 1.7 + time * 0.03);
+    float fil = ridged(r * 2.6 - time * 0.04);
+    return saturate(0.35 * n + 0.75 * fil * fil);
+}
+
+// Heat ramp tinted by the star's hue: deep ember → saturated star colour →
+// a little white-hot only at the crests. The hue is pushed away from white
+// (pow) so even a Sun-like star reads as fire, not paper.
+inline float3 fireHue(float3 hue) {
+    return normalize(pow(max(hue, 1e-3), float3(2.6))) * 1.4;
+}
+inline float3 heatRamp(float t, float3 hue) {
+    float3 f = fireHue(hue);
+    // Cool stars smoulder red; hot (bluish) stars have deep violet-blue lows.
+    float hotStar = saturate((hue.z - hue.x) * 4.0);
+    float3 ember = mix(f * float3(0.85, 0.22, 0.05), f * float3(0.35, 0.3, 0.9), hotStar);
+    float3 c = mix(ember * 0.08, ember * 0.6, smoothstep(0.0, 0.3, t));
+    c = mix(c, f * 0.75, smoothstep(0.25, 0.65, t));
+    c = mix(c, mix(f, float3(1.0), 0.45) * 1.3, smoothstep(0.7, 1.0, t));
+    return c;
 }

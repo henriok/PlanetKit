@@ -68,6 +68,7 @@ extension StarSurfaceRenderer {
         // Granulation fades out when the cells get smaller than a pixel: at
         // ~40 star radii a 1000-px view shows only spots and limb darkening.
         p.detail = Float(min(max((40 - camera.distanceRadii) / 30, 0), 1))
+        p.cinematic = style == .cinematic ? 1 : 0
         return p
     }
 
