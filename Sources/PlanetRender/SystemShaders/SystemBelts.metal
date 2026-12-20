@@ -121,7 +121,9 @@ fragment float4 sysBandFragment(BandOut in [[stage_in]],
         float fw = max(fwidth(a), 1e-5);
         float line = exp(-pow((a - P.l1) / (fw * 1.5), 2.0)) + exp(-pow((a - P.l2) / (fw * 1.5), 2.0));
         float fill = 0.25 * opt + 0.75 * core;
-        c = hue * (fill * (0.35 + 0.65 * faceOn) + line * 1.5) * P.intensity;
+        // Desaturated a little so the zone reads as a hint, not a ring.
+        hue = mix(float3(0.6), hue, 0.7);
+        c = hue * (fill * (0.25 + 0.75 * faceOn) + line * 0.6) * P.intensity;
     }
     return float4(max(c * Fr.exposure, 0.0), 0);
 }

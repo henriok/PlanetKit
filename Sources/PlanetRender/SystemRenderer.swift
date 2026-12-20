@@ -69,7 +69,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// lines at the conservative limits. Off by default.
     public var showHabitableZone = false
     /// Strength of the habitable-zone overlay (presentation only).
-    public var habitableZoneIntensity: Float = 0.12
+    public var habitableZoneIntensity: Float = 0.05
     /// Body the camera follows, or nil for the star.
     public var focus: Int? { didSet { focusBlend = 0 } }
     public internal(set) var fps: Double = 0
