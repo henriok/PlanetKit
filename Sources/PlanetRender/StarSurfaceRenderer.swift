@@ -53,6 +53,10 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     public func apply(_ system: PlanetSystem, surface: StarSurface? = nil) {
         temperatureK = system.starTemperatureK
         variability = system.variability
+        // An eclipsing pair needs the camera outside the companion's orbit.
+        if let v = system.variability, v.hasCompanion {
+            camera.distanceRadii = max(camera.distanceRadii, v.separationRadii * 3)
+        }
         // Stable across launches (unlike `hashValue`), so spots stay put.
         let id = system.starId ?? system.name
         let seed = id.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 } % 10_007

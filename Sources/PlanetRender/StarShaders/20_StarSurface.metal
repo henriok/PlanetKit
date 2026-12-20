@@ -75,6 +75,24 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
     float2 q = float2(dot(closest, vx), dot(closest, vy));
 
     float3 col = float3(0);
+    // Eclipsing companion (#51): a limb-darkened sphere, nearer hit wins.
+    float tComp = 1e30;
+    float3 compCol = float3(0);
+    if (P.compRadius > 0.0) {
+        float3 oc = ro - P.compPos;
+        float cb = dot(oc, rd), cc = dot(oc, oc) - P.compRadius * P.compRadius;
+        float cd = cb * cb - cc;
+        if (cd > 0.0 && -cb - sqrt(cd) > 0.0) {
+            tComp = -cb - sqrt(cd);
+            float3 n = normalize(oc + rd * tComp);
+            float cmu = saturate(dot(n, -rd));
+            // Lit hemisphere towards the primary (reflection effect), cooler limb.
+            float irr = saturate(dot(n, normalize(-P.compPos))) * 0.25;
+            compCol = P.compColor * (0.35 + 0.65 * pow(cmu, 0.7)) + P.color * irr * 0.2;
+        }
+    }
+    float tPrim = (disc > 0.0 && tc > 0.0) ? tc - sqrt(disc) : 1e30;
+    if (tComp < tPrim) return float4(compCol, 1.0);
     if (disc > 0.0 && tc > 0.0) {
         float3 p = normalize(ro + rd * (tc - sqrt(disc)));
         float mu = saturate(dot(p, -rd));

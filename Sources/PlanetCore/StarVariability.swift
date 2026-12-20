@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// Intrinsic or eclipsing variability of the system's star (#51). The model
 /// gives the star's state at a phase of its cycle; renderers map wall-clock
@@ -34,6 +35,13 @@ public struct StarVariability: Codable, Sendable, Equatable {
     public var eclipseWidth: Double
     /// Seconds of wall clock per cycle in the views (presentation only).
     public var displayCycleSeconds: Double
+    /// Eclipsing companion, drawn in both views (0 radius = not drawn):
+    /// radius and orbital separation in primary radii, temperature, and
+    /// orbital inclination (90° = edge-on to the default view along +z).
+    public var companionRadiusRatio: Double = 0
+    public var companionTemperatureK: Double = 0
+    public var separationRadii: Double = 0
+    public var inclinationDeg: Double = 90
 
     public init(kind: Kind, periodDays: Double, amplitudeMag: Double, temperatureSwingK: Double = 0,
                 radiusSwing: Double = 0, primaryDepth: Double = 0, secondaryDepth: Double = 0,
@@ -52,6 +60,7 @@ public struct StarVariability: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case kind, periodDays, amplitudeMag, temperatureSwingK, radiusSwing, primaryDepth, secondaryDepth
         case eclipseWidth, displayCycleSeconds
+        case companionRadiusRatio, companionTemperatureK, separationRadii, inclinationDeg
     }
 
     /// Only kind, period and amplitude are required.
@@ -63,6 +72,10 @@ public struct StarVariability: Codable, Sendable, Equatable {
                   temperatureSwingK: try opt(.temperatureSwingK, 0), radiusSwing: try opt(.radiusSwing, 0),
                   primaryDepth: try opt(.primaryDepth, 0), secondaryDepth: try opt(.secondaryDepth, 0),
                   eclipseWidth: try opt(.eclipseWidth, 0.06), displayCycleSeconds: try opt(.displayCycleSeconds, 6))
+        companionRadiusRatio = max(try opt(.companionRadiusRatio, 0), 0)
+        companionTemperatureK = max(try opt(.companionTemperatureK, 0), 0)
+        separationRadii = max(try opt(.separationRadii, 0), 0)
+        inclinationDeg = try opt(.inclinationDeg, 90)
     }
 
     /// State relative to the mean star: luminosity and radius factors and a
@@ -127,6 +140,21 @@ public extension StarVariability {
                      radius: 1 + radiusSwing * (rPhase - 0.5), companionPhase: 0)
     }
 
+    /// Whether a companion is drawn (eclipsing kind with radius and separation set).
+    var hasCompanion: Bool {
+        kind == .eclipsing && companionRadiusRatio > 0 && separationRadii > companionRadiusRatio + 1
+    }
+
+    /// Companion centre relative to the primary, in primary radii, at `phase`.
+    /// Circular orbit; at phase 0 (primary eclipse) it sits between the
+    /// primary and a viewer on +z, offset in y by a·cos i. Edge-on orbits lie
+    /// in the x–z plane, so the system view's ecliptic matches.
+    func companionOffset(phase: Double) -> SIMD3<Double>? {
+        guard hasCompanion else { return nil }
+        let th = 2 * Double.pi * phase, a = separationRadii, i = inclinationDeg * .pi / 180
+        return SIMD3(a * sin(th), -a * cos(th) * cos(i), a * cos(th) * sin(i))
+    }
+
     /// Phase at `seconds` of wall clock (one cycle per `displayCycleSeconds`).
     func displayPhase(seconds: Double) -> Double {
         let x = seconds / displayCycleSeconds
@@ -154,8 +182,17 @@ public extension StarVariability {
     static let betelgeuse = StarVariability(kind: .semiRegular, periodDays: 420, amplitudeMag: 0.6,
                                             temperatureSwingK: 150, radiusSwing: 0.1, displayCycleSeconds: 12)
     /// Algol: P = 2.867 d, primary eclipse to ~32 % light (≈1.3 mag), shallow secondary.
-    static let algol = StarVariability(kind: .eclipsing, periodDays: 2.867, amplitudeMag: 1.3,
-                                       primaryDepth: 0.68, secondaryDepth: 0.05, eclipseWidth: 0.08)
+    /// The companion is Algol B (K0IV, 3.48 R☉, ~4500 K) at a = 14 R☉, i = 98.6°
+    /// (Baron et al. 2012): larger but much cooler, so the eclipse is partial.
+    static let algol: StarVariability = {
+        var v = StarVariability(kind: .eclipsing, periodDays: 2.867, amplitudeMag: 1.3,
+                                primaryDepth: 0.68, secondaryDepth: 0.05, eclipseWidth: 0.08)
+        v.companionRadiusRatio = 3.48 / 2.73
+        v.companionTemperatureK = 4500
+        v.separationRadii = 14.0 / 2.73
+        v.inclinationDeg = 98.6
+        return v
+    }()
 }
 
 public extension PlanetSystem {

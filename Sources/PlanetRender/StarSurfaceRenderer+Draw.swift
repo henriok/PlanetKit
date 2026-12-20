@@ -38,10 +38,20 @@ extension StarSurfaceRenderer {
         p.camPos = eye
         p.time = Float(time.truncatingRemainder(dividingBy: 10_000))
         p.color = color
-        if let v = state {
-            // Surface brightness ∝ L / R² (∝ T⁴); eclipses dim the whole disc.
-            let sb = v.luminosity / (v.radius * v.radius)
-            p.color = StarColor.rgb(kelvin: temperatureK + Float(v.temperatureOffsetK)) * Float(pow(sb, 0.7))
+        if let v = state, let vari = variability {
+            if let off = vari.companionOffset(phase: v.companionPhase) {
+                // The companion covers the primary geometrically, so the
+                // surface keeps its brightness; the eclipse is the occultation.
+                p.compRadius = Float(vari.companionRadiusRatio)
+                p.compPos = SIMD3<Float>(off)
+                // Radiance ∝ T⁴ relative to the primary, softened like the rest.
+                let rel = pow(vari.companionTemperatureK / Double(temperatureK), 4)
+                p.compColor = StarColor.rgb(kelvin: Float(vari.companionTemperatureK)) * Float(pow(rel, 0.5)) * 0.9
+            } else {
+                // Surface brightness ∝ L / R² (∝ T⁴); eclipses without a drawn companion dim the disc.
+                let sb = v.luminosity / (v.radius * v.radius)
+                p.color = StarColor.rgb(kelvin: temperatureK + Float(v.temperatureOffsetK)) * Float(pow(sb, 0.7))
+            }
         }
         p.rotation = Float(rotationAngle.truncatingRemainder(dividingBy: 2 * .pi * 1000))
         p.activity = Float(surface.activity)

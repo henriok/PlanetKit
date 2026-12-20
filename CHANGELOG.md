@@ -25,6 +25,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
   pulsates the photosphere's radius, temperature and surface brightness.
   Presets: `StarVariability.deltaCephei`, `.rrLyrae`, `.mira`, `.betelgeuse`,
   `.algol` and matching `PlanetSystem` systems.
+- Eclipsing companions are drawn (#51): `StarVariability` gains
+  `companionRadiusRatio`, `companionTemperatureK`, `separationRadii` and
+  `inclinationDeg`, with `hasCompanion` and `companionOffset(phase:)`. The
+  star close-up ray-traces the companion as a limb-darkened sphere that
+  physically covers the primary (Algol's partial eclipse, i = 98.6°) with a
+  faint reflection effect; the system view draws it as a second, cooler star
+  billboard on its orbit. Algol B: K0IV, 3.48 R☉, 4500 K at a = 14 R☉.
 
 ## [0.12.0] - 2026-12-20
 
