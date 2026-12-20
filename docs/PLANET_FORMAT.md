@@ -176,6 +176,40 @@ values are display values (Rs, display seconds); `BlackHoleSystem` in
 `PlanetCore` is the type, and `BlackHoleRenderer.system` applies one in full.
 Sample: [`docs/examples/gaia-bh1.planetsystem`](examples/gaia-bh1.planetsystem).
 
+### Belts and variable stars (0.12–0.13, no version bump)
+
+Both keys are optional additions: files keep the lowest version that holds
+them (a Sol file with belts is still version 1), and older readers ignore
+them and show the system without belts or with a steady star.
+
+```json
+{ "format": "planetgen.system", "version": 1,
+  "system": { "name": "Algol", "starTemperatureK": 12500, "starRadiusSolar": 2.73, "bodies": [],
+    "belts": [ { "id": "main-belt", "innerAU": 2.1, "outerAU": 3.3, "composition": "rocky",
+                 "resonantBodyId": "jupiter", "gaps": [ { "p": 3, "q": 1, "width": 0.025 } ] } ],
+    "variability": { "kind": "eclipsing", "periodDays": 2.867, "amplitudeMag": 1.3,
+                     "primaryDepth": 0.68, "secondaryDepth": 0.05, "eclipseWidth": 0.08,
+                     "companionRadiusRatio": 1.27, "companionTemperatureK": 4500,
+                     "separationRadii": 5.13, "inclinationDeg": 98.6 } } }
+```
+
+| Field | Meaning |
+|---|---|
+| `belts[].id`, `innerAU`, `outerAU` | Required. Physical radii in AU |
+| `belts[].composition` | `rocky` (default), `icy` or `dusty` |
+| `belts[].inclinationSpreadDeg`, `eccentricitySpread` | 1σ orbit spreads (default 8°, 0.1) |
+| `belts[].massEarth`, `displayCount` | Dust-band brightness; number of drawn bodies (default 6000, max 50 000) |
+| `belts[].resonantBodyId`, `gaps[]` | Kirkwood gaps at p:q resonances with that body |
+| `variability.kind` | `cepheid`, `rrLyrae`, `mira`, `semiRegular`, `eclipsing`; an unknown kind loads as a steady star |
+| `variability.periodDays`, `amplitudeMag` | Required. Real period; peak-to-peak bolometric amplitude |
+| `variability.temperatureSwingK`, `radiusSwing` | Pulsation swings (peak to peak) |
+| `variability.primaryDepth`, `secondaryDepth`, `eclipseWidth` | Eclipsing: flux fractions and duration (fraction of period) |
+| `variability.companion…`, `separationRadii`, `inclinationDeg` | Eclipsing: drawn companion, in primary radii |
+| `variability.displayCycleSeconds` | Wall-clock seconds per cycle in the views (default 6) |
+
+The habitable zone is not stored; it follows from the star
+(`PlanetSystem.habitableZone`, Kopparapu et al. 2014).
+
 Orbit frame (`Orbit` in `PlanetCore`): right-handed, y up, star at the
 origin, the system plane is x–z. +y is north: planets orbit
 counter-clockwise seen from +y, the same sense as they spin. Ecliptic

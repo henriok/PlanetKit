@@ -12,6 +12,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [0.13.0] - 2026-12-20
 
+Host integration guide for everything since 0.9: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
+File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/PLANET_FORMAT.md).
+
 ### Added
 
 - Variable stars (#51): `StarVariability` on `PlanetSystem.variability`
