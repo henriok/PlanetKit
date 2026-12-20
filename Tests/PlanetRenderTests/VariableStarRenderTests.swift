@@ -102,3 +102,49 @@ private func extremes(_ v: StarVariability) -> (max: Double, min: Double) {
         try r.capturePNG(to: URL(fileURLWithPath: dir).appendingPathComponent("system-algol.png"), width: 1280, height: 800)
     }
 }
+
+/// #54: the System view's eclipse follows the camera. Along the line of
+/// sight (+z) the companion covers the primary at phase 0 and the image
+/// darkens; from above the orbital plane there is no eclipse.
+@Test @MainActor func algolEclipseFollowsTheCamera() throws {
+    guard let device = MTLCreateSystemDefaultDevice() else { return }
+    let r = try SystemRenderer(device: device, system: .algol, mapWidth: 64)
+    let cycle = StarVariability.algol.displayCycleSeconds
+    func centre(at phase: Double) throws -> Double {
+        r.variabilityTime = phase * cycle
+        return meanLuma(try r.capture(width: 400, height: 400).image, x0: 0.4, x1: 0.6, y0: 0.4, y1: 0.6)
+    }
+    // Camera on +z: yaw π/2, pitch 0.
+    r.camera.yaw = .pi / 2; r.camera.pitch = 0; r.camera.distance = 40
+    let eclipse = try centre(at: 0), out = try centre(at: 0.25)
+    print("Algol +z: eclipse \(eclipse) out \(out), flux \(r.observedStarFlux ?? -1)")
+    #expect(eclipse < out * 0.85, "companion covers the primary")
+    r.variabilityTime = 0
+    #expect(try #require(r.observedStarFlux) < 0.8)
+    // Pole-on: the companion never crosses the disc; flux stays ~1.
+    r.camera.pitch = 1.5
+    r.variabilityTime = 0
+    #expect(try #require(r.observedStarFlux) > 0.97)
+    let flux = StarVariability.algol.lightCurve(samples: 64, viewDirection: SIMD3(0, 1, 0), primaryTemperatureK: 12_500)
+    #expect(flux.min()! > 0.97)
+    // Edge-on along +z the computed curve dips deep at 0, shallow at 0.5.
+    let los = StarVariability.algol.lightCurve(samples: 64, viewDirection: SIMD3(0, 0, 1), primaryTemperatureK: 12_500)
+    #expect(los[0] < 0.75 && los[32] > 0.9 && los[16] > 0.99)
+}
+
+/// #55: in the System view the brightest frame of a Cepheid is at the
+/// light maximum, not at maximum radius.
+@Test @MainActor func cepheidBrightnessFollowsTheLightCurve() throws {
+    guard let device = MTLCreateSystemDefaultDevice() else { return }
+    let r = try SystemRenderer(device: device, system: .deltaCephei, mapWidth: 64)
+    let v = StarVariability.deltaCephei
+    var lum: [Double] = []
+    for k in 0..<8 {
+        r.variabilityTime = Double(k) / 8 * v.displayCycleSeconds
+        lum.append(meanLuma(try r.capture(width: 300, height: 300).image, x0: 0, x1: 1, y0: 0, y1: 1))
+    }
+    let curve = (0..<8).map { v.lightCurve(samples: 8)[$0] }
+    print("Cepheid image \(lum.map { Int($0) }) curve \(curve.map { String(format: "%.2f", $0) })")
+    #expect(lum.indices.max { lum[$0] < lum[$1] } == curve.indices.max { curve[$0] < curve[$1] })
+    #expect(lum.indices.min { lum[$0] < lum[$1] } == curve.indices.min { curve[$0] < curve[$1] })
+}

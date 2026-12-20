@@ -25,9 +25,10 @@ struct StarParams {
     float coronaGain;
     float detail;           // 0 far (smooth disc) … 1 close
     float compRadius;       // eclipsing companion radius (primary radii), 0 = none
-    float cinematic;        // 0 realistic … 1 cinematic look
+    float cinematic;        // style: 0 realistic, 1 cinematic, 2 system-view look
     float3 compPos;         // companion centre (primary radii)
     float3 compColor;       // companion radiance (already scaled)
+    float exposure;         // presentation exposure scale (system style keeps its colour)
 };
 
 struct StarOut { float4 position [[position]]; float2 ndc; };

@@ -92,6 +92,24 @@ enum StarLook {
         float3 a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y, c = -0.14 * y;
         return (-b + sqrt(b * b - 4.0 * a * c)) / (2.0 * a);
     }
+    // The System view's star: an evenly glowing disc in the display colour
+    // that runs smoothly into its halo. `r` in star radii from the centre,
+    // `tint` = display colour (brightness scales it), `exposure` = the
+    // presentation's exposure scale. Shared by System.metal and the
+    // close-up's .system style so the two always match.
+    inline float3 systemStar(float r, float3 tint, float exposure) {
+        float m = max(max(tint.x, tint.y), tint.z);
+        float3 hue = pow(tint / max(m, 1e-4), float3(kSysStarTintBoost));
+        float lvl = clamp(kSysStarDiscGain * m, 0.0, 1.0);
+        float ex = max(exposure, 1e-4);
+        if (r < 1.0) {
+            float mu = sqrt(1.0 - r * r);
+            return acesInverse(hue * lvl * (kSysStarLimbBase + kSysStarLimbWeight * mu)) / ex;
+        }
+        float3 edge = acesInverse(hue * lvl * kSysStarLimbBase) / ex;
+        return edge * exp(-(r - 1.0) * kSysStarEdgeFalloff)
+             + starGlow(tint) * exp(-(r - 1.0) * kSysStarGlowFalloff) * kSysStarGlowGain / r;
+    }
     """
 
     /// Metal declarations of the shader constants above.

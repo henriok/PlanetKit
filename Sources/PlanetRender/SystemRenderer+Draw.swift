@@ -126,12 +126,24 @@ extension SystemRenderer {
         frame.camPos = SIMD3<Float>(camera.position)
         frame.starRadius = Float(SystemLayout.starRadius(solar: system.starRadiusSolar))
         frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK)
-        if let v = starState {
-            // Size and colour follow the pulsation; planets are lit by the
-            // current flux, softened (^0.7) so a 1.3 mag swing stays readable.
-            frame.starRadius *= Float(v.radius)
-            frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK + Float(v.temperatureOffsetK))
-                * Float(pow(v.luminosity, 0.7))
+        if let v = starState, let vari = system.variability {
+            if vari.kind == .eclipsing {
+                // #54: planets are not on the line of sight; they get the
+                // uneclipsed light. With a drawn companion the eclipse is the
+                // occultation seen from the camera; without one the disc dims.
+                if !vari.hasCompanion { frame.starFlux = Float(v.luminosity) }
+            } else {
+                // #55: brightness follows the light curve (disc and halo
+                // scale with flux relative to the cycle's peak, so the
+                // brightest frame is the light maximum); the radius
+                // pulsation is kept but softened so it stays secondary.
+                // Planets are lit by the current flux, softened (^0.7).
+                let peak = max(vari.lightCurve(samples: 96).max() ?? 1, 1e-6)
+                let light = Float(pow(v.luminosity, 0.7))
+                frame.starRadius *= Float(pow(v.radius, 0.4))
+                frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK + Float(v.temperatureOffsetK)) * light
+                frame.starFlux = Float(pow(v.luminosity / peak, 0.9)) / max(light, 1e-4)
+            }
         }
         if system.isHierarchical { buildOrbits() }
         let bodies = bodyUniforms()
@@ -183,22 +195,35 @@ extension SystemRenderer {
         }
         if drawStar {
             enc.setRenderPipelineState(pso.star)
-            var bb = billboard()
-            enc.setVertexBytes(&bb, length: MemoryLayout<float4x4>.stride, index: 3)
-            enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-            if let (pos, radius, color) = companionBillboard(primaryRadius: frame.starRadius) {
-                // Second star billboard; the frame is restored for the rings and halos.
+            let bb = billboard()
+            var comp: (SIMD3<Float>, Float, SIMD3<Float>)?
+            if let c = companionBillboard(primaryRadius: frame.starRadius) { comp = c }
+            // #54: the star nearer the camera is drawn last and its opaque
+            // disc covers the other, so eclipses follow the camera.
+            let eye = SIMD3<Float>(camera.position)
+            let compNearer = comp.map { simd_length($0.0 - eye) < simd_length(eye) } ?? false
+            func drawPrimary() {
+                var m = bb
+                enc.setVertexBytes(&m, length: MemoryLayout<float4x4>.stride, index: 3)
+                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+            }
+            func drawCompanion(_ c: (SIMD3<Float>, Float, SIMD3<Float>)) {
                 var cf = frame
-                cf.starRadius = radius
-                cf.starColor = color
+                cf.starRadius = c.1
+                cf.starColor = c.2
+                cf.starFlux = 1
                 enc.setVertexBytes(&cf, length: MemoryLayout<SysFrame>.stride, index: 1)
                 enc.setFragmentBytes(&cf, length: MemoryLayout<SysFrame>.stride, index: 1)
-                bb.columns.3 = SIMD4(pos, 1)
-                enc.setVertexBytes(&bb, length: MemoryLayout<float4x4>.stride, index: 3)
+                var m = bb
+                m.columns.3 = SIMD4(c.0, 1)
+                enc.setVertexBytes(&m, length: MemoryLayout<float4x4>.stride, index: 3)
                 enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
                 enc.setVertexBytes(&frame, length: MemoryLayout<SysFrame>.stride, index: 1)
                 enc.setFragmentBytes(&frame, length: MemoryLayout<SysFrame>.stride, index: 1)
             }
+            if let c = comp, !compNearer { drawCompanion(c) }
+            drawPrimary()
+            if let c = comp, compNearer { drawCompanion(c) }
         }
         if n > 0, maps != nil {
             enc.setRenderPipelineState(pso.ring)

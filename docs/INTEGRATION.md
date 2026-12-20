@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.14.1"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.15.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -32,8 +32,9 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
 
 - `StarSurfaceRenderer.apply(system)` sets temperature, a typical surface
   (`StarSurface.typical`) and the star's variability. `style` picks the
-  cinematic (default) or realistic look; offer it as a toggle if the host
-  has an "accurate" mode.
+  look: `.cinematic` (default), `.realistic`, or `.system`, the System
+  view's glowing disc close up (same shader code), to show it is the same
+  star. All `StarRenderStyle.allCases` work as a picker.
 - Drive `advance(dt:)` from the frame clock (or set `time`).
 
 ## System view
@@ -42,8 +43,12 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
 |---|---|---|
 | `showBelts` | `true` | Belt particles and dust band |
 | `showHabitableZone` | `false` | Habitable zone band and green markers on planets inside it |
+| `showsHabitableMarkers` | `true` | The green markers alone; `false` keeps the zone, hides the rings |
 | `habitableZoneIntensity` | `0.05` | Overlay strength |
 | `body(at:viewSize:)` | — | Planet or moon under the cursor |
+| `focus(on: SystemFocus?)` | — | Follow a body or a barycentre (`.barycentre("pluto-charon")`) |
+| `barycentre(at:viewSize:)` | — | Barycentre under the cursor |
+| `observedStarFlux` | — | Star flux as the camera sees it (eclipses depend on direction) |
 | `belt(at:viewSize:)` | — | Belt index under the cursor (check bodies first) |
 | `isInHabitableZone(at:viewSize:)` | — | Zone under the cursor (only when shown) |
 | `eclipticAU(at:viewSize:)` | — | Distance from the star under the cursor, for labels |

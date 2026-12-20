@@ -96,4 +96,8 @@ func meanLuma(_ img: CGImage, x0: Double, x1: Double, y0: Double, y1: Double) ->
     // Earth (1 AU) and Mars (1.52 AU) lie in the conservative zone (0.95–1.68 AU).
     let (_, levels) = r.habitableMarkers(size: size)
     #expect(levels.count == 2 && levels.allSatisfy { $0 == 1 })
+    // The host can hide the rings and keep the zone.
+    r.showsHabitableMarkers = false
+    #expect(r.habitableMarkers(size: size).1.isEmpty)
+    #expect(r.isInHabitableZone(at: screen(au: 1.2, angle: 1), viewSize: size))
 }

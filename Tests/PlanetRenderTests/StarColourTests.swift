@@ -42,7 +42,7 @@ private func chroma(_ img: CGImage, box: Double = 0.06) -> SIMD3<Double> {
         let star = try StarSurfaceRenderer(device: device)
         star.temperatureK = k
         star.camera.distanceRadii = 4.5
-        var views = [("system", sysImg)]
+        var views = [("systemview", sysImg)]
         for style in StarRenderStyle.allCases {
             star.style = style
             views.append((style.rawValue, try star.capture(width: 300, height: 300)))
@@ -62,7 +62,7 @@ private func chroma(_ img: CGImage, box: Double = 0.06) -> SIMD3<Double> {
         }
     }
     // Every view orders M (redder) > G > A (bluer).
-    for v in 0..<3 {
+    for v in 0..<redness[0].count {
         #expect(redness[0][v] > redness[1][v] && redness[1][v] > redness[2][v], "view \(v) ordering")
     }
     // The Sun is yellow-white in every view: warmer than neutral, not orange-red.

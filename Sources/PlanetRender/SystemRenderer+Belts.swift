@@ -117,7 +117,7 @@ extension SystemRenderer {
     /// larger than the body, never smaller than 9 px. Returns (points, level)
     /// where level is 1 (conservative) or 0.5 (optimistic) per ring.
     func habitableMarkers(size: CGSize) -> ([Float], [Double]) {
-        guard showHabitableZone, system.blackHole == nil else { return ([], []) }
+        guard showHabitableZone, showsHabitableMarkers, system.blackHole == nil else { return ([], []) }
         let vp = viewProjection(size: size)
         let f = simd_normalize(SIMD3<Float>(camera.position - camera.target) + SIMD3(0, 1e-6, 0))
         let right = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), f) + SIMD3(1e-6, 0, 0))
