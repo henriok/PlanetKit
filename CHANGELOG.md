@@ -20,7 +20,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
   fixed red and orange used before. The Sun is yellow-white with a warm
   golden rim in all three; it was a grey disc with a red rim (realistic)
   and grey with red details (cinematic). The system-view disc keeps its
-  hue through tone mapping instead of burning out white. Planet lighting
+  hue through tone mapping instead of burning out white, and is drawn as
+  an evenly glowing ball that runs smoothly into its halo (no dark limb
+  ring). Planet lighting
   still uses the physical blackbody colour.
 
 ## [0.14.0] - 2026-12-20

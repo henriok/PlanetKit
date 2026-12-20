@@ -46,9 +46,12 @@ enum StarLook {
     static let systemStarQuad: Float = 6.0
     /// Displayed disc level (0…1, after tone mapping) at the centre.
     static let systemStarDiscGain: Float = 0.97
-    /// Limb darkening: base + weight · mu.
-    static let systemStarLimbBase: Float = 0.4
-    static let systemStarLimbWeight: Float = 0.6
+    /// Disc profile: base + weight · mu. Nearly flat (no dark limb): at
+    /// system scale a star reads as a glowing ball, not a shaded sphere.
+    static let systemStarLimbBase: Float = 0.88
+    static let systemStarLimbWeight: Float = 0.12
+    /// The disc's edge colour fades into the halo over ~1/falloff radii.
+    static let systemStarEdgeFalloff: Float = 9.0
     /// Halo: gain · exp(−falloff · (r − 1)) / r.
     static let systemStarGlowFalloff: Float = 1.6
     static let systemStarGlowGain: Float = 0.6
@@ -106,6 +109,7 @@ enum StarLook {
             ("kSysStarLimbBase", systemStarLimbBase),
             ("kSysStarLimbWeight", systemStarLimbWeight),
             ("kSysStarGlowFalloff", systemStarGlowFalloff),
+            ("kSysStarEdgeFalloff", systemStarEdgeFalloff),
             ("kSysStarGlowGain", systemStarGlowGain),
             ("kStarTintExponent", tintExponent),
             ("kStarTintExponentHot", tintExponentHot),
