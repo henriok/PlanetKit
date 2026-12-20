@@ -22,9 +22,18 @@ struct StarGPUParams {
     var coronaGain: Float = 1
     var detail: Float = 1
     var compRadius: Float = 0        // companion radius in primary radii, 0 = none
-    var pad1: Float = 0
+    var cinematic: Float = 0         // 0 realistic … 1 cinematic look
     var compPos = SIMD3<Float>()     // companion centre, primary radii (16 B, like Metal float3)
     var compColor = SIMD3<Float>()
+}
+
+/// Look of `StarSurfaceRenderer`.
+public enum StarRenderStyle: String, Sendable, CaseIterable {
+    /// Physically motivated surface: limb darkening, granulation, spots, faculae.
+    case realistic
+    /// Exaggerated for drama: churning plasma, white-hot filaments, a burning
+    /// limb, flame-like corona and bright erupting prominences.
+    case cinematic
 }
 
 /// Orbit camera around a star, distance in star radii.

@@ -2,8 +2,8 @@
 
 How PlanetKit turns a star into light, colour and a visible disc, and which
 numbers mean something physical versus which are tuned for the screen.
-Background for the HDR/bloom work in
-[#24](https://github.com/henriok/PlanetKit/issues/24).
+For an overview of what is rendered (surfaces, variability, the habitable
+zone) see [ASTRONOMY.md](ASTRONOMY.md).
 
 ## Physical inputs (`PlanetSystem`)
 
@@ -17,7 +17,7 @@ PlanetKit never adjusts them.
 | `starLuminositySolar` | solar luminosities | Insolation at a body: L / a² (1 = Earth), climate and daylight brightness |
 | `starMassSolar` | solar masses | Orbital periods (Kepler III) |
 | `spectralClass` | text label | Display only; never overrides colour or brightness |
-| `starId` | text | Stable catalogue id; seeds derive from it. The Solar System is exactly `"Sol"`; no other id (such as the former `"sun"`) is treated as Sol |
+| `starId` | text | Stable catalogue id; seeds derive from it. The Solar System is exactly `"Sol"` |
 
 Derived per body by `PlanetSystem.spec(of:)` and stored in `PlanetSpec`:
 `starTemperatureK`, `insolation` and `starAngularDiameterDeg`. These are
@@ -26,9 +26,9 @@ physical too, computed from the orbit's semi-major axis.
 ## Presentation values (`StarLook`)
 
 Everything that maps the physical inputs to pixels is a presentation
-choice. Since 0.8.0 (#24) every scene shader writes linear HDR radiance and
+choice. Every scene shader writes linear HDR radiance and
 one shared final pass applies exposure, bloom and the ACES tone map once
-(see [HDR pipeline](#hdr-pipeline-and-bloom-24)). The constants live in one
+(see [HDR pipeline](#hdr-pipeline-and-bloom)). The constants live in one
 place, `Sources/PlanetRender/StarLook.swift`; the Metal shaders read the same values
 (they are prepended to both shader libraries at compile time).
 
@@ -48,14 +48,14 @@ What this means in practice:
   reaches the image only through insolation and the compressed daylight
   curve; the star's own disc brightness does not depend on it.
 - The near halo around the disc is a presentation glow painted with the
-  star sprite. Camera bloom (#24) is separate: it is built from the
+  star sprite. Camera bloom is separate: it is built from the
   finished, depth-tested scene, so a planet in front of the star removes
   the bloom with the disc. The painted halo outside the planet's silhouette
   stays (the planet only covers what it covers).
 - PlanetSpec, PlanetSeed and BodyFacts never contain presentation values;
   changing the look of stars does not change any planet.
 
-## HDR pipeline and bloom (#24)
+## HDR pipeline and bloom
 
 Per frame, in both `PlanetRenderer` and `SystemRenderer`:
 
@@ -82,10 +82,10 @@ happen exactly once, and `encode` never commits or presents.
 
 GPU time at 2560×1600, Apple Silicon, release build, converged view:
 
-| Shot | 0.7 (per-shader tone map) | HDR, bloom off | HDR, bloom low | HDR, bloom high |
-| --- | --- | --- | --- | --- |
-| Planet in orbit (`A1-FAC-orbit`) | 10.3 ms | 9.2 ms | 9.7 ms | 9.7 ms |
-| Ringed giant (`B3-SFA-rings`) | 4.9 ms | 4.0 ms | 4.6 ms | 4.4 ms |
+| Shot | Bloom off | Bloom low | Bloom high |
+| --- | --- | --- | --- |
+| Planet in orbit (`A1-FAC-orbit`) | 9.2 ms | 9.7 ms | 9.7 ms |
+| Ringed giant (`B3-SFA-rings`) | 4.0 ms | 4.6 ms | 4.4 ms |
 
 Bloom costs about 0.5 ms; the HDR target itself costs nothing measurable.
 Measure with `BLOOM=off|low|high SHOT=<name> planet-shots <dir> 2560 1600`.
@@ -121,7 +121,7 @@ time. PlanetKit's rule is **no reconciliation**:
 - Hosts that want physically consistent stars (for example an editor) should
   use the shared stellar model below instead of deriving values themselves.
 
-## Stellar model (#27)
+## Stellar model
 
 `StellarModel` (in `PlanetCore`) is the one place where star values are
 derived. PlanetGen and Galaxy Simulator use it instead of their own physics.

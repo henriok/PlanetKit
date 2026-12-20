@@ -40,21 +40,84 @@ inline float spots(float3 p, constant StarParams &P, thread float &fac) {
 // A prominence: a magnetic loop arching off the limb, glowing in H-alpha
 // red. `q` is the screen-plane offset from the star centre (star radii),
 // `ang` the loop's position angle on the limb.
-inline float prominence(float2 q, float ang, float height, float width, float time, float h) {
-    float2 dir = float2(cos(ang), sin(ang));
-    float2 perp = float2(-dir.y, dir.x);
-    float along = dot(q, perp), out = dot(q, dir) - 1.0;
-    if (out < -0.02 || out > height * 1.3) return 0.0;
-    // Loop: an arch of half-width `width` and height `height`.
-    float x = along / width;
-    if (abs(x) > 1.2) return 0.0;
-    float arch = height * sqrt(max(1.0 - x * x, 0.0));
-    float thick = 0.016 + 0.012 * h;
-    float d = abs(out - arch);
-    // Threads along the field lines, slowly draining.
-    float threads = 0.6 + 0.4 * snoise(float3(x * 9.0, out * 30.0 - time * 0.4, h * 10.0));
-    return exp(-d * d / (thick * thick)) * threads * smoothstep(1.2, 0.9, abs(x));
+// Closest approach of a ray to a segment a→b: (distance, ray t, segment s).
+inline float3 raySegment(float3 ro, float3 rd, float3 a, float3 b) {
+    float3 ab = b - a, w = ro - a;
+    float d = dot(rd, ab), e = dot(ab, ab), f = dot(ab, w), g = dot(rd, w);
+    float den = e - d * d;
+    float s = den > 1e-7 ? clamp((f - d * g) / den, 0.0, 1.0) : 0.0;
+    float t = d * s - g;
+    return float3(length(w + rd * t - ab * s), t, s);
 }
+
+// Point on prominence loop `i` at s ∈ [0, 1] (foot to foot), in the star's
+// world frame. Loops are anchored on the surface and turn with the local
+// (differential) rotation, like the spots. Active-region loops sit in the
+// spot belts; quiescent ones in the polar crown at higher latitude.
+inline float3 promPoint(int i, int strand, float s, constant StarParams &P) {
+    float h0 = sh(float3(i, P.seed, 17.0)), h1 = sh(float3(i, P.seed, 21.0));
+    float h2 = sh(float3(i, P.seed, 23.0)), h3 = sh(float3(i, P.seed, 29.0));
+    bool quiet = h3 > 0.65;
+    float hemi = h0 > 0.5 ? 1.0 : -1.0;
+    float lat = hemi * (quiet ? 0.85 + 0.2 * h1 : P.spotLat + (h2 - 0.5) * 0.2);
+    float sl = sin(lat);
+    float lon = 6.2831 * sh(float3(i, P.seed, 31.0)) + P.rotation * (1.0 - P.differential * sl * sl);
+    // Footpoint separation and height (star radii); quiescent ones are long and tall.
+    float span = quiet ? 0.18 + 0.12 * h2 : 0.06 + 0.07 * h1;
+    float height = (quiet ? 0.10 + 0.08 * h1 : 0.04 + 0.09 * h2) * (1.0 + 0.06 * sin(P.time * 0.3 + 6.2831 * h3));
+    // Tilt of the footpoint axis against the east–west line (Joy-like), and a twist.
+    float tilt = hemi * (0.3 + 0.5 * h3);
+    float u = (s - 0.5) * 2.0;
+    float3 east = float3(-sin(lon), 0, cos(lon));
+    float3 north = float3(-sl * cos(lon), cos(lat), -sl * sin(lon));
+    float3 up = float3(cos(lat) * cos(lon), sl, cos(lat) * sin(lon));
+    float3 axis = east * cos(tilt) + north * sin(tilt);
+    float3 side = cross(up, axis);
+    // Strands: neighbouring field lines, slightly offset and of different height.
+    float so = float(strand) - 1.0;
+    float arch = sqrt(max(1.0 - u * u, 0.0));
+    float bulge = (0.25 * sin(3.1416 * s) + 0.08 * so) * span;
+    float3 base = up + axis * (u * span) + side * (bulge * arch);
+    return normalize(base) * (1.0 + height * (1.0 + 0.12 * so) * arch);
+}
+
+// Prominences along the ray up to `tMax` (the photosphere or companion hit).
+// Returns emission; `absorb` gets the opacity of loops seen against the disc
+// (filaments: dark there, bright above the limb).
+inline float promLoops(float3 ro, float3 rd, float tMax, constant StarParams &P, thread float &absorb) {
+    float glow = 0.0;
+    absorb = 0.0;
+    for (int i = 0; i < P.promCount; i++) {
+        // Cheap bounding sphere around the loop before testing its segments.
+        float3 mid = promPoint(i, 1, 0.5, P), foot = promPoint(i, 1, 0.0, P);
+        float rad = length(mid - foot) + 0.03;
+        float3 oc = ro - mid;
+        float tb = -dot(oc, rd);
+        if (length(oc + rd * tb) > rad || tb + rad < 0.0 || tb - rad > tMax) continue;
+        for (int k = 0; k < 3; k++) {
+            float3 a = promPoint(i, k, 0.0, P);
+            for (int j = 1; j <= 10; j++) {
+                float s1 = float(j) / 10.0;
+                float3 b = promPoint(i, k, s1, P);
+                float3 r = raySegment(ro, rd, a, b);
+                a = b;
+                if (r.y <= 0.0 || r.y > tMax) continue;
+                float s = s1 - 0.1 * (1.0 - r.z);
+                // Thicker at the top, threads draining towards the feet.
+                float thick = 0.006 + 0.008 * sin(3.1416 * s);
+                float drain = 0.55 + 0.45 * snoise(float3(s * 14.0 + P.time * 0.5 * (s - 0.5), float(i * 3 + k), P.seed));
+                float v = exp(-r.x * r.x / (thick * thick)) * drain * (k == 1 ? 1.0 : 0.6);
+                glow += v;
+                absorb = max(absorb, saturate(v * 1.6));
+            }
+        }
+    }
+    return glow;
+}
+
+// Cinematic style, defined in 25_StarCinematic.metal.
+inline float3 cinematicDisc(float3 p, float mu, constant StarParams &P, float absorb, float glow);
+inline float3 cinematicHalo(float2 q, float rimR, float3 foot, constant StarParams &P, float glow);
 
 fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams &P [[buffer(0)]]) {
     float4 w = P.invViewProj * float4(in.ndc, 0.5, 1.0);
@@ -89,10 +152,18 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
             // Lit hemisphere towards the primary (reflection effect), cooler limb.
             float irr = saturate(dot(n, normalize(-P.compPos))) * 0.25;
             compCol = P.compColor * (0.35 + 0.65 * pow(cmu, 0.7)) + P.color * irr * 0.2;
+            // Cinematic: a dark, smouldering silhouette against the plasma.
+            if (P.cinematic > 0.5) compCol = fireHue(P.compColor) * max(P.compColor.x, max(P.compColor.y, P.compColor.z))
+                                             * float3(1.0, 0.42, 0.14) * (0.25 + 0.75 * pow(cmu, 0.5))
+                                             + fireHue(P.color) * irr * 0.15;
         }
     }
     float tPrim = (disc > 0.0 && tc > 0.0) ? tc - sqrt(disc) : 1e30;
-    if (tComp < tPrim) return float4(compCol, 1.0);
+    // Prominence loops in front of whatever the ray hits (#47).
+    float promAbsorb = 0.0;
+    float promGlow = P.promCount > 0 ? promLoops(ro, rd, min(tComp, tPrim), P, promAbsorb) : 0.0;
+    const float3 hAlpha = float3(1.0, 0.22, 0.14);
+    if (tComp < tPrim) return float4(compCol + hAlpha * promGlow * 3.0, 1.0);
     if (disc > 0.0 && tc > 0.0) {
         float3 p = normalize(ro + rd * (tc - sqrt(disc)));
         float mu = saturate(dot(p, -rd));
@@ -122,7 +193,11 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
             float d = acos(clamp(dot(p, P.flarePos), -1.0, 1.0));
             base += float3(1.0, 0.95, 0.9) * P.flare * 6.0 * exp(-d * d / 0.0015);
         }
+        // Seen against the disc a prominence is a filament: cooler gas that
+        // absorbs the light below it, dark with a faint red edge.
+        base = mix(base, base * 0.22 + hAlpha * 0.05, promAbsorb * 0.9);
         col = base;
+        if (P.cinematic > 0.5) col = cinematicDisc(p, mu, P, promAbsorb, promGlow);
     } else {
         // Outside the limb: chromosphere rim, prominences, corona.
         float h = rimR - 1.0;
@@ -134,15 +209,10 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
             float streamers = 0.55 + 0.45 * pow(abs(cos(ang)), 3.0) + 0.25 * snoise(float3(ang * 6.0, P.seed, 0.0));
             float corona = pow(1.0 + h, -5.0) * streamers;
             col += float3(0.9, 0.92, 1.0) * corona * P.coronaGain * 0.06;
-            // Prominences (in front of the corona), only for convective stars.
-            for (int i = 0; i < P.promCount; i++) {
-                float hi = sh(float3(i, P.seed, 17.0));
-                float pa = 6.2831 * hi + P.rotation * 0.15;
-                float ht = 0.04 + 0.1 * sh(float3(i, P.seed, 21.0));
-                float wd = 0.05 + 0.08 * sh(float3(i, P.seed, 23.0));
-                col += float3(1.0, 0.22, 0.14) * prominence(q, pa, ht, wd, P.time, hi) * 3.0;
-            }
         }
+        // Prominences above the limb glow in H-alpha (in front of the corona).
+        col += hAlpha * promGlow * 3.0;
+        if (P.cinematic > 0.5) col = cinematicHalo(q, rimR, normalize(closest), P, promGlow);
     }
     return float4(col, 1.0);
 }

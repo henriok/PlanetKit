@@ -101,8 +101,10 @@ if ProcessInfo.processInfo.environment["SURFACE"] != nil {
 // (active and quiet), an M dwarf and an A star.
 if ProcessInfo.processInfo.environment["STARSURFACE"] != nil {
     try MainActor.assumeIsolated {
-        @MainActor func shot(_ file: String, kelvin: Float, distance: Double, activity: Double? = nil) throws {
+        @MainActor func shot(_ file: String, kelvin: Float, distance: Double, activity: Double? = nil,
+                             style: StarRenderStyle = .cinematic) throws {
             let s = try StarSurfaceRenderer(device: device)
+            s.style = style
             s.temperatureK = kelvin
             s.surface = .typical(temperatureK: kelvin, seed: 7)
             if let activity { s.surface.activity = activity }
@@ -115,6 +117,7 @@ if ProcessInfo.processInfo.environment["STARSURFACE"] != nil {
         try shot("star-sun-closeup.png", kelvin: 5772, distance: 1.5, activity: 0.8)
         try shot("star-m-dwarf.png", kelvin: 3200, distance: 4.5)
         try shot("star-a-type.png", kelvin: 9500, distance: 4.5)
+        try shot("star-sun-realistic.png", kelvin: 5772, distance: 4.5, activity: 1, style: .realistic)
     }
     exit(0)
 }

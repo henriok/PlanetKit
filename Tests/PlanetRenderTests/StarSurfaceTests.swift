@@ -39,6 +39,7 @@ private func centre(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>]), 
     r.temperatureK = t
     r.surface = .typical(temperatureK: t, seed: 7)
     r.presentation = .off
+    r.style = .realistic   // the physical checks below
     return r
 }
 
@@ -97,6 +98,80 @@ private func centre(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>]), 
         if d > 1.03 && d < 1.3 && c.x > c.z * 1.4 && c.x > 40 { red += 1 }
     } }
     #expect(red > 20, "red limb features expected, got \(red)")
+}
+
+/// Prominences are loops anchored on the surface: they turn with the star,
+/// so after part of a rotation the red light above the limb has moved, and
+/// loops in front of the disc show as dark filaments.
+@Test @MainActor func prominencesRotateWithTheStar() throws {
+    guard let r = try star(5772) else { return }
+    r.camera.distanceRadii = 4.5
+    r.surface.activity = 1; r.surface.cyclePhase = 0.5
+    func limbRed(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>])) -> [Bool] {
+        let rPx = Double(img.h) / 2 * tan(asin(1 / 4.5)) / tan(20 * .pi / 180)
+        var out: [Bool] = []
+        for y in 0..<img.h { for x in 0..<img.w {
+            let dx = Double(x - img.w / 2), dy = Double(y - img.h / 2)
+            let d = (dx * dx + dy * dy).squareRoot() / rPx
+            let c = img.rgb[y * img.w + x]
+            out.append(d > 1.06 && d < 1.4 && c.x > c.z * 1.4 && c.x > 40)
+        } }
+        return out
+    }
+    let a = limbRed(lum(try r.capture(width: 256, height: 256)))
+    r.advance(dt: r.surface.rotationPeriodSeconds * 0.2)
+    let b = limbRed(lum(try r.capture(width: 256, height: 256)))
+    let both = zip(a, b).filter { $0 && $1 }.count, either = zip(a, b).filter { $0 || $1 }.count
+    #expect(a.filter { $0 }.count > 20, "tall prominences above the limb")
+    #expect(Double(both) < Double(either) * 0.6, "prominences moved with the rotation: \(both) of \(either) unchanged")
+}
+
+/// The default cinematic look is more saturated and far more turbulent than
+/// the realistic one, with flames reaching out past the limb.
+@Test @MainActor func cinematicStyleIsHotAndChaotic() throws {
+    guard let r = try star(5772) else { return }
+    r.surface.activity = 1; r.surface.cyclePhase = 0.5; r.time = 12
+    let real = lum(try r.capture(width: 256, height: 256))
+    r.style = .cinematic
+    let cine = lum(try r.capture(width: 256, height: 256))
+    func sat(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>])) -> Double {
+        var s = 0.0, n = 0.0
+        for y in (img.h * 2 / 5)..<(img.h * 3 / 5) { for x in (img.w * 2 / 5)..<(img.w * 3 / 5) {
+            let p = img.rgb[y * img.w + x], mx = max(p.x, p.y, p.z), mn = min(p.x, p.y, p.z)
+            if mx > 0 { s += (mx - mn) / mx; n += 1 }
+        } }
+        return s / max(n, 1)
+    }
+    #expect(sat(cine) > sat(real) + 0.15, "cinematic \(sat(cine)) vs realistic \(sat(real))")
+    #expect(stdev(centre(cine, 0.2)) > stdev(centre(real, 0.2)) * 2, "turbulent surface")
+}
+
+/// The cinematic flame halo is anchored on the rotating surface: turning
+/// the star (clock fixed) changes the limb, and a full turn brings it back.
+@Test @MainActor func cinematicHaloRotatesWithTheStar() throws {
+    guard let r = try star(5772) else { return }
+    r.style = .cinematic
+    r.surface.activity = 1; r.surface.cyclePhase = 0.5; r.time = 5
+    r.surface.differentialRotation = 0
+    func halo() throws -> [Double] {
+        let img = lum(try r.capture(width: 256, height: 256))
+        let rPx = Double(img.h) / 2 * tan(asin(1 / r.camera.distanceRadii)) / tan(20 * .pi / 180)
+        var out: [Double] = []
+        for y in 0..<img.h { for x in 0..<img.w {
+            let dx = Double(x - img.w / 2), dy = Double(y - img.h / 2)
+            let d = (dx * dx + dy * dy).squareRoot() / rPx
+            if d > 1.05 && d < 1.3 { out.append(img.l[y * img.w + x]) }
+        } }
+        return out
+    }
+    func diff(_ a: [Double], _ b: [Double]) -> Double { zip(a, b).map { abs($0 - $1) }.reduce(0, +) / Double(a.count) }
+    let a = try halo()
+    r.rotationAngle += 0.6
+    let b = try halo()
+    r.rotationAngle += 2 * .pi - 0.6
+    let c = try halo()
+    #expect(diff(a, b) > 3, "halo changed with rotation: \(diff(a, b))")
+    #expect(diff(a, c) < diff(a, b) * 0.3, "a full turn restores it: \(diff(a, c))")
 }
 
 /// A flare brightens the disc while it lasts; the clock and seed are stable.

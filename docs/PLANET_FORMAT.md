@@ -12,7 +12,7 @@ Implementation: `PlanetDocument` and `PlanetSpec` in `PlanetCore`.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `format` | string | yes | `planetgen.planet` (files from PlanGen3 use `plangen3.planet`, still read) |
+| `format` | string | yes | `planetgen.planet` (older files with `plangen3.planet` are also read) |
 | `version` | integer | yes | Format version, currently `1` |
 | `spec` | object | yes | Planet parameters, below |
 
@@ -79,7 +79,7 @@ opens to exactly the planets the writer showed. Implementation:
 | Field | Meaning |
 | --- | --- |
 | `system.starId` | Stable catalogue id of the star; seeds of bodies derive from it |
-| `system.bodies[].id` | Stable body id within the system (missing in 0.5.x files: slug of the name) |
+| `system.bodies[].id` | Stable body id within the system (missing: slug of the name) |
 | `system.bodies[].orbitAU` | Semi-major axis a, AU |
 | `system.bodies[].eccentricity` | e, 0 ≤ e < 1 (default 0) |
 | `system.bodies[].inclinationDeg` | i to the system plane, degrees (default 0) |
@@ -90,7 +90,7 @@ opens to exactly the planets the writer showed. Implementation:
 
 Validation and versioning follow `.planet`.
 
-### Moons and binary pairs (version 2, #26)
+### Moons and binary pairs (version 2)
 
 Version 2 adds an optional hierarchy. Flat systems (no moons or pairs) are
 still written as version 1 with exactly the same keys, and version 1 files
@@ -139,14 +139,15 @@ local scale referenced to the host's radius, so moons clear their host and
 the pair's barycentre stays at its mass-weighted point. Sample:
 [`docs/examples/pluto-charon.planetsystem`](examples/pluto-charon.planetsystem).
 
-### Black holes (version 3, #39)
+### Black holes (version 3)
 
 Version 3 adds an optional `system.blackHole`: the system's primary is then a
 black hole, and the star fields describe its **visible companion**, as in
 Galaxy Simulator's `black-holes` pack. Systems without a black hole are
-still written as version 1 or 2 with exactly the same keys. Readers before
-0.10 reject version 3 files instead of showing the companion as a lone
-star, and a `blackHole` in a file marked version 1 or 2 is rejected.
+still written as version 1 or 2 with exactly the same keys. Readers that
+only know versions 1–2 reject version 3 files instead of showing the
+companion as a lone star, and a `blackHole` in a file marked version 1 or 2
+is rejected.
 
 ```json
 { "format": "planetgen.system", "version": 3,
@@ -176,7 +177,7 @@ values are display values (Rs, display seconds); `BlackHoleSystem` in
 `PlanetCore` is the type, and `BlackHoleRenderer.system` applies one in full.
 Sample: [`docs/examples/gaia-bh1.planetsystem`](examples/gaia-bh1.planetsystem).
 
-### Belts and variable stars (0.12–0.13, no version bump)
+### Belts and variable stars (any version)
 
 Both keys are optional additions: files keep the lowest version that holds
 them (a Sol file with belts is still version 1), and older readers ignore
