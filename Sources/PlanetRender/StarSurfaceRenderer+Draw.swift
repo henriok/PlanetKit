@@ -28,7 +28,9 @@ extension StarSurfaceRenderer {
 
     func frameParams(size: CGSize) -> StarGPUParams {
         let aspect = Float(size.width / max(size.height, 1))
-        let eye = SIMD3<Float>(camera.position)
+        // A pulsating star is drawn as a larger unit sphere: move the eye in.
+        let state = starState
+        let eye = SIMD3<Float>(camera.position / (state?.radius ?? 1))
         let proj = reversedInfinitePerspective(fovY: 40 * .pi / 180, aspect: aspect, near: 0.01)
         let view = lookAt(eye: eye, target: SIMD3(0, 0, 0), up: SIMD3(0, 1, 0))
         var p = StarGPUParams()
@@ -36,6 +38,11 @@ extension StarSurfaceRenderer {
         p.camPos = eye
         p.time = Float(time.truncatingRemainder(dividingBy: 10_000))
         p.color = color
+        if let v = state {
+            // Surface brightness ∝ L / R² (∝ T⁴); eclipses dim the whole disc.
+            let sb = v.luminosity / (v.radius * v.radius)
+            p.color = StarColor.rgb(kelvin: temperatureK + Float(v.temperatureOffsetK)) * Float(pow(sb, 0.7))
+        }
         p.rotation = Float(rotationAngle.truncatingRemainder(dividingBy: 2 * .pi * 1000))
         p.activity = Float(surface.activity)
         p.differential = Float(surface.differentialRotation)

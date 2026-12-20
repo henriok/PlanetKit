@@ -7,7 +7,7 @@ import Testing
 import simd
 
 /// Mean luminance of an image region (fractions of width/height).
-private func meanLuma(_ img: CGImage, x0: Double, x1: Double, y0: Double, y1: Double) -> Double {
+func meanLuma(_ img: CGImage, x0: Double, x1: Double, y0: Double, y1: Double) -> Double {
     let w = img.width, h = img.height
     var px = [UInt8](repeating: 0, count: w * h * 4)
     let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,

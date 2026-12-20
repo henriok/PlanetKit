@@ -31,6 +31,8 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     /// Asteroid belts, Kuiper belts and debris disks (#46). Additive: readers
     /// before 0.12 ignore the key and show the planets without belts.
     public var belts: [AsteroidBelt] = []
+    /// Variable star (#51); nil for a steady star. Additive key like `belts`.
+    public var variability: StarVariability?
 
     public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
@@ -47,7 +49,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, belts
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, belts, variability
     }
 
     /// Older files without luminosity or mass get one solar unit.
@@ -67,6 +69,8 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         barycentres = try c.decodeIfPresent([Barycentre].self, forKey: .barycentres) ?? []
         blackHole = try c.decodeIfPresent(BlackHoleSystem.self, forKey: .blackHole)
         belts = try c.decodeIfPresent([AsteroidBelt].self, forKey: .belts) ?? []
+        // A kind from a newer PlanetKit reads as a steady star rather than failing.
+        variability = (try? c.decodeIfPresent(StarVariability.self, forKey: .variability)) ?? nil
     }
 
     /// Flat systems write no hierarchy keys, so their JSON is unchanged.
@@ -84,6 +88,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         if !barycentres.isEmpty { try c.encode(barycentres, forKey: .barycentres) }
         try c.encodeIfPresent(blackHole, forKey: .blackHole)
         if !belts.isEmpty { try c.encode(belts, forKey: .belts) }
+        try c.encodeIfPresent(variability, forKey: .variability)
     }
 
     /// Whether the system uses moons or pairs (needs `.planetsystem` version 2).

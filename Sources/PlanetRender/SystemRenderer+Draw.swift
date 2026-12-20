@@ -126,6 +126,13 @@ extension SystemRenderer {
         frame.camPos = SIMD3<Float>(camera.position)
         frame.starRadius = Float(SystemLayout.starRadius(solar: system.starRadiusSolar))
         frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK)
+        if let v = starState {
+            // Size and colour follow the pulsation; planets are lit by the
+            // current flux, softened (^0.7) so a 1.3 mag swing stays readable.
+            frame.starRadius *= Float(v.radius)
+            frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK + Float(v.temperatureOffsetK))
+                * Float(pow(v.luminosity, 0.7))
+        }
         if system.isHierarchical { buildOrbits() }
         let bodies = bodyUniforms()
         let n = bodies.count

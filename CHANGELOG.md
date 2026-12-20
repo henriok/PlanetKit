@@ -10,6 +10,22 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- Variable stars (#51): `StarVariability` on `PlanetSystem.variability`
+  (additive key; an unknown kind from a newer writer loads as a steady star).
+  Kinds: classical Cepheid and RR Lyrae (sawtooth: fast rise, slow decline),
+  Mira (smooth, large amplitude), semi-regular (Betelgeuse: main period plus
+  slower secondary) and eclipsing binary (Algol: deep primary, shallow
+  secondary). `state(phase:)` gives flux, temperature offset and radius;
+  `lightCurve(samples:)` feeds host graphs. Real periods are kept for labels;
+  the views show one cycle per `displayCycleSeconds` (4–12 s), independent of
+  the orbit clock. `SystemRenderer` scales the star's size, colour and the
+  planets' light (`variabilityTime`, `starState`); `StarSurfaceRenderer`
+  pulsates the photosphere's radius, temperature and surface brightness.
+  Presets: `StarVariability.deltaCephei`, `.rrLyrae`, `.mira`, `.betelgeuse`,
+  `.algol` and matching `PlanetSystem` systems.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added

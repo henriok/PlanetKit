@@ -1,0 +1,184 @@
+import Foundation
+
+/// Intrinsic or eclipsing variability of the system's star (#51). The model
+/// gives the star's state at a phase of its cycle; renderers map wall-clock
+/// time to phase (one cycle in `displayCycleSeconds`), since real periods
+/// span hours to years and would strobe or freeze at the system clock.
+public struct StarVariability: Codable, Sendable, Equatable {
+    public enum Kind: String, Codable, Sendable, CaseIterable {
+        /// Classical Cepheid: sawtooth (fast rise, slow decline), radius and T_eff pulsate.
+        case cepheid
+        /// RR Lyrae: sharper sawtooth, short period, ~1 mag.
+        case rrLyrae
+        /// Mira: smooth, very large visual amplitude, cool giant.
+        case mira
+        /// Semi-regular giant (Betelgeuse): main period, slower secondary, irregular.
+        case semiRegular
+        /// Eclipsing binary (Algol): a companion passes in front once per orbit.
+        case eclipsing
+    }
+
+    public var kind: Kind
+    /// Period in days (real value; shown in labels and light curves).
+    public var periodDays: Double
+    /// Peak-to-peak bolometric amplitude in magnitudes (luminosity ratio 10^(0.4·A)).
+    public var amplitudeMag: Double
+    /// Peak-to-peak temperature swing in kelvin (0 for eclipsing).
+    public var temperatureSwingK: Double
+    /// Peak-to-peak radius change as a fraction of the mean radius.
+    public var radiusSwing: Double
+    /// Eclipsing: depth of the primary (deep) and secondary eclipse as flux
+    /// fractions, and eclipse duration as a fraction of the period.
+    public var primaryDepth: Double
+    public var secondaryDepth: Double
+    public var eclipseWidth: Double
+    /// Seconds of wall clock per cycle in the views (presentation only).
+    public var displayCycleSeconds: Double
+
+    public init(kind: Kind, periodDays: Double, amplitudeMag: Double, temperatureSwingK: Double = 0,
+                radiusSwing: Double = 0, primaryDepth: Double = 0, secondaryDepth: Double = 0,
+                eclipseWidth: Double = 0.06, displayCycleSeconds: Double = 6) {
+        self.kind = kind
+        self.periodDays = max(periodDays, 1e-3)
+        self.amplitudeMag = max(amplitudeMag, 0)
+        self.temperatureSwingK = max(temperatureSwingK, 0)
+        self.radiusSwing = min(max(radiusSwing, 0), 1)
+        self.primaryDepth = min(max(primaryDepth, 0), 0.99)
+        self.secondaryDepth = min(max(secondaryDepth, 0), 0.99)
+        self.eclipseWidth = min(max(eclipseWidth, 0.005), 0.4)
+        self.displayCycleSeconds = max(displayCycleSeconds, 0.5)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case kind, periodDays, amplitudeMag, temperatureSwingK, radiusSwing, primaryDepth, secondaryDepth
+        case eclipseWidth, displayCycleSeconds
+    }
+
+    /// Only kind, period and amplitude are required.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func opt(_ k: CodingKeys, _ d: Double) throws -> Double { try c.decodeIfPresent(Double.self, forKey: k) ?? d }
+        self.init(kind: try c.decode(Kind.self, forKey: .kind), periodDays: try c.decode(Double.self, forKey: .periodDays),
+                  amplitudeMag: try c.decode(Double.self, forKey: .amplitudeMag),
+                  temperatureSwingK: try opt(.temperatureSwingK, 0), radiusSwing: try opt(.radiusSwing, 0),
+                  primaryDepth: try opt(.primaryDepth, 0), secondaryDepth: try opt(.secondaryDepth, 0),
+                  eclipseWidth: try opt(.eclipseWidth, 0.06), displayCycleSeconds: try opt(.displayCycleSeconds, 6))
+    }
+
+    /// State relative to the mean star: luminosity and radius factors and a
+    /// temperature offset. `luminosity` is the observed flux factor (eclipses dim it).
+    public struct State: Sendable, Equatable {
+        public var luminosity: Double
+        public var temperatureOffsetK: Double
+        public var radius: Double
+        /// Eclipsing only: where the companion sits, 0…1 along its orbit (0 = mid primary eclipse).
+        public var companionPhase: Double
+    }
+}
+
+public extension StarVariability {
+    /// Pulsation shape 0…1 (1 = maximum light) at `phase` 0…1.
+    /// Cepheid / RR Lyrae: rise over the first 25 % / 15 %, then decline.
+    func shape(phase x: Double) -> Double {
+        let p = x - floor(x)
+        switch kind {
+        case .cepheid, .rrLyrae:
+            let rise = kind == .cepheid ? 0.25 : 0.15
+            if p < rise { return 0.5 - 0.5 * cos(.pi * p / rise) }
+            let d = (p - rise) / (1 - rise)
+            return pow(1 - d, 1.6)
+        case .mira:
+            return 0.5 + 0.5 * cos(2 * .pi * p)
+        case .semiRegular:
+            // Main mode plus a slower, smaller secondary and a third ripple.
+            let v = 0.6 * cos(2 * .pi * p) + 0.25 * cos(2 * .pi * p * 0.37 + 1.3) + 0.15 * cos(2 * .pi * p * 2.7 + 0.4)
+            return 0.5 + 0.5 * v
+        case .eclipsing:
+            return 1
+        }
+    }
+
+    /// Eclipse dimming factor (1 = no eclipse) at `phase`.
+    func eclipseFactor(phase x: Double) -> Double {
+        let p = x - floor(x)
+        func dip(_ c: Double, _ depth: Double) -> Double {
+            var d = abs(p - c); d = min(d, 1 - d)
+            let h = eclipseWidth / 2
+            guard d < h else { return 0 }
+            // Limb-darkened-ish U shape: flat bottom, curved ingress/egress.
+            let u = d / h
+            return depth * (1 - pow(u, 4))
+        }
+        return 1 - dip(0, primaryDepth) - dip(0.5, secondaryDepth)
+    }
+
+    func state(phase: Double) -> State {
+        let p = phase - floor(phase)
+        if kind == .eclipsing {
+            return State(luminosity: eclipseFactor(phase: p), temperatureOffsetK: 0, radius: 1, companionPhase: p)
+        }
+        let s = shape(phase: p)
+        // Magnitudes are logarithmic: mean light sits at half the amplitude.
+        let lum = pow(10, 0.4 * amplitudeMag * (s - 0.5))
+        // Radius lags light by ~a quarter cycle in Cepheids (max radius near
+        // mean light on the decline); a cosine lag keeps it simple.
+        let rPhase = shape(phase: p - 0.25)
+        return State(luminosity: lum, temperatureOffsetK: temperatureSwingK * (s - 0.5),
+                     radius: 1 + radiusSwing * (rPhase - 0.5), companionPhase: 0)
+    }
+
+    /// Phase at `seconds` of wall clock (one cycle per `displayCycleSeconds`).
+    func displayPhase(seconds: Double) -> Double {
+        let x = seconds / displayCycleSeconds
+        return x - floor(x)
+    }
+
+    /// Light curve for host UIs: `samples` relative fluxes over one cycle.
+    func lightCurve(samples: Int = 128) -> [Double] {
+        (0..<max(samples, 2)).map { state(phase: Double($0) / Double(max(samples, 2))).luminosity }
+    }
+
+    // MARK: Presets
+
+    /// δ Cephei: P = 5.366 d, ~0.8 mag V (≈0.5 bolometric), 5500–6800 K, ±~7 % radius.
+    static let deltaCephei = StarVariability(kind: .cepheid, periodDays: 5.366, amplitudeMag: 0.5,
+                                             temperatureSwingK: 1100, radiusSwing: 0.15)
+    /// RR Lyrae: P = 0.567 d, ~1 mag, ~6100–7400 K.
+    static let rrLyrae = StarVariability(kind: .rrLyrae, periodDays: 0.567, amplitudeMag: 0.8,
+                                         temperatureSwingK: 1200, radiusSwing: 0.1, displayCycleSeconds: 4)
+    /// Mira (ο Ceti): P = 332 d, visual swing ~6 mag but ~1 mag bolometric
+    /// (most of the visual change is TiO absorption and the cooling shift).
+    static let mira = StarVariability(kind: .mira, periodDays: 332, amplitudeMag: 1.0,
+                                      temperatureSwingK: 700, radiusSwing: 0.2, displayCycleSeconds: 10)
+    /// Betelgeuse: semi-regular, main period ~400 d, ~0.5–1 mag.
+    static let betelgeuse = StarVariability(kind: .semiRegular, periodDays: 420, amplitudeMag: 0.6,
+                                            temperatureSwingK: 150, radiusSwing: 0.1, displayCycleSeconds: 12)
+    /// Algol: P = 2.867 d, primary eclipse to ~32 % light (≈1.3 mag), shallow secondary.
+    static let algol = StarVariability(kind: .eclipsing, periodDays: 2.867, amplitudeMag: 1.3,
+                                       primaryDepth: 0.68, secondaryDepth: 0.05, eclipseWidth: 0.08)
+}
+
+public extension PlanetSystem {
+    private static func variable(_ name: String, t: Float, r: Double, l: Double, m: Double, cls: String,
+                                 _ v: StarVariability) -> PlanetSystem {
+        var s = PlanetSystem(name: name, starId: name, starTemperatureK: t, starRadiusSolar: r,
+                             starLuminositySolar: l, starMassSolar: m, spectralClass: cls, bodies: [])
+        s.variability = v
+        return s
+    }
+    /// δ Cephei (F5Ib–G1Ib), the prototype Cepheid.
+    static var deltaCephei: PlanetSystem { variable("δ Cephei", t: 6000, r: 44.5, l: 2000, m: 4.5, cls: "F5Ib", .deltaCephei) }
+    /// RR Lyrae (A8–F7), the prototype of its class.
+    static var rrLyrae: PlanetSystem { variable("RR Lyrae", t: 6800, r: 5.1, l: 49, m: 0.65, cls: "A8V", .rrLyrae) }
+    /// Mira (M7IIIe), the prototype long-period variable.
+    static var mira: PlanetSystem { variable("Mira", t: 2900, r: 330, l: 8400, m: 1.2, cls: "M7IIIe", .mira) }
+    /// Betelgeuse (M1–2Ia), a semi-regular red supergiant.
+    static var betelgeuse: PlanetSystem { variable("Betelgeuse", t: 3600, r: 764, l: 126_000, m: 18, cls: "M1Ia", .betelgeuse) }
+    /// Algol A (B8V), eclipsed by its K subgiant companion every 2.87 days.
+    static var algol: PlanetSystem { variable("Algol", t: 12_500, r: 2.73, l: 182, m: 3.17, cls: "B8V", .algol) }
+
+    /// Star state now, if variable (`seconds` of wall clock, see `displayPhase`).
+    func variableState(seconds: Double) -> StarVariability.State? {
+        variability.map { $0.state(phase: $0.displayPhase(seconds: seconds)) }
+    }
+}
