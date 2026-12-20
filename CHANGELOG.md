@@ -10,6 +10,31 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-20
+
+### Added
+
+- Variable stars (#51): `StarVariability` on `PlanetSystem.variability`
+  (additive key; an unknown kind from a newer writer loads as a steady star).
+  Kinds: classical Cepheid and RR Lyrae (sawtooth: fast rise, slow decline),
+  Mira (smooth, large amplitude), semi-regular (Betelgeuse: main period plus
+  slower secondary) and eclipsing binary (Algol: deep primary, shallow
+  secondary). `state(phase:)` gives flux, temperature offset and radius;
+  `lightCurve(samples:)` feeds host graphs. Real periods are kept for labels;
+  the views show one cycle per `displayCycleSeconds` (4–12 s), independent of
+  the orbit clock. `SystemRenderer` scales the star's size, colour and the
+  planets' light (`variabilityTime`, `starState`); `StarSurfaceRenderer`
+  pulsates the photosphere's radius, temperature and surface brightness.
+  Presets: `StarVariability.deltaCephei`, `.rrLyrae`, `.mira`, `.betelgeuse`,
+  `.algol` and matching `PlanetSystem` systems.
+- Eclipsing companions are drawn (#51): `StarVariability` gains
+  `companionRadiusRatio`, `companionTemperatureK`, `separationRadii` and
+  `inclinationDeg`, with `hasCompanion` and `companionOffset(phase:)`. The
+  star close-up ray-traces the companion as a limb-darkened sphere that
+  physically covers the primary (Algol's partial eclipse, i = 98.6°) with a
+  faint reflection effect; the system view draws it as a second, cooler star
+  billboard on its orbit. Algol B: K0IV, 3.48 R☉, 4500 K at a = 14 R☉.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added
@@ -373,7 +398,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.12.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.13.0...main
+[0.13.0]: https://github.com/henriok/PlanetKit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/henriok/PlanetKit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/henriok/PlanetKit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/henriok/PlanetKit/compare/v0.9.0...v0.10.0

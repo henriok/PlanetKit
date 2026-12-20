@@ -21,8 +21,10 @@ struct StarGPUParams {
     var seed: Float = 1
     var coronaGain: Float = 1
     var detail: Float = 1
-    var pad0: Float = 0
+    var compRadius: Float = 0        // companion radius in primary radii, 0 = none
     var pad1: Float = 0
+    var compPos = SIMD3<Float>()     // companion centre, primary radii (16 B, like Metal float3)
+    var compColor = SIMD3<Float>()
 }
 
 /// Orbit camera around a star, distance in star radii.

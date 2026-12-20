@@ -126,6 +126,13 @@ extension SystemRenderer {
         frame.camPos = SIMD3<Float>(camera.position)
         frame.starRadius = Float(SystemLayout.starRadius(solar: system.starRadiusSolar))
         frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK)
+        if let v = starState {
+            // Size and colour follow the pulsation; planets are lit by the
+            // current flux, softened (^0.7) so a 1.3 mag swing stays readable.
+            frame.starRadius *= Float(v.radius)
+            frame.starColor = StarColor.rgb(kelvin: system.starTemperatureK + Float(v.temperatureOffsetK))
+                * Float(pow(v.luminosity, 0.7))
+        }
         if system.isHierarchical { buildOrbits() }
         let bodies = bodyUniforms()
         let n = bodies.count
@@ -179,6 +186,19 @@ extension SystemRenderer {
             var bb = billboard()
             enc.setVertexBytes(&bb, length: MemoryLayout<float4x4>.stride, index: 3)
             enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+            if let (pos, radius, color) = companionBillboard(primaryRadius: frame.starRadius) {
+                // Second star billboard; the frame is restored for the rings and halos.
+                var cf = frame
+                cf.starRadius = radius
+                cf.starColor = color
+                enc.setVertexBytes(&cf, length: MemoryLayout<SysFrame>.stride, index: 1)
+                enc.setFragmentBytes(&cf, length: MemoryLayout<SysFrame>.stride, index: 1)
+                bb.columns.3 = SIMD4(pos, 1)
+                enc.setVertexBytes(&bb, length: MemoryLayout<float4x4>.stride, index: 3)
+                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                enc.setVertexBytes(&frame, length: MemoryLayout<SysFrame>.stride, index: 1)
+                enc.setFragmentBytes(&frame, length: MemoryLayout<SysFrame>.stride, index: 1)
+            }
         }
         if n > 0, maps != nil {
             enc.setRenderPipelineState(pso.ring)
@@ -200,6 +220,15 @@ extension SystemRenderer {
                                       indexBuffer: sphereIndices, indexBufferOffset: 0, instanceCount: n)
         }
         enc.endEncoding()
+    }
+
+    /// Eclipsing companion (#51) in scene units: position, display radius and
+    /// colour (dimmer by its temperature, T⁴ softened like the primary).
+    func companionBillboard(primaryRadius: Float) -> (SIMD3<Float>, Float, SIMD3<Float>)? {
+        guard let v = system.variability, let st = starState, let off = v.companionOffset(phase: st.companionPhase) else { return nil }
+        let rel = pow(v.companionTemperatureK / Double(system.starTemperatureK), 4)
+        let color = StarColor.rgb(kelvin: Float(v.companionTemperatureK)) * Float(pow(rel, 0.5))
+        return (SIMD3<Float>(off) * primaryRadius, primaryRadius * Float(v.companionRadiusRatio), color)
     }
 
     var markerSegments: Int { 24 }

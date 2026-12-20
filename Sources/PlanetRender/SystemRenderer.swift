@@ -70,6 +70,11 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public var showHabitableZone = false
     /// Strength of the habitable-zone overlay (presentation only).
     public var habitableZoneIntensity: Float = 0.05
+    /// Wall-clock seconds for variable stars (#51): one cycle per
+    /// `StarVariability.displayCycleSeconds`, independent of `yearsPerSecond`.
+    public var variabilityTime: Double = 0
+    /// Current state of a variable star, nil for a steady one.
+    public var starState: StarVariability.State? { system.variableState(seconds: variabilityTime) }
     /// Body the camera follows, or nil for the star.
     public var focus: Int? { didSet { focusBlend = 0 } }
     public internal(set) var fps: Double = 0
@@ -296,6 +301,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// The `MTKView` path calls this each frame; in host mode the host does.
     public func advance(dt: Double) {
         years += dt * yearsPerSecond
+        variabilityTime += dt
         spin += dt * spinPerSecond
         if focusBlend < 1 { focusBlend = min(1, focusBlend + dt * 1.5) }
         let goal = focus.flatMap { $0 < system.bodies.count ? displayPosition($0) : nil } ?? .zero
