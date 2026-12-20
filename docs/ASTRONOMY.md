@@ -126,9 +126,12 @@ dwarfs, and gives an approximate spectral class. Details:
 - **Limb darkening**: the disc is dimmer and redder towards its edge.
 - **Differential rotation**: the equator turns faster than the poles.
 - **Flares**: short, intense brightenings near active regions.
-- **Chromosphere, prominences and corona**: a thin red H-alpha rim, magnetic
-  loops arching off the limb, and a corona with equatorial streamers and
-  polar plumes.
+- **Chromosphere, prominences and corona**: a thin red H-alpha rim, a
+  corona with equatorial streamers and polar plumes, and prominences:
+  bundles of magnetic loops anchored on the surface in the spot belts
+  (active regions) or the polar crown (long, tall quiescent ones). They
+  turn with the star's differential rotation, glow red above the limb and
+  show as dark filaments where they lie in front of the disc.
 
 `StarSurface.typical(temperatureK:)` picks a fitting activity level for the
 spectral type: very active M dwarfs, a Sun-like cycle for G and K stars and

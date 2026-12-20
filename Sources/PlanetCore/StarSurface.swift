@@ -83,8 +83,9 @@ public struct StarSurface: Codable, Sendable, Equatable {
         return Int((activity * 14 * cycle).rounded())
     }
 
-    /// Prominences shown on the limb (up to 6).
+    /// Prominence loops anchored on the surface (up to 10, about half of
+    /// them on the far side at any time).
     public var prominenceCount: Int {
-        Int((activity * 6).rounded())
+        Int((activity * 10).rounded())
     }
 }

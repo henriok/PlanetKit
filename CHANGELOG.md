@@ -11,6 +11,15 @@ Depend on PlanetKit with `from: "0.5.0"`.
 ## [Unreleased]
 
 ### Changed
+- Star close-up: prominences are 3D loops anchored on the surface instead
+  of flat arches painted on the limb. Each is a bundle of three tilted,
+  twisted field-line strands in the spot belts or the polar crown, turning
+  with the differential rotation and slowly breathing. Above the limb they
+  glow in H-alpha; in front of the disc they absorb and show as dark
+  filaments. Up to 10 per star (was 6), since about half are on the far
+  side.
+
+### Changed
 - Documentation rewritten to describe the current state: a new README, a
   tour of every rendered object and effect with images
   (`docs/ASTRONOMY.md`, `docs/images/`), a feature-based

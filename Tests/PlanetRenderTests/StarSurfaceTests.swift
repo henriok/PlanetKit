@@ -99,6 +99,32 @@ private func centre(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>]), 
     #expect(red > 20, "red limb features expected, got \(red)")
 }
 
+/// Prominences are loops anchored on the surface: they turn with the star,
+/// so after part of a rotation the red light above the limb has moved, and
+/// loops in front of the disc show as dark filaments.
+@Test @MainActor func prominencesRotateWithTheStar() throws {
+    guard let r = try star(5772) else { return }
+    r.camera.distanceRadii = 4.5
+    r.surface.activity = 1; r.surface.cyclePhase = 0.5
+    func limbRed(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>])) -> [Bool] {
+        let rPx = Double(img.h) / 2 * tan(asin(1 / 4.5)) / tan(20 * .pi / 180)
+        var out: [Bool] = []
+        for y in 0..<img.h { for x in 0..<img.w {
+            let dx = Double(x - img.w / 2), dy = Double(y - img.h / 2)
+            let d = (dx * dx + dy * dy).squareRoot() / rPx
+            let c = img.rgb[y * img.w + x]
+            out.append(d > 1.06 && d < 1.4 && c.x > c.z * 1.4 && c.x > 40)
+        } }
+        return out
+    }
+    let a = limbRed(lum(try r.capture(width: 256, height: 256)))
+    r.advance(dt: r.surface.rotationPeriodSeconds * 0.2)
+    let b = limbRed(lum(try r.capture(width: 256, height: 256)))
+    let both = zip(a, b).filter { $0 && $1 }.count, either = zip(a, b).filter { $0 || $1 }.count
+    #expect(a.filter { $0 }.count > 20, "tall prominences above the limb")
+    #expect(Double(both) < Double(either) * 0.6, "prominences moved with the rotation: \(both) of \(either) unchanged")
+}
+
 /// A flare brightens the disc while it lasts; the clock and seed are stable.
 @Test @MainActor func flaresComeAndGo() throws {
     guard let r = try star(3200) else { return }
