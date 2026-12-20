@@ -10,6 +10,14 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Changed
+- Documentation rewritten to describe the current state: a new README, a
+  tour of every rendered object and effect with images
+  (`docs/ASTRONOMY.md`, `docs/images/`), a feature-based
+  `docs/INTEGRATION.md`, and the project's background moved to
+  `docs/HISTORY.md`. The black-hole proposal (`docs/black-hole-rendering.md`)
+  is folded into the history.
+
 ## [0.13.0] - 2026-12-20
 
 Host integration guide for everything since 0.9: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
