@@ -8,6 +8,8 @@ struct SystemPipelines {
     let ring: MTLRenderPipelineState
     let star: MTLRenderPipelineState
     let orbit: MTLRenderPipelineState
+    let belt: MTLRenderPipelineState
+    let band: MTLRenderPipelineState
     let depthWrite: MTLDepthStencilState
     let depthRead: MTLDepthStencilState
 
@@ -42,6 +44,8 @@ struct SystemPipelines {
         ring = try make("sysRingVertex", "sysRingFragment", blend: .premultiplied)
         star = try make("sysStarVertex", "sysStarFragment", blend: .additive)
         orbit = try make("sysOrbitVertex", "sysOrbitFragment", blend: .premultiplied)
+        belt = try make("sysBeltVertex", "sysBeltFragment", blend: .additive)
+        band = try make("sysBandVertex", "sysBandFragment", blend: .additive)
         let dw = MTLDepthStencilDescriptor()
         dw.depthCompareFunction = .greater   // reversed-Z
         dw.isDepthWriteEnabled = true

@@ -10,6 +10,25 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- Asteroid belts, Kuiper belts and debris disks (#46): `AsteroidBelt` on
+  `PlanetSystem.belts` (inner/outer AU, composition rocky/icy/dusty,
+  inclination and eccentricity spread, mass, display count) with Kirkwood gaps
+  at mean-motion resonances with a named planet. `BeltParticles` samples
+  deterministic Kepler orbits; `SystemRenderer` draws them as GPU-propagated
+  points plus a faint dust band (`showBelts`, ~1 ms/frame for Sol's two
+  belts). Presets: `AsteroidBelt.mainBelt`, `.kuiperBelt`, `.fomalhautRing`,
+  `PlanetSystem.solWithBelts`, `PlanetSystem.fomalhaut`. The `belts` key is
+  additive: files stay at their current version and older readers ignore it.
+- Habitable zone (`HabitableZone`, `PlanetSystem.habitableZone`) after
+  Kopparapu et al. (2014): optimistic (recent Venus / early Mars) and
+  conservative (runaway / maximum greenhouse) limits from L and T_eff, plus
+  `habitability(au:)`. `SystemRenderer.showHabitableZone` draws it as a soft
+  annulus in the ecliptic, warm→green→cool from the inner to the outer edge,
+  with thin lines at the conservative limits (off by default;
+  `habitableZoneIntensity`).
+
 ## [0.11.0] - 2026-12-20
 
 ### Added

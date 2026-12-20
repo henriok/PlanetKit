@@ -160,6 +160,7 @@ extension SystemRenderer {
                 enc.drawPrimitives(type: .lineStrip, vertexStart: i * (orbitSegments + 1), vertexCount: orbitSegments + 1)
             }
         }
+        encodeBelts(enc, pso: pso)
         // Tiny bodies: a faint screen-space ring keeps them findable without
         // inflating their sphere (#36).
         let marks = markerRings(size: size)
