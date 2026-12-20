@@ -1,0 +1,45 @@
+import Metal
+import PlanetCore
+import simd
+
+/// GPU parameters for StarShaders (layout matches `StarParams` in Metal).
+struct StarGPUParams {
+    var invViewProj = float4x4(1)
+    var camPos = SIMD3<Float>(0, 0, 3)
+    var time: Float = 0
+    var color = SIMD3<Float>(1, 1, 1)
+    var rotation: Float = 0
+    var activity: Float = 0.5
+    var differential: Float = 0.2
+    var granScale: Float = 1
+    var convective: Float = 1
+    var spotLat: Float = 0.4
+    var spotCount: Int32 = 0
+    var promCount: Int32 = 0
+    var flare: Float = 0
+    var flarePos = SIMD3<Float>(1, 0, 0)
+    var seed: Float = 1
+    var coronaGain: Float = 1
+    var detail: Float = 1
+    var pad0: Float = 0
+    var pad1: Float = 0
+}
+
+/// Orbit camera around a star, distance in star radii.
+public struct StarCamera: Sendable {
+    /// Distances `zoom` keeps to, in star radii.
+    public static let distanceRange: ClosedRange<Double> = 1.15...200
+    public var yaw = 0.3
+    public var pitch = 0.2
+    public var distanceRadii = 4.5
+
+    public init() {}
+
+    public var position: SIMD3<Double> {
+        SIMD3(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw)) * distanceRadii
+    }
+
+    public mutating func zoom(_ factor: Double) {
+        distanceRadii = min(Self.distanceRange.upperBound, max(Self.distanceRange.lowerBound, distanceRadii * factor))
+    }
+}

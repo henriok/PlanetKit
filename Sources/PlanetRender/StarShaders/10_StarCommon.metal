@@ -1,0 +1,78 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// Close-up star (#47): a ray-cast photosphere with limb darkening,
+// granulation, sunspots (umbra + penumbra), faculae and differential
+// rotation, plus prominences, chromosphere and corona outside the limb.
+// Procedural only (no textures). Output is linear HDR (PostProcessor).
+
+struct StarParams {
+    float4x4 invViewProj;
+    float3 camPos;          // star radii, star at the origin
+    float time;             // seconds (granulation, flares)
+    float3 color;           // blackbody hue of the photosphere
+    float rotation;         // equatorial rotation angle (radians)
+    float activity;
+    float differential;     // k in Ω(φ) = Ω_eq (1 − k sin²φ)
+    float granScale;        // cell size relative to solar
+    float convective;       // 0 or 1
+    float spotLat;          // mean spot belt latitude (radians)
+    int spotCount;
+    int promCount;
+    float flare;            // 0…1 flare brightness now
+    float3 flarePos;        // unit vector on the surface
+    float seed;
+    float coronaGain;
+    float detail;           // 0 far (smooth disc) … 1 close
+    float pad0;
+    float pad1;
+};
+
+struct StarOut { float4 position [[position]]; float2 ndc; };
+
+vertex StarOut starSurfaceVertex(uint vid [[vertex_id]]) {
+    float2 p = float2((vid << 1) & 2, vid & 2) * 2.0 - 1.0;
+    StarOut o;
+    o.position = float4(p, 0, 1);
+    o.ndc = p;
+    return o;
+}
+
+inline float sh(float3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+inline float snoise(float3 x) {
+    float3 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(sh(i), sh(i + float3(1, 0, 0)), f.x), mix(sh(i + float3(0, 1, 0)), sh(i + float3(1, 1, 0)), f.x), f.y),
+               mix(mix(sh(i + float3(0, 0, 1)), sh(i + float3(1, 0, 1)), f.x), mix(sh(i + float3(0, 1, 1)), sh(i + float3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+inline float fbm(float3 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { s += a * snoise(p); p = p * 2.03 + 1.7; a *= 0.5; }
+    return s;
+}
+
+// Granulation: Voronoi-like convection cells. Bright cell centres (hot
+// rising gas), dark narrow lanes (cool sinking gas). Returns about 0.85…1.1.
+inline float granulation(float3 p, float scale, float time) {
+    float3 q = p * (60.0 / scale);
+    float3 i = floor(q), f = fract(q);
+    float d1 = 8.0, d2 = 8.0;
+    for (int z = -1; z <= 1; z++)
+    for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+        float3 g = float3(x, y, z);
+        float3 h = float3(sh(i + g), sh(i + g + 7.1), sh(i + g + 13.7));
+        // Cells evolve on ~10 min solar time scales; here a few seconds.
+        float3 o = 0.5 + 0.4 * sin(time * 0.35 + 6.2831 * h);
+        float d = length(g + o - f);
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+    }
+    float lane = smoothstep(0.0, 0.22, d2 - d1);
+    return 0.86 + 0.22 * lane * (1.0 - 0.35 * d1);
+}
