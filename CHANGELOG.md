@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
 ### Added
 
 - Asteroid belts, Kuiper belts and debris disks (#46): `AsteroidBelt` on
@@ -371,7 +373,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.11.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.12.0...main
+[0.12.0]: https://github.com/henriok/PlanetKit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/henriok/PlanetKit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/henriok/PlanetKit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/henriok/PlanetKit/compare/v0.8.2...v0.9.0
