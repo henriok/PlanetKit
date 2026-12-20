@@ -46,6 +46,9 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
 | `showsHabitableMarkers` | `true` | The green markers alone; `false` keeps the zone, hides the rings |
 | `habitableZoneIntensity` | `0.05` | Overlay strength |
 | `body(at:viewSize:)` | — | Planet or moon under the cursor |
+| `focus(on: SystemFocus?)` | — | Follow a body or a barycentre (`.barycentre("pluto-charon")`) |
+| `barycentre(at:viewSize:)` | — | Barycentre under the cursor |
+| `observedStarFlux` | — | Star flux as the camera sees it (eclipses depend on direction) |
 | `belt(at:viewSize:)` | — | Belt index under the cursor (check bodies first) |
 | `isInHabitableZone(at:viewSize:)` | — | Zone under the cursor (only when shown) |
 | `eclipticAU(at:viewSize:)` | — | Distance from the star under the cursor, for labels |

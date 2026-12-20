@@ -27,6 +27,32 @@ import simd
         }
     }
 
+    /// #56: the camera holds on the barycentre, frames both components, and
+    /// a click on the pair's centre selects it.
+    @Test func focusOnBarycentre() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let r = try SystemRenderer(device: device, system: .plutoCharon, mapWidth: 64)
+        r.focus(on: .barycentre("pluto-charon"))
+        #expect(r.focusTarget == .barycentre("pluto-charon") && r.focus == nil)
+        for _ in 0..<40 { r.advance(dt: 0.1) }
+        let bary = SystemLayout.displayPosition(ofId: "pluto-charon", in: r.system, years: r.years)
+        #expect(simd_distance(r.camera.target, bary) < 1e-6, "camera stays on the barycentre")
+        // Both components inside the frame, neither at the very edge.
+        let size = CGSize(width: 1280, height: 800)
+        let vp = r.viewProjection(size: size)
+        for i in 0..<2 {
+            let c = vp * SIMD4<Float>(SIMD3<Float>(try #require(r.position(ofBody: i))), 1)
+            #expect(c.w > 0 && abs(c.x / c.w) < 0.8 && abs(c.y / c.w) < 0.8, "component \(i) in view")
+        }
+        #expect(r.barycentre(at: CGPoint(x: 640, y: 400), viewSize: size) == "pluto-charon")
+        #expect(r.barycentre(at: CGPoint(x: 20, y: 20), viewSize: size) == nil)
+        // A body focus replaces it; unknown ids frame the system.
+        r.focus(on: .body(1))
+        #expect(r.focusTarget == .body(1))
+        r.focus(on: .barycentre("nope"))
+        #expect(r.focusTarget == nil)
+    }
+
     /// #37: rendered in isolation, the small moons show no blue ocean pixels.
     @Test(arguments: ["Styx", "Nix", "Kerberos", "Hydra"])
     func smallMoonsHaveNoOceans(name: String) throws {

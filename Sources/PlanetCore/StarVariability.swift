@@ -166,6 +166,52 @@ public extension StarVariability {
         (0..<max(samples, 2)).map { state(phase: Double($0) / Double(max(samples, 2))).luminosity }
     }
 
+    /// Direction from the system to the observer the built-in light curve is
+    /// defined for (Earth's line of sight, +z in the star's frame).
+    static let observerDirection = SIMD3<Double>(0, 0, 1)
+
+    /// Flux (1 = out of eclipse) seen from `viewDirection` (system towards
+    /// the viewer, any length) at `phase` (#54). An eclipsing pair with a
+    /// companion is computed from the overlap of the two discs (uniform
+    /// discs, surface brightness ∝ T⁴, `primaryTemperatureK` for the
+    /// primary), so a camera off the orbital plane sees no eclipse. Other
+    /// kinds return the light curve. `PlanetSystem.observedStarFlux` fills
+    /// in the temperature.
+    func observedFlux(phase: Double, viewDirection: SIMD3<Double>, primaryTemperatureK: Double) -> Double {
+        let p = phase - floor(phase)
+        guard kind == .eclipsing else { return state(phase: p).luminosity }
+        guard hasCompanion, let off = companionOffset(phase: p), simd_length(viewDirection) > 0 else {
+            return eclipseFactor(phase: p)
+        }
+        let v = simd_normalize(viewDirection)
+        let rc = companionRadiusRatio
+        let d = simd_length(off - v * simd_dot(off, v))
+        let overlap = Self.discOverlap(1, rc, d)
+        // Surface brightness: primary 1, companion (Tc/Tp)⁴.
+        let sb = primaryTemperatureK > 0 ? pow(companionTemperatureK / primaryTemperatureK, 4) : 0
+        let lp = Double.pi, lc = Double.pi * rc * rc * sb
+        // Companion in front hides primary area; behind, it is hidden itself.
+        let hidden = simd_dot(off, v) > 0 ? overlap : overlap * sb
+        return (lp + lc - hidden) / (lp + lc)
+    }
+
+    /// `observedFlux` over one cycle, for a light curve that matches the view.
+    func lightCurve(samples: Int = 128, viewDirection: SIMD3<Double>, primaryTemperatureK: Double) -> [Double] {
+        let n = max(samples, 2)
+        return (0..<n).map { observedFlux(phase: Double($0) / Double(n), viewDirection: viewDirection,
+                                          primaryTemperatureK: primaryTemperatureK) }
+    }
+
+    /// Area where two discs (radii r1, r2, centres d apart) overlap.
+    static func discOverlap(_ r1: Double, _ r2: Double, _ d: Double) -> Double {
+        if d >= r1 + r2 { return 0 }
+        if d <= abs(r1 - r2) { return Double.pi * pow(min(r1, r2), 2) }
+        let a = r1 * r1 * acos(min(max((d * d + r1 * r1 - r2 * r2) / (2 * d * r1), -1), 1))
+        let b = r2 * r2 * acos(min(max((d * d + r2 * r2 - r1 * r1) / (2 * d * r2), -1), 1))
+        let c = 0.5 * ((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)).squareRoot()
+        return a + b - c
+    }
+
     // MARK: Presets
 
     /// δ Cephei: P = 5.366 d, ~0.8 mag V (≈0.5 bolometric), 5500–6800 K, ±~7 % radius.
@@ -217,5 +263,12 @@ public extension PlanetSystem {
     /// Star state now, if variable (`seconds` of wall clock, see `displayPhase`).
     func variableState(seconds: Double) -> StarVariability.State? {
         variability.map { $0.state(phase: $0.displayPhase(seconds: seconds)) }
+    }
+
+    /// Star flux seen from `viewDirection` at `seconds` (#54), nil when
+    /// steady. Matches what a camera looking along −viewDirection sees.
+    func observedStarFlux(seconds: Double, viewDirection: SIMD3<Double>) -> Double? {
+        variability.map { $0.observedFlux(phase: $0.displayPhase(seconds: seconds), viewDirection: viewDirection,
+                                          primaryTemperatureK: Double(starTemperatureK)) }
     }
 }

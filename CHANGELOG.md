@@ -20,6 +20,25 @@ Depend on PlanetKit with `from: "0.5.0"`.
   the same (#58).
 - `SystemRenderer.showsHabitableMarkers` (default `true`) hides the green
   rings around bodies in the habitable zone and keeps the zone (#57).
+- Focus on a barycentre (#56): `SystemFocus` (`.body(i)` / `.barycentre(id)`),
+  `focus(on: SystemFocus?, includeMoons:)` holds the camera on e.g.
+  Pluto–Charon with a distance that fits the pair, `focusTarget`, and a
+  `barycentre(at:viewSize:)` hit test. `focus(on: Int?)` is unchanged.
+- Eclipse as seen from any direction (#54):
+  `StarVariability.observedFlux(phase:viewDirection:primaryTemperatureK:)`
+  and `lightCurve(samples:viewDirection:primaryTemperatureK:)` (disc overlap),
+  `PlanetSystem.observedStarFlux(seconds:viewDirection:)`,
+  `SystemRenderer.observedStarFlux` for the current camera, and
+  `StarVariability.observerDirection` (+z) for the built-in light curve.
+
+### Fixed
+- System view, eclipsing binaries (#54): the companion now covers the
+  primary when it is in front of it as seen from the camera, instead of
+  adding light, and the primary is no longer dimmed by the +z light curve
+  whatever the view. Planets are lit by the uneclipsed star.
+- System view, pulsating stars (#55): brightness follows the light curve
+  (disc and halo scale with flux), so the brightest frame is the light
+  maximum; the radius pulsation is kept but softened.
 
 ## [0.14.1] - 2026-12-20
 

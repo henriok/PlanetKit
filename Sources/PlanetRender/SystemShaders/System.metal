@@ -10,6 +10,7 @@ struct SysFrame {
     float starRadius;
     float3 starColor;
     float exposure;
+    float starFlux;     // extra billboard brightness (variable stars, #55)
 };
 
 struct SysBody {
@@ -182,8 +183,11 @@ fragment float4 sysStarFragment(StarOut in [[stage_in]], constant SysFrame &Fr [
     // Displayed colour = StarColor.display (shared with the close-ups);
     // Fr.starColor stays the physical light colour for the planets.
     // Flat glowing disc that runs into its halo: `systemStar` in StarLook.swift.
-    float3 c = systemStar(length(in.q), starTint(Fr.starColor), Fr.exposure);
-    return float4(sysOut(c), 0);
+    float r = length(in.q);
+    float3 c = systemStar(r, starTint(Fr.starColor) * Fr.starFlux, Fr.exposure);
+    // Premultiplied: the disc is opaque (an eclipsing companion in front
+    // covers the primary, #54), the halo adds light.
+    return float4(sysOut(c), r < 1.0 ? 1.0 : 0.0);
 }
 
 // Orbits: thin line strips, faded.

@@ -42,7 +42,7 @@ struct SystemPipelines {
         sphere = try make("sysSphereVertex", "sysSphereFragment", blend: .opaque)
         halo = try make("sysSphereVertex", "sysHaloFragment", blend: .additive)
         ring = try make("sysRingVertex", "sysRingFragment", blend: .premultiplied)
-        star = try make("sysStarVertex", "sysStarFragment", blend: .additive)
+        star = try make("sysStarVertex", "sysStarFragment", blend: .premultiplied)
         orbit = try make("sysOrbitVertex", "sysOrbitFragment", blend: .premultiplied)
         belt = try make("sysBeltVertex", "sysBeltFragment", blend: .additive)
         band = try make("sysBandVertex", "sysBandFragment", blend: .additive)

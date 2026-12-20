@@ -3,6 +3,14 @@ import MetalKit
 import PlanetCore
 import simd
 
+/// What the system view's camera follows (#56).
+public enum SystemFocus: Sendable, Equatable {
+    /// A body, by index in `system.bodies`.
+    case body(Int)
+    /// A barycentre, by `Barycentre.id` (e.g. "pluto-charon").
+    case barycentre(String)
+}
+
 /// Camera for the system view: orbits the star (or a focused planet).
 public struct SystemCamera: Sendable {
     public var yaw: Double = 0.8
@@ -32,6 +40,8 @@ struct SysFrame {
     var starRadius: Float = 1
     var starColor = SIMD3<Float>(1, 1, 1)
     var exposure: Float = 1
+    /// Extra brightness of the star billboard on top of `starColor` (#55).
+    var starFlux: Float = 1
 }
 
 struct SysBody {
@@ -79,8 +89,23 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public var variabilityTime: Double = 0
     /// Current state of a variable star, nil for a steady one.
     public var starState: StarVariability.State? { system.variableState(seconds: variabilityTime) }
-    /// Body the camera follows, or nil for the star.
-    public var focus: Int? { didSet { focusBlend = 0 } }
+    /// Star flux as this camera sees it now (#54), nil for a steady star:
+    /// for an eclipsing pair the overlap of the two discs from the camera's
+    /// direction, otherwise the light curve. `StarVariability.lightCurve(
+    /// samples:viewDirection:primaryTemperatureK:)` gives the matching curve.
+    public var observedStarFlux: Double? {
+        system.observedStarFlux(seconds: variabilityTime, viewDirection: camera.position)
+    }
+    /// Body the camera follows, or nil for the star (or a barycentre, see
+    /// `focusTarget`). Setting it clears a barycentre focus.
+    public var focus: Int? { didSet { focusBlend = 0; if focus != nil { focusedBarycentre = nil } } }
+    /// Barycentre id the camera follows (#56), set by `focus(on: SystemFocus)`.
+    public internal(set) var focusedBarycentre: String? { didSet { focusBlend = 0 } }
+    /// What the camera follows now: a body, a barycentre, or nil for the star.
+    public var focusTarget: SystemFocus? {
+        if let id = focusedBarycentre { return .barycentre(id) }
+        return focus.map { .body($0) }
+    }
     public internal(set) var fps: Double = 0
     /// Time to build all summaries, in milliseconds (last `setSystem` / `loadSystem`).
     public internal(set) var buildMs: Double = 0
@@ -250,8 +275,74 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         focus = i
     }
 
+    /// Focuses a body or a barycentre (#56). For a barycentre the camera
+    /// holds on the pair's centre at a distance that fits its children's
+    /// local orbits (the components, plus moons with `includeMoons`).
+    /// Unknown ids and nil frame the whole system.
+    public func focus(on target: SystemFocus?, distance: Double? = nil, includeMoons: Bool = false) {
+        switch target {
+        case .body(let i)?: focus(on: i, distance: distance)
+        case .barycentre(let id)? where system.barycentres.contains(where: { $0.id == id }):
+            let p = SystemLayout.displayPosition(ofId: id, in: system, years: years)
+            camera.yaw = atan2(-p.z, -p.x) + 0.75
+            camera.pitch = 0.45
+            camera.distance = distance ?? barycentreFramingDistance(id, includeMoons: includeMoons)
+            focus = nil
+            focusedBarycentre = id
+        default: frameSystem()
+        }
+    }
+
+    /// Camera distance that shows a barycentre's children with some margin.
+    func barycentreFramingDistance(_ id: String, includeMoons: Bool) -> Double {
+        let kids = system.bodies.filter { $0.parentId == id && (includeMoons || $0.component != nil) }
+        let list = kids.isEmpty ? system.bodies.filter { $0.parentId == id } : kids
+        let extent = list.map { b -> Double in
+            // Largest local offset over one orbit, so the framing does not pulse.
+            let path = SystemLayout.orbitPath(ofId: b.id, in: system, years: years, segments: 32)
+            let centre = SystemLayout.displayPosition(ofId: id, in: system, years: years)
+            let reach = path.map { simd_length($0 - centre) }.max() ?? 0
+            return max(reach, simd_length(SystemLayout.localOffset(ofId: b.id, in: system, years: years)))
+                + SystemLayout.displayRadius(ofId: b.id, in: system)
+        }.max() ?? 1
+        return max(extent * 3.2, 2)
+    }
+
+    /// Scene position of the current focus target, nil for the star.
+    func focusPosition() -> SIMD3<Double>? {
+        if let id = focusedBarycentre { return SystemLayout.displayPosition(ofId: id, in: system, years: years) }
+        return focus.flatMap { $0 < system.bodies.count ? displayPosition($0) : nil }
+    }
+
+    /// Screen-space hit test for barycentres: id of the pair whose centre
+    /// (or component orbit) is under `point`, or nil.
+    public func barycentre(at point: CGPoint, viewSize: CGSize) -> String? {
+        let vp = viewProjection(size: viewSize)
+        func screen(_ p: SIMD3<Double>) -> CGPoint? {
+            let c = vp * SIMD4<Float>(SIMD3<Float>(p), 1)
+            guard c.w > 0 else { return nil }
+            return CGPoint(x: (Double(c.x / c.w) * 0.5 + 0.5) * viewSize.width,
+                           y: (0.5 - Double(c.y / c.w) * 0.5) * viewSize.height)
+        }
+        var best: (String, Double)?
+        for bc in system.barycentres {
+            guard let c = screen(SystemLayout.displayPosition(ofId: bc.id, in: system, years: years)) else { continue }
+            // Tolerance: the larger of 14 px and the components' on-screen orbit.
+            var tol = 14.0
+            for b in system.bodies where b.parentId == bc.id && b.component != nil {
+                if let q = screen(SystemLayout.displayPosition(ofId: b.id, in: system, years: years)) {
+                    tol = max(tol, hypot(q.x - c.x, q.y - c.y) * 1.1)
+                }
+            }
+            let d = hypot(c.x - point.x, c.y - point.y)
+            if d < tol && d < (best?.1 ?? .infinity) { best = (bc.id, d) }
+        }
+        return best?.0
+    }
+
     /// Distance that fits the outermost orbit in view.
     public func frameSystem() {
+        focusedBarycentre = nil
         let outer = (system.bodies.map { SystemLayout.orbitRadius(au: system.heliocentricAU(of: $0)) }
                      + system.belts.map { SystemLayout.orbitRadius(au: $0.outerAU) }).max() ?? 10
         camera.distance = outer * 2.1
@@ -308,7 +399,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         variabilityTime += dt
         spin += dt * spinPerSecond
         if focusBlend < 1 { focusBlend = min(1, focusBlend + dt * 1.5) }
-        let goal = focus.flatMap { $0 < system.bodies.count ? displayPosition($0) : nil } ?? .zero
+        let goal = focusPosition() ?? .zero
         let k = focusBlend < 1 ? focusBlend * focusBlend * (3 - 2 * focusBlend) : 1
         camera.target = camera.target + (goal - camera.target) * k
     }
