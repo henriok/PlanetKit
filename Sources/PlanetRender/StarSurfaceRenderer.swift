@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 /// view, `prepareHost` / `encode(into:)` for host mode, `capture` offscreen.
 @MainActor
 public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
-    public var temperatureK: Float = 5772 { didSet { color = StarColor.rgb(kelvin: temperatureK) } }
+    public var temperatureK: Float = 5772 { didSet { color = StarColor.display(kelvin: temperatureK) } }
     public var surface = StarSurface.typical(temperatureK: 5772)
     /// Variable star (#51): radius, temperature and surface brightness follow
     /// its cycle on `time` (one cycle per `displayCycleSeconds`). nil = steady.
@@ -38,7 +38,7 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     let device: MTLDevice
     let queue: MTLCommandQueue
     let library: MTLLibrary
-    var color = StarColor.rgb(kelvin: 5772)
+    var color = StarColor.display(kelvin: 5772)
     var rotationAngle: Double = 0
     var pso: MTLRenderPipelineState?
     var post: PostProcessor?

@@ -112,8 +112,10 @@ dwarfs, and gives an approximate spectral class. Details:
 **cinematic** style that deliberately exaggerates: a churning, white-hot
 plasma surface with dark cool pockets, scarred active regions, a limb that
 burns instead of darkening, flame tongues licking off the edge and bright
-erupting loops. The star's temperature still sets the palette (red embers
-on M dwarfs, fire on the Sun, violet-blue on hot stars).
+erupting loops. The star's temperature sets the palette: every view (the
+system view and both close-up styles) uses the same spectral-class colour,
+so a red dwarf is red-orange, the Sun yellow-white and an A star
+white-blue wherever it is shown.
 `style = .realistic` switches to the physical model described below.
 
 | | |
@@ -121,7 +123,7 @@ on M dwarfs, fire on the Sun, violet-blue on hot stars).
 | ![Active Sun-like star](images/star-sun-active.jpg) | ![Plasma close-up](images/star-granulation.jpg) |
 | Cinematic: an active Sun-like star | Close to the surface |
 | ![M dwarf](images/star-m-dwarf.jpg) | ![A-type star](images/star-a-type.jpg) |
-| M dwarf: smouldering red | A-type star: violet-blue and white-hot |
+| M dwarf: smouldering red-orange | A-type star: white-blue |
 
 ![Realistic style](images/star-sun-realistic.jpg)
 

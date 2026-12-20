@@ -10,6 +10,23 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-20
+
+### Fixed
+- A star now looks like the same star in every view. The system view, the
+  realistic close-up and the cinematic close-up share one display colour,
+  `StarColor.display(kelvin:)`: the blackbody hue pushed towards the
+  familiar spectral-class colours (G yellow-white, K orange, M red-orange,
+  A/B white-blue). Halo, corona, chromosphere, prominences, flames and
+  embers are all derived from it (`starGlow`, `starEmber`), replacing the
+  fixed red and orange used before. The Sun is yellow-white with a warm
+  golden rim in all three; it was a grey disc with a red rim (realistic)
+  and grey with red details (cinematic). The system-view disc keeps its
+  hue through tone mapping instead of burning out white, and is drawn as
+  an evenly glowing ball that runs smoothly into its halo (no dark limb
+  ring). Planet lighting
+  still uses the physical blackbody colour.
+
 ## [0.14.0] - 2026-12-20
 
 ### Added
@@ -431,7 +448,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.14.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.14.1...main
+[0.14.1]: https://github.com/henriok/PlanetKit/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/henriok/PlanetKit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/henriok/PlanetKit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/henriok/PlanetKit/compare/v0.11.0...v0.12.0

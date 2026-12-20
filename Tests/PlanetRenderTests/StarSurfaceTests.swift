@@ -142,7 +142,7 @@ private func centre(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>]), 
         } }
         return s / max(n, 1)
     }
-    #expect(sat(cine) > sat(real) + 0.15, "cinematic \(sat(cine)) vs realistic \(sat(real))")
+    #expect(sat(cine) > sat(real) * 1.8, "cinematic \(sat(cine)) vs realistic \(sat(real))")
     #expect(stdev(centre(cine, 0.2)) > stdev(centre(real, 0.2)) * 2, "turbulent surface")
 }
 
