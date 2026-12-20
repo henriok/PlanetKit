@@ -165,7 +165,9 @@ is visible.
 
 Pulsating stars change radius, temperature and luminosity in step (the
 radius lags the light by a quarter cycle), both in the close-up and in the
-system view, where the planets' daylight follows the star.
+system view, where the planets' daylight follows the star. What you see
+follows the light curve: the brightest frame is the light maximum, and the
+change in size is kept small.
 
 | | |
 | --- | --- |
@@ -174,7 +176,11 @@ system view, where the planets' daylight follows the star.
 
 For eclipsing binaries the companion is drawn as a real star: a cooler,
 limb-darkened sphere on an inclined orbit that physically covers the
-primary, lit on its inner face by the primary's light.
+primary, lit on its inner face by the primary's light. Whether there is an
+eclipse depends on where you look from: the built-in light curve is the one
+seen from Earth, and seen from above the orbit Algol does not dim at all.
+Hosts can get the brightness and light curve for any viewing direction, so
+a graph can match the camera.
 
 ## Asteroid belts and debris disks
 
