@@ -68,6 +68,10 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// ecliptic: optimistic margins soft, conservative zone fuller, with thin
     /// lines at the conservative limits. Off by default.
     public var showHabitableZone = false
+    /// Rings around the bodies that lie inside the habitable zone (drawn only
+    /// while `showHabitableZone` is on). Turn off to show just the zone, e.g.
+    /// when the host marks habitable bodies in its own UI.
+    public var showsHabitableMarkers = true
     /// Strength of the habitable-zone overlay (presentation only).
     public var habitableZoneIntensity: Float = 0.05
     /// Wall-clock seconds for variable stars (#51): one cycle per

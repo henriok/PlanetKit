@@ -116,7 +116,8 @@ erupting loops. The star's temperature sets the palette: every view (the
 system view and both close-up styles) uses the same spectral-class colour,
 so a red dwarf is red-orange, the Sun yellow-white and an A star
 white-blue wherever it is shown.
-`style = .realistic` switches to the physical model described below.
+`style = .realistic` switches to the physical model described below, and
+`style = .system` shows the System view's smooth glowing disc close up.
 
 | | |
 | --- | --- |

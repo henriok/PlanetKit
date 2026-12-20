@@ -10,6 +10,17 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-20
+
+### Added
+- `StarRenderStyle.system`: the close-up drawn as the System view draws the
+  star, a smooth glowing disc in the display colour with the same halo,
+  with the close-up's camera, exposure, variability and eclipsing
+  companion. Both views now use one shared shader function, so they stay
+  the same (#58).
+- `SystemRenderer.showsHabitableMarkers` (default `true`) hides the green
+  rings around bodies in the habitable zone and keeps the zone (#57).
+
 ## [0.14.1] - 2026-12-20
 
 ### Fixed
@@ -448,7 +459,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.14.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.15.0...main
+[0.15.0]: https://github.com/henriok/PlanetKit/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/henriok/PlanetKit/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/henriok/PlanetKit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/henriok/PlanetKit/compare/v0.12.0...v0.13.0

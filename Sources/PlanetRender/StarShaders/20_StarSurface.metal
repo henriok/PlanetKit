@@ -153,11 +153,32 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
             float irr = saturate(dot(n, normalize(-P.compPos))) * 0.25;
             compCol = P.compColor * (0.35 + 0.65 * pow(cmu, 0.7)) + P.color * irr * 0.2;
             // Cinematic: a dark, smouldering silhouette against the plasma.
-            if (P.cinematic > 0.5) compCol = mix(starEmber(P.compColor), starGlow(P.compColor), 0.55) * (0.35 + 0.95 * pow(cmu, 0.5))
+            if (P.cinematic == 1.0) compCol = mix(starEmber(P.compColor), starGlow(P.compColor), 0.55) * (0.35 + 0.95 * pow(cmu, 0.5))
                                              + fireHue(P.color) * irr * 0.15;
         }
     }
     float tPrim = (disc > 0.0 && tc > 0.0) ? tc - sqrt(disc) : 1e30;
+    // System style: exactly the System view's star (shared `systemStar`),
+    // seen with this camera. The companion is a flat disc of its own colour
+    // that covers the primary.
+    if (P.cinematic == 2.0) {
+        if (tComp < tPrim) {
+            float3 n = normalize(ro + rd * tComp - P.compPos);
+            float rc = sqrt(saturate(1.0 - pow(dot(n, -rd), 2.0)));
+            return float4(systemStar(rc, P.compColor, P.exposure), 1.0);
+        }
+        float3 s = systemStar(rimR, P.color, P.exposure);
+        // The companion's own halo, so it reads as a star beside the primary.
+        if (P.compRadius > 0.0) {
+            float3 oc = P.compPos - ro;
+            float tcc = dot(oc, rd);
+            if (tcc > 0.0) {
+                float rr = length(ro + rd * tcc - P.compPos) / P.compRadius;
+                if (rr >= 1.0) s += systemStar(rr, P.compColor, P.exposure) * (rimR < 1.0 ? 0.0 : 1.0);
+            }
+        }
+        return float4(s, 1.0);
+    }
     // Prominence loops in front of whatever the ray hits (#47).
     float promAbsorb = 0.0;
     float promGlow = P.promCount > 0 ? promLoops(ro, rd, min(tComp, tPrim), P, promAbsorb) : 0.0;
@@ -198,7 +219,7 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         // absorbs the light below it, dark with a faint red edge.
         base = mix(base, base * 0.22 + hAlpha * 0.05, promAbsorb * 0.9);
         col = base;
-        if (P.cinematic > 0.5) col = cinematicDisc(p, mu, P, promAbsorb, promGlow);
+        if (P.cinematic == 1.0) col = cinematicDisc(p, mu, P, promAbsorb, promGlow);
     } else {
         // Outside the limb: chromosphere rim, prominences, corona.
         float h = rimR - 1.0;
@@ -213,7 +234,7 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         }
         // Prominences above the limb glow in H-alpha (in front of the corona).
         col += hAlpha * promGlow * 3.0;
-        if (P.cinematic > 0.5) col = cinematicHalo(q, rimR, normalize(closest), P, promGlow);
+        if (P.cinematic == 1.0) col = cinematicHalo(q, rimR, normalize(closest), P, promGlow);
     }
     return float4(col, 1.0);
 }

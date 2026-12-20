@@ -179,28 +179,10 @@ vertex StarOut sysStarVertex(constant SysFrame &Fr [[buffer(1)]],
 }
 
 fragment float4 sysStarFragment(StarOut in [[stage_in]], constant SysFrame &Fr [[buffer(1)]]) {
-    float r = length(in.q);
     // Displayed colour = StarColor.display (shared with the close-ups);
     // Fr.starColor stays the physical light colour for the planets.
-    float3 tint = starTint(Fr.starColor);
-    float m = max(max(tint.x, tint.y), tint.z);
-    float3 hue = pow(tint / max(m, 1e-4), float3(kSysStarTintBoost));
-    float lvl = clamp(kSysStarDiscGain * m, 0.0, 1.0);
-    float3 c;
-    if (r < 1.0) {
-        // Display colour, flat to the edge (no dark limb: at this scale a
-        // star should read as a glowing ball, not a shaded sphere); a faint
-        // brightening towards the centre. Brightness (variable stars)
-        // scales it. Pre-inverted through ACES so the hue survives.
-        float mu = sqrt(1.0 - r * r);
-        c = acesInverse(hue * lvl * (kSysStarLimbBase + kSysStarLimbWeight * mu)) / max(Fr.exposure, 1e-4);
-    } else {
-        // The halo starts at the disc's own edge colour and fades out, so
-        // there is no seam or dark ring between disc and glow.
-        float3 edge = acesInverse(hue * lvl * kSysStarLimbBase) / max(Fr.exposure, 1e-4);
-        c = edge * exp(-(r - 1.0) * kSysStarEdgeFalloff)
-          + starGlow(tint) * exp(-(r - 1.0) * kSysStarGlowFalloff) * kSysStarGlowGain / r;
-    }
+    // Flat glowing disc that runs into its halo: `systemStar` in StarLook.swift.
+    float3 c = systemStar(length(in.q), starTint(Fr.starColor), Fr.exposure);
     return float4(sysOut(c), 0);
 }
 

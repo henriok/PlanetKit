@@ -174,6 +174,28 @@ private func centre(_ img: (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>]), 
     #expect(diff(a, c) < diff(a, b) * 0.3, "a full turn restores it: \(diff(a, c))")
 }
 
+/// `.system` draws the close-up as the System view's star: a smooth disc
+/// without granulation, spots or prominences, still following variability.
+@Test @MainActor func systemStyleIsTheSystemViewStar() throws {
+    guard let r = try star(5772) else { return }
+    r.style = .system
+    r.surface.activity = 1; r.surface.cyclePhase = 0.5; r.time = 12
+    let img = lum(try r.capture(width: 256, height: 256))
+    #expect(stdev(centre(img, 0.2)) < 3, "smooth disc")
+    let c = img.rgb[(img.h / 2) * img.w + img.w / 2]
+    #expect(c.x > c.z * 1.05 && c.x > 180, "warm, bright disc: \(c)")
+    // Nothing red and loop-like above the limb.
+    let rPx = Double(img.h) / 2 * tan(asin(1 / r.camera.distanceRadii)) / tan(20 * .pi / 180)
+    var red = 0
+    for y in 0..<img.h { for x in 0..<img.w {
+        let dx = Double(x - img.w / 2), dy = Double(y - img.h / 2)
+        let d = (dx * dx + dy * dy).squareRoot() / rPx
+        let p = img.rgb[y * img.w + x]
+        if d > 1.06 && d < 1.4 && p.x > p.y * 1.8 && p.x > 40 { red += 1 }
+    } }
+    #expect(red == 0, "no prominences: \(red)")
+}
+
 /// A flare brightens the disc while it lasts; the clock and seed are stable.
 @Test @MainActor func flaresComeAndGo() throws {
     guard let r = try star(3200) else { return }
