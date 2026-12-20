@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.14.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.14.1"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 

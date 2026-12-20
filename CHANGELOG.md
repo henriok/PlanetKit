@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-20
+
 ### Fixed
 - A star now looks like the same star in every view. The system view, the
   realistic close-up and the cinematic close-up share one display colour,
@@ -446,7 +448,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.14.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.14.1...main
+[0.14.1]: https://github.com/henriok/PlanetKit/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/henriok/PlanetKit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/henriok/PlanetKit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/henriok/PlanetKit/compare/v0.11.0...v0.12.0
