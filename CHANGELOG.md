@@ -19,6 +19,19 @@ Depend on PlanetKit with `from: "0.5.0"`.
   (`BlackHoleSystem.tidalDiskRadiusRs`, `effectiveDiskOuterRs`); the disk
   heats the donor's inner face. New helpers `l1DistanceRatio`,
   `circularisationRadiusRatio` and `ballisticStream` on `BlackHoleCompanion`.
+- **`StarSurfaceRenderer`:** close-up stars (#47). Granulation (animated
+  convection cells, larger in giants), sunspot groups with umbra and penumbra
+  in belts that drift toward the equator over the cycle (Spörer's law), tilted
+  pairs (Joy's law), faculae near the limb, differential rotation, flares,
+  prominences on the limb, a red chromosphere rim and a streaky corona.
+  Procedural, no textures; granulation fades out with distance. Radiative
+  stars (A and hotter) have no granulation or spots.
+- `StarSurface` in `PlanetCore`: activity, cycle phase, rotation period,
+  differential rotation, convection, granulation scale and flare rate, with
+  `StarSurface.typical(temperatureK:radiusSolar:seed:)` per spectral type
+  (M dwarfs very active, the Sun moderate, A stars quiet).
+- `STARSURFACE=1 swift run planet-shots builds/star-demo 1280 800` writes
+  reference stills of the Sun (active, quiet, close-up), an M dwarf and an A star.
 
 ### Changed
 - `bh-rlof-stream.png` and `bh-cygx1.png` reference stills: curved stream,

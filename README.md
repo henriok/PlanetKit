@@ -49,6 +49,11 @@ bh.quality = .fast                                            // half-res ray ma
 let label = bh.companionPosition                              // + cameraMatrices(size:) for labels/picking
 try bh.configure(view: bhView)                                // lensed black hole
 // bh.system = doc.system.blackHole!  (from a .planetsystem file), bh.reset() for defaults
+
+let star = try StarSurfaceRenderer(device: device)            // close-up star (#47)
+star.apply(system)                                            // temperature + typical surface
+star.surface.activity = 0.9                                   // spots, prominences, flares
+try star.configure(view: starView)
 ```
 
 Reference stills: `BLACKHOLE=1 swift run planet-shots builds/blackhole-demo 1280 800`

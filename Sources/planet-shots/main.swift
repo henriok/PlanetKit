@@ -97,6 +97,27 @@ if ProcessInfo.processInfo.environment["SURFACE"] != nil {
 // Black hole lensing: BLACKHOLE=1 [BH_PRESET=isolated|gaia|cygx1|rlof] [BH_DISK=0|1]
 // [BH_MASS=10] [BH_DIST=30] [BH_INCL=20]. Writes `blackhole.png` for the chosen
 // setup plus a fixed reference set (disk on/off and the three companion presets).
+// Star surfaces (#47): STARSURFACE=1. Writes close-ups of a Sun-like star
+// (active and quiet), an M dwarf and an A star.
+if ProcessInfo.processInfo.environment["STARSURFACE"] != nil {
+    try MainActor.assumeIsolated {
+        @MainActor func shot(_ file: String, kelvin: Float, distance: Double, activity: Double? = nil) throws {
+            let s = try StarSurfaceRenderer(device: device)
+            s.temperatureK = kelvin
+            s.surface = .typical(temperatureK: kelvin, seed: 7)
+            if let activity { s.surface.activity = activity }
+            s.camera.distanceRadii = distance
+            s.time = 12
+            try s.capturePNG(to: outDir.appendingPathComponent(file), width: width, height: height)
+        }
+        try shot("star-sun-active.png", kelvin: 5772, distance: 4.5, activity: 1)
+        try shot("star-sun-quiet.png", kelvin: 5772, distance: 4.5, activity: 0.1)
+        try shot("star-sun-closeup.png", kelvin: 5772, distance: 1.5, activity: 0.8)
+        try shot("star-m-dwarf.png", kelvin: 3200, distance: 4.5)
+        try shot("star-a-type.png", kelvin: 9500, distance: 4.5)
+    }
+    exit(0)
+}
 if ProcessInfo.processInfo.environment["BLACKHOLE"] != nil {
     try MainActor.assumeIsolated {
         let env = ProcessInfo.processInfo.environment
