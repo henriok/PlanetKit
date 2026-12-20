@@ -105,6 +105,7 @@ if ProcessInfo.processInfo.environment["BLACKHOLE"] != nil {
             case "gaia", "gaiabh1": .gaiaBH1Like
             case "cygx1", "cygnus": .cygnusX1Like
             case "rlof", "overflow": .rocheOverflowLike
+            case "gaiabh3", "bh3": .gaiaBH3Like
             default: .isolated
             }
         }
@@ -138,6 +139,8 @@ if ProcessInfo.processInfo.environment["BLACKHOLE"] != nil {
         try shot("bh-gaia-side.png", .gaiaBH1Like, distance: 40, yaw: 0.55, pitch: 0.08, behindOffset: 0.35)
         try shot("bh-cygx1.png", .cygnusX1Like, distance: 60, yaw: 0.55, pitch: 0.22, behindOffset: 0.9)
         try shot("bh-rlof-stream.png", .rocheOverflowLike, distance: 45, yaw: 0.55, pitch: 0.45, behindOffset: 1.4)
+        // Gaia BH3: e = 0.73, companion near periapsis and lensed.
+        try shot("bh-gaia3-eccentric.png", .gaiaBH3Like, distance: 70, yaw: 0.55, pitch: 0.15, behindOffset: 0.06)
     }
     exit(0)
 }

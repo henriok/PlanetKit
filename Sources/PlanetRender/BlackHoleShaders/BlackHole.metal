@@ -31,6 +31,11 @@ struct BHParams {
     float padCol;
     float3 companionToBH;
     float padBH;
+    float3x3 bgRotation;    // world → background frame
+    int maxSteps;
+    int bgMode;             // 0 procedural, 1 cube map, 2 equirect
+    float bgIntensity;
+    float padTail;
 };
 
 struct BHOut { float4 position [[position]]; float2 ndc; };
@@ -61,6 +66,19 @@ inline float3 sampleStarfield(float3 dir, float time) {
         col += float3(0.9, 0.92, 1.0) * bri * tw * 2.5;
     }
     return col;
+}
+
+// Sky radiance along an escaped ray: the host's sky texture (#42) rotated
+// into its frame, or the procedural star field when there is none.
+// Equirect layout: u = 0.5 + atan2(z, x) / 2π (longitude), v = 0.5 − asin(y) / π.
+inline float3 skyRadiance(float3 dir, constant BHParams &P,
+                          texturecube<float> cube, texture2d<float> equirect) {
+    if (P.bgMode == 0) return sampleStarfield(dir, P.time);
+    constexpr sampler s(filter::linear, mip_filter::linear, address::repeat);
+    float3 d = normalize(P.bgRotation * dir);
+    if (P.bgMode == 1) return cube.sample(s, d).rgb * P.bgIntensity;
+    float2 uv = float2(0.5 + atan2(d.z, d.x) / (2.0 * M_PI_F), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / M_PI_F);
+    return equirect.sample(s, uv).rgb * P.bgIntensity;
 }
 
 // Blackbody hue only (Tanner Helland fit, as StarColor in Swift): brightest channel 1.
@@ -162,7 +180,9 @@ inline float3 massTransferStream(float3 p, float3 compC, float3 toBH, float R, f
     return float3(1.0, 0.55, 0.2) * tube * hot * 2.2;
 }
 
-fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(0)]]) {
+fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(0)]],
+                           texturecube<float> skyCube [[texture(0)]],
+                           texture2d<float> skyEquirect [[texture(1)]]) {
     float4 w = P.invViewProj * float4(in.ndc, 0.5, 1.0);
     // Direction from the camera through the pixel (the unprojected point is
     // a world position, not a direction).
@@ -190,7 +210,7 @@ fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(
     float3 acc = float3(0);
     float trans = 1.0;
     const float tMax = 800.0 * Rs;
-    const int maxSteps = 400;
+    const int maxSteps = clamp(P.maxSteps, 16, 400);
     // Bounding sphere of the companion (the Roche teardrop stays inside 1.6 R).
     float compBound = compR * 1.6;
     // Null geodesics in Schwarzschild can be integrated in flat 3D space with
@@ -257,6 +277,6 @@ fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(
         if (rN > 300.0 * Rs && dot(dir, pos) > 0.0) break;
     }
 
-    acc += trans * sampleStarfield(normalize(dir), P.time);
+    acc += trans * skyRadiance(normalize(dir), P, skyCube, skyEquirect);
     return float4(max(acc, 0.0) * P.exposure, 1.0);
 }

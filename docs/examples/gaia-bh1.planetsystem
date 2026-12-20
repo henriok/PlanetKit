@@ -1,0 +1,34 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "blackHole" : {
+      "companion" : {
+        "displayRadiusRs" : 2.2,
+        "enabled" : true,
+        "fillsRocheLobe" : false,
+        "massSolar" : 0.93,
+        "orbitPhaseRadians" : 1.1,
+        "orbitalPeriodSeconds" : 321.408,
+        "separationRs" : 120,
+        "showMassTransferStream" : false,
+        "temperatureK" : 5780
+      },
+      "diskInclinationDeg" : 8,
+      "diskInnerRs" : 3,
+      "diskOuterRs" : 22,
+      "massSolar" : 9.6,
+      "showAccretionDisk" : false
+    },
+    "bodies" : [
+
+    ],
+    "name" : "Gaia BH1",
+    "spectralClass" : "G",
+    "starId" : "Gaia DR3 4373465352415301632",
+    "starLuminositySolar" : 1.06,
+    "starMassSolar" : 0.93,
+    "starRadiusSolar" : 0.99,
+    "starTemperatureK" : 5850
+  },
+  "version" : 3
+}

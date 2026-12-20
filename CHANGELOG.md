@@ -10,6 +10,47 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-20
+
+### Added
+- Black hole systems can be saved: `.planetsystem` version 3 carries an
+  optional black hole (mass, accretion disk, companion) next to the visible
+  star, as `BlackHoleSystem` in `PlanetCore`. Systems without one are still
+  written as version 1 or 2, unchanged. Example:
+  `docs/examples/gaia-bh1.planetsystem` (#39).
+- Black hole view: the companion's orbit clock can be paused or scaled
+  (`orbitTimeScale`, 0 = paused) or set directly (`orbitTime`), so the lensed
+  arcs from `placeCompanionBehindHole` stay in a live view (#39).
+- `BlackHoleRenderer.reset()` restores a new renderer's settings, and
+  `system` gets or sets the whole black hole system as one value (#39).
+- Black hole view: escaped rays can sample the host's own sky
+  (`backgroundTexture`, a cube map or equirectangular HDR texture, with
+  `backgroundFrame` and `backgroundIntensity`), so the real Milky Way is
+  lensed instead of the procedural star field (#42).
+- Eccentric companion orbits: `BlackHoleCompanion.eccentricity` and
+  `argumentOfPeriapsisRadians`, solved with Kepler's equation, the hole at
+  the focus. New preset `gaiaBH3Like` (e = 0.73) (#43).
+- `BlackHoleRenderer.companionPosition` and `companionRadius` (scene units,
+  current orbit time) for host labels and picking with `cameraMatrices` (#43).
+- `BlackHoleRenderer.quality` (`BlackHoleQuality`: render scale and maximum
+  ray-march steps; `.full`, `.balanced`, `.fast`). At 1280×1060 on Apple
+  silicon `.fast` takes about 8.5 ms per frame instead of 30 ms (#44).
+- `BlackHoleSystem.exposureBiasEV`, applied on top of `presentation`; the
+  Cygnus X-1 preset uses −1 EV, which cuts white-clipped disk pixels from
+  about 9.5 % to 2.3 % (#44).
+- `BlackHoleCamera.distanceRange`, the range `zoom` keeps to (#44).
+
+### Changed
+- Black hole presets now set the whole system: mass and horizon size, disk
+  on or off and its geometry, and the companion. Switching from Gaia BH1 to
+  the isolated hole no longer keeps 9.6 M☉ and an 8° disk (#39).
+- The companion type moved to `PlanetCore` as `BlackHoleCompanion`;
+  `BlackHoleCompanionConfig` remains as an alias.
+
+### Fixed
+- Cygnus X-1 preset: the O-star companion is now ~41 M☉ (Miller-Jones et al.
+  2021), and its note no longer says ~21 M☉ (#39).
+
 ## [0.9.0] - 2026-12-19
 
 ### Added
@@ -274,7 +315,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.9.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.10.0...main
+[0.10.0]: https://github.com/henriok/PlanetKit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/henriok/PlanetKit/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/henriok/PlanetKit/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/henriok/PlanetKit/compare/v0.8.0...v0.8.1

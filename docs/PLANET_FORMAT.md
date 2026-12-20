@@ -139,6 +139,43 @@ local scale referenced to the host's radius, so moons clear their host and
 the pair's barycentre stays at its mass-weighted point. Sample:
 [`docs/examples/pluto-charon.planetsystem`](examples/pluto-charon.planetsystem).
 
+### Black holes (version 3, #39)
+
+Version 3 adds an optional `system.blackHole`: the system's primary is then a
+black hole, and the star fields describe its **visible companion**, as in
+Galaxy Simulator's `black-holes` pack. Systems without a black hole are
+still written as version 1 or 2 with exactly the same keys. Readers before
+0.10 reject version 3 files instead of showing the companion as a lone
+star, and a `blackHole` in a file marked version 1 or 2 is rejected.
+
+```json
+{ "format": "planetgen.system", "version": 3,
+  "system": { "name": "Gaia BH1", "starTemperatureK": 5850, "starMassSolar": 0.93, "bodies": [],
+    "blackHole": { "massSolar": 9.6, "showAccretionDisk": false, "diskInclinationDeg": 8,
+                   "diskInnerRs": 3, "diskOuterRs": 22,
+                   "companion": { "massSolar": 0.93, "temperatureK": 5780, "displayRadiusRs": 2.2,
+                                  "separationRs": 120, "orbitPhaseRadians": 1.1, "orbitalPeriodSeconds": 321.4 } } } }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `blackHole.massSolar` | Hole mass, M☉; sets the Schwarzschild radius Rs (default 10) |
+| `blackHole.showAccretionDisk` | Thin disk on or off (default true) |
+| `blackHole.diskInclinationDeg` | Disk plane tilt, degrees (default 17) |
+| `blackHole.diskInnerRs`, `diskOuterRs` | Disk edges in Rs (default 3 = ISCO, and 22) |
+| `blackHole.companion` | Optional companion as drawn by `BlackHoleRenderer`; missing: none |
+| `companion.massSolar`, `temperatureK` | Mass (Eggleton Roche lobe) and colour |
+| `companion.displayRadiusRs`, `separationRs` | Display size and distance, in Rs (not physical) |
+| `companion.orbitPhaseRadians`, `orbitalPeriodSeconds` | Mean anomaly at time 0 and display period; orbit in the disk plane |
+| `companion.eccentricity`, `argumentOfPeriapsisRadians` | Kepler orbit with the hole at the focus, `separationRs` = semi-major axis (default 0: circular; keys omitted then) |
+| `blackHole.exposureBiasEV` | Exposure offset for bright disks, EV (default 0; omitted then) |
+| `companion.fillsRocheLobe`, `showMassTransferStream`, `enabled` | Roche-lobe overflow look, gas stream, visibility |
+
+Missing `blackHole` fields take the defaults, so minimal entries load. The
+values are display values (Rs, display seconds); `BlackHoleSystem` in
+`PlanetCore` is the type, and `BlackHoleRenderer.system` applies one in full.
+Sample: [`docs/examples/gaia-bh1.planetsystem`](examples/gaia-bh1.planetsystem).
+
 Orbit frame (`Orbit` in `PlanetCore`): right-handed, y up, star at the
 origin, the system plane is x–z. +y is north: planets orbit
 counter-clockwise seen from +y, the same sense as they spin. Ecliptic
