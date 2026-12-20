@@ -19,7 +19,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
   deterministic Kepler orbits; `SystemRenderer` draws them as GPU-propagated
   points plus a faint dust band (`showBelts`, ~1 ms/frame for Sol's two
   belts). Presets: `AsteroidBelt.mainBelt`, `.kuiperBelt`, `.fomalhautRing`,
-  `PlanetSystem.solWithBelts`, `PlanetSystem.fomalhaut`. The `belts` key is
+  `.epsilonEridaniInner`/`.epsilonEridaniOuter`, `.vegaDisk`,
+  `.betaPictorisDisk`, and systems `PlanetSystem.solWithBelts`, `.fomalhaut`,
+  `.vega`, `.betaPictoris`, `.epsilonEridani`. The `belts` key is
   additive: files stay at their current version and older readers ignore it.
 - Habitable zone (`HabitableZone`, `PlanetSystem.habitableZone`) after
   Kopparapu et al. (2014): optimistic (recent Venus / early Mars) and
@@ -27,7 +29,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
   `habitability(au:)`. `SystemRenderer.showHabitableZone` draws it as a soft
   annulus in the ecliptic, warm→green→cool from the inner to the outer edge,
   with thin lines at the conservative limits (off by default;
-  `habitableZoneIntensity`).
+  `habitableZoneIntensity`). Planets inside the zone get a thin green
+  screen-space ring while it is shown (brighter in the conservative zone);
+  `PlanetSystem.habitability(of:)` gives the same value to hosts.
+- Picking for belts and the zone: `SystemRenderer.belt(at:viewSize:)`,
+  `isInHabitableZone(at:viewSize:)` and `eclipticAU(at:viewSize:)` (distance
+  from the star of the ecliptic point under the cursor), plus
+  `SystemLayout.au(displayRadius:)`, the inverse of `orbitRadius(au:)`.
 
 ## [0.11.0] - 2026-12-20
 

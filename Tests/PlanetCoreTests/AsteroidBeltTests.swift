@@ -54,3 +54,18 @@ import Testing
         #expect(hz.conservativeOuterAU > 0.04 && hz.conservativeOuterAU < 0.06)
     }
 }
+
+@Suite struct DebrisDiskPresetTests {
+    @Test func presetsAreConsistent() throws {
+        for s in [PlanetSystem.fomalhaut, .vega, .betaPictoris, .epsilonEridani, .solWithBelts] {
+            #expect(!s.belts.isEmpty)
+            #expect(s.belts.allSatisfy { $0.outerAU > $0.innerAU })
+            #expect(try PlanetSystemDocument.decode(PlanetSystemDocument(system: s).encoded()).system == s)
+        }
+        // All belts in these systems lie outside the habitable zone.
+        for s in [PlanetSystem.fomalhaut, .vega, .betaPictoris, .epsilonEridani] {
+            #expect(s.belts.allSatisfy { $0.innerAU > s.habitableZone.optimisticOuterAU })
+        }
+        #expect(abs(SystemLayout.au(displayRadius: SystemLayout.orbitRadius(au: 7.3)) - 7.3) < 1e-9)
+    }
+}

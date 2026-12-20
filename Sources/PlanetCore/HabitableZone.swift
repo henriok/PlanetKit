@@ -59,4 +59,17 @@ public extension PlanetSystem {
     var habitableZone: HabitableZone {
         HabitableZone(luminositySolar: starLuminositySolar, temperatureK: Double(starTemperatureK))
     }
+
+    /// Habitability (0, 0.5, 1) of a body by its distance from the star;
+    /// moons and pair members use their top-level ancestor's orbit.
+    func habitability(of body: SystemBody) -> Double {
+        habitableZone.habitability(au: heliocentricAU(of: body))
+    }
+}
+
+public extension SystemLayout {
+    /// Inverse of `orbitRadius(au:)`: AU for a display radius.
+    static func au(displayRadius r: Double) -> Double {
+        max(0, (pow(2, (r - 4) / 9) - 1) / 2)
+    }
 }

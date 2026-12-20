@@ -97,6 +97,26 @@ public struct AsteroidBelt: Codable, Sendable, Equatable, Identifiable {
         id: "kuiper-belt", name: "Kuiper belt", innerAU: 30, outerAU: 50, composition: .icy,
         inclinationSpreadDeg: 10, eccentricitySpread: 0.08, massEarth: 0.02, displayCount: 12_000)
 
+    /// ε Eridani's inner warm belt (~3 AU) and its cold outer ring at 62–76 AU
+    /// (Greaves et al. 2014; Booth et al. 2017).
+    public static let epsilonEridaniInner = AsteroidBelt(
+        id: "eps-eri-inner", name: "Inner belt", innerAU: 2.5, outerAU: 3.5, composition: .rocky,
+        inclinationSpreadDeg: 5, eccentricitySpread: 0.08, massEarth: 0.001, displayCount: 5000)
+    public static let epsilonEridaniOuter = AsteroidBelt(
+        id: "eps-eri-outer", name: "Outer ring", innerAU: 62, outerAU: 76, composition: .icy,
+        inclinationSpreadDeg: 3, eccentricitySpread: 0.04, massEarth: 0.5, displayCount: 10_000)
+
+    /// Vega's broad, smooth cold disk, ~80–200 AU (Su et al. 2005; Matrà et al. 2020).
+    public static let vegaDisk = AsteroidBelt(
+        id: "vega-disk", name: "Debris disk", innerAU: 80, outerAU: 200, composition: .dusty,
+        inclinationSpreadDeg: 4, eccentricitySpread: 0.06, massEarth: 3, displayCount: 16_000)
+
+    /// β Pictoris' young debris disk, main ring ~50–150 AU (Smith & Terrile
+    /// 1984; Apai et al. 2015). Thick and dusty.
+    public static let betaPictorisDisk = AsteroidBelt(
+        id: "beta-pic-disk", name: "Debris disk", innerAU: 50, outerAU: 150, composition: .dusty,
+        inclinationSpreadDeg: 6, eccentricitySpread: 0.08, massEarth: 4, displayCount: 16_000)
+
     /// A Fomalhaut-like debris ring: narrow, dusty, ~133–158 AU.
     public static let fomalhautRing = AsteroidBelt(
         id: "fomalhaut-ring", name: "Debris ring", innerAU: 133, outerAU: 158, composition: .dusty,
@@ -169,6 +189,30 @@ public extension PlanetSystem {
         var s = PlanetSystem(name: "Fomalhaut", starId: "Fomalhaut", starTemperatureK: 8590, starRadiusSolar: 1.84,
                              starLuminositySolar: 16.6, starMassSolar: 1.92, spectralClass: "A3V", bodies: [])
         s.belts = [.fomalhautRing]
+        return s
+    }
+
+    /// ε Eridani (K2V, 3.2 pc) with its two belts. Planet ε Eri b is left out.
+    static var epsilonEridani: PlanetSystem {
+        var s = PlanetSystem(name: "ε Eridani", starId: "eps Eri", starTemperatureK: 5084, starRadiusSolar: 0.735,
+                             starLuminositySolar: 0.34, starMassSolar: 0.82, spectralClass: "K2V", bodies: [])
+        s.belts = [.epsilonEridaniInner, .epsilonEridaniOuter]
+        return s
+    }
+
+    /// Vega (A0V) and its broad debris disk.
+    static var vega: PlanetSystem {
+        var s = PlanetSystem(name: "Vega", starId: "Vega", starTemperatureK: 9602, starRadiusSolar: 2.36,
+                             starLuminositySolar: 40, starMassSolar: 2.1, spectralClass: "A0V", bodies: [])
+        s.belts = [.vegaDisk]
+        return s
+    }
+
+    /// β Pictoris (A6V, ~20 Myr) and its debris disk. Planets b and c are left out.
+    static var betaPictoris: PlanetSystem {
+        var s = PlanetSystem(name: "β Pictoris", starId: "beta Pic", starTemperatureK: 8052, starRadiusSolar: 1.53,
+                             starLuminositySolar: 8.7, starMassSolar: 1.75, spectralClass: "A6V", bodies: [])
+        s.belts = [.betaPictorisDisk]
         return s
     }
 }

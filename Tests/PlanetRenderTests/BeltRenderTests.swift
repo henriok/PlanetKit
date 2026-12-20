@@ -4,6 +4,7 @@ import Metal
 import PlanetCore
 @testable import PlanetRender
 import Testing
+import simd
 
 /// Mean luminance of an image region (fractions of width/height).
 private func meanLuma(_ img: CGImage, x0: Double, x1: Double, y0: Double, y1: Double) -> Double {
@@ -55,5 +56,44 @@ private func meanLuma(_ img: CGImage, x0: Double, x1: Double, y0: Double, y1: Do
         f.camera.pitch = 0.6
         f.showHabitableZone = true
         try f.capturePNG(to: u.appendingPathComponent("system-fomalhaut.png"), width: 1280, height: 800)
+        for (name, sys) in [("vega", PlanetSystem.vega), ("beta-pictoris", .betaPictoris), ("epsilon-eridani", .epsilonEridani)] {
+            let v = try SystemRenderer(device: device, system: sys, mapWidth: 64)
+            v.camera.pitch = name == "beta-pictoris" ? 0.12 : 0.6   // β Pic is seen edge-on from Earth
+            try v.capturePNG(to: u.appendingPathComponent("system-\(name).png"), width: 1280, height: 800)
+        }
+        r.showHabitableZone = true
+        r.focus(on: r.system.bodies.firstIndex { $0.spec.name == "Earth" }, distance: 14)
+        r.step(seconds: 1)
+        try r.capturePNG(to: u.appendingPathComponent("system-earth-hz-marker.png"), width: 1280, height: 800)
     }
+}
+
+/// Picking: a point projected from a known AU in the ecliptic reads back as
+/// that AU, finds the right belt, and the habitable zone only when shown.
+@Test @MainActor func beltAndZonePicking() throws {
+    guard let device = MTLCreateSystemDefaultDevice() else { return }
+    let r = try SystemRenderer(device: device, system: .solWithBelts, mapWidth: 64)
+    r.camera.pitch = 1.0
+    r.camera.distance = 120
+    let size = CGSize(width: 1000, height: 800)
+    let vp = r.viewProjection(size: size)
+    func screen(au: Double, angle: Double) -> CGPoint {
+        let d = SystemLayout.orbitRadius(au: au)
+        let c = vp * SIMD4<Float>(Float(cos(angle) * d), 0, Float(sin(angle) * d), 1)
+        return CGPoint(x: (Double(c.x / c.w) * 0.5 + 0.5) * size.width, y: (0.5 - Double(c.y / c.w) * 0.5) * size.height)
+    }
+    for au in [1.0, 2.7, 40.0] {
+        let back = try #require(r.eclipticAU(at: screen(au: au, angle: 2.0), viewSize: size))
+        #expect(abs(back - au) / au < 0.03)
+    }
+    #expect(r.belt(at: screen(au: 2.7, angle: 0.5), viewSize: size) == 0)
+    #expect(r.belt(at: screen(au: 40, angle: 0.5), viewSize: size) == 1)
+    #expect(r.belt(at: screen(au: 10, angle: 0.5), viewSize: size) == nil)
+    #expect(!r.isInHabitableZone(at: screen(au: 1.2, angle: 1), viewSize: size))
+    r.showHabitableZone = true
+    #expect(r.isInHabitableZone(at: screen(au: 1.2, angle: 1), viewSize: size))
+    #expect(!r.isInHabitableZone(at: screen(au: 3, angle: 1), viewSize: size))
+    // Earth (1 AU) and Mars (1.52 AU) lie in the conservative zone (0.95–1.68 AU).
+    let (_, levels) = r.habitableMarkers(size: size)
+    #expect(levels.count == 2 && levels.allSatisfy { $0 == 1 })
 }

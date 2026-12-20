@@ -161,6 +161,7 @@ extension SystemRenderer {
             }
         }
         encodeBelts(enc, pso: pso)
+        encodeHabitableMarkers(enc, pso: pso, size: size)
         // Tiny bodies: a faint screen-space ring keeps them findable without
         // inflating their sphere (#36).
         let marks = markerRings(size: size)
