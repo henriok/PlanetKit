@@ -33,6 +33,14 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var belts: [AsteroidBelt] = []
     /// Variable star (#51); nil for a steady star. Additive key like `belts`.
     public var variability: StarVariability?
+    /// Stable, language-neutral id of the system ("sol"), shared across apps (#94).
+    public var id: String?
+    /// Display name of the star ("Solen"); `name` stays the system's name.
+    public var starName: String?
+    /// The star's spin pole on the sky (J2000).
+    public var starNorthPole: CelestialPole?
+    /// App-private state, written back unchanged. Nothing describing an object goes here.
+    public var extensions: [String: JSONValue] = [:]
 
     public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
@@ -50,6 +58,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, belts, variability
+        case id, starName, starNorthPole, extensions
     }
 
     /// Older files without luminosity or mass get one solar unit.
@@ -71,6 +80,10 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         belts = try c.decodeIfPresent([AsteroidBelt].self, forKey: .belts) ?? []
         // A kind from a newer PlanetKit reads as a steady star rather than failing.
         variability = (try? c.decodeIfPresent(StarVariability.self, forKey: .variability)) ?? nil
+        id = try c.decodeIfPresent(String.self, forKey: .id)
+        starName = try c.decodeIfPresent(String.self, forKey: .starName)
+        starNorthPole = try c.decodeIfPresent(CelestialPole.self, forKey: .starNorthPole)
+        extensions = try c.decodeIfPresent([String: JSONValue].self, forKey: .extensions) ?? [:]
     }
 
     /// Flat systems write no hierarchy keys, so their JSON is unchanged.
@@ -89,6 +102,10 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         try c.encodeIfPresent(blackHole, forKey: .blackHole)
         if !belts.isEmpty { try c.encode(belts, forKey: .belts) }
         try c.encodeIfPresent(variability, forKey: .variability)
+        try c.encodeIfPresent(id, forKey: .id)
+        try c.encodeIfPresent(starName, forKey: .starName)
+        try c.encodeIfPresent(starNorthPole, forKey: .starNorthPole)
+        if !extensions.isEmpty { try c.encode(extensions, forKey: .extensions) }
     }
 
     /// Whether the system uses moons or pairs (needs `.planetsystem` version 2).
@@ -177,7 +194,14 @@ public struct SystemBody: Codable, Sendable, Equatable {
     public var orbitKm: Double?
     /// Mass in kg; needed only where dynamics uses it (pair components, hosts of orbits).
     public var massKg: Double?
-
+    /// Spin pole on the sky (J2000), as catalogues give it (#94).
+    public var northPole: CelestialPole?
+    /// Prose about the body, any language.
+    public var description: String?
+    /// Sidereal rotation period in hours; negative = retrograde. Nil: the view's default spin.
+    public var rotationHours: Double?
+    /// App-private state, written back unchanged. Nothing describing an object goes here.
+    public var extensions: [String: JSONValue] = [:]
     /// `id` defaults to a slug of the spec name ("Proxima b" → "proxima-b").
     public init(id: String? = nil, spec: PlanetSpec, orbitAU: Double, phase: Double = 0, inclinationDeg: Double = 0,
                 eccentricity: Double = 0, argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0) {
@@ -194,6 +218,7 @@ public struct SystemBody: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, spec, orbitAU, phase, inclinationDeg, eccentricity, argumentOfPeriapsisDeg, longitudeOfAscendingNodeDeg
         case parentId, component, orbitKm, massKg
+        case northPole, description, rotationHours, extensions
     }
 
     /// Files without `id` (0.5.x) get the slug of the spec name; missing
@@ -213,6 +238,10 @@ public struct SystemBody: Codable, Sendable, Equatable {
         eccentricity = min(max(try c.decodeIfPresent(Double.self, forKey: .eccentricity) ?? 0, 0), 0.99)
         argumentOfPeriapsisDeg = try c.decodeIfPresent(Double.self, forKey: .argumentOfPeriapsisDeg) ?? 0
         longitudeOfAscendingNodeDeg = try c.decodeIfPresent(Double.self, forKey: .longitudeOfAscendingNodeDeg) ?? 0
+        northPole = try c.decodeIfPresent(CelestialPole.self, forKey: .northPole)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        rotationHours = try c.decodeIfPresent(Double.self, forKey: .rotationHours)
+        extensions = try c.decodeIfPresent([String: JSONValue].self, forKey: .extensions) ?? [:]
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -229,6 +258,10 @@ public struct SystemBody: Codable, Sendable, Equatable {
         try c.encodeIfPresent(component, forKey: .component)
         try c.encodeIfPresent(orbitKm, forKey: .orbitKm)
         try c.encodeIfPresent(massKg, forKey: .massKg)
+        try c.encodeIfPresent(northPole, forKey: .northPole)
+        try c.encodeIfPresent(description, forKey: .description)
+        try c.encodeIfPresent(rotationHours, forKey: .rotationHours)
+        if !extensions.isEmpty { try c.encode(extensions, forKey: .extensions) }
     }
 
     /// Lower-case ASCII letters and digits, other runs replaced by "-".

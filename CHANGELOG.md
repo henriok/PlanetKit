@@ -10,6 +10,34 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-21
+
+### Added
+- One shared file format for PlanetKit, PlanetGen and Galaxy Simulator,
+  steps 1 and 3 of #94. These are new optional fields that are written only
+  when set, so existing files are unchanged:
+  - `PlanetSystem.id`, `starName`, `starNorthPole` and `extensions`.
+  - `SystemBody.northPole`, `description`, `rotationHours` and `extensions`.
+  - In `PlanetSpec`: `bandCount`, `bandColors`, `bandTurbulence`,
+    `ringColor`, `ringOpacity`, `ringGaps`, `ringNote`, `roughness`,
+    `highlandColor`, `shallowOceanColor` and `features`.
+- `PlanetFeature`: named, located continents, mountain ranges and trenches,
+  biome regions, storms and ice caps, each with a note. `CelestialPole`
+  stores a spin pole as right ascension and declination. `JSONValue` holds
+  app-private `extensions`, which are kept exactly as read.
+- `GalaxySimulatorLegacy.system(from:)` in `PlanetForge` converts a Galaxy
+  Simulator `data/systems/*.json` file (schema_version 1) into a
+  `PlanetSystem` and keeps every value. Moons become child bodies. Their FAB
+  code comes from the catalogue for Sol and from `PlanetForge.classify` for
+  other systems. Tests check that Galaxy Simulator's `sol.json` keeps every
+  value, that reading and writing loses nothing, and that `UInt64` seeds
+  stay bit-exact.
+- `docs/PLANET_FORMAT.md` documents the new fields, the features and how
+  Galaxy Simulator fields map to PlanetKit fields.
+
+The new look fields and features are stored but not drawn yet. Render
+output and the render contract (version 1) are unchanged.
+
 ### Changed
 - City fabric close up: street grids now lie in the local ground plane, so
   they form blocks everywhere on the planet instead of stripes or flat
@@ -519,7 +547,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.15.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.16.0...main
+[0.16.0]: https://github.com/henriok/PlanetKit/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/henriok/PlanetKit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/henriok/PlanetKit/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/henriok/PlanetKit/compare/v0.14.0...v0.14.1

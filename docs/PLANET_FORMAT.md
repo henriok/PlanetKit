@@ -45,6 +45,60 @@ preset. See [`examples/super-earth.planet`](examples/super-earth.planet).
 | `insolation` | number | 0…100 000 | Stellar flux relative to Earth (L / a²); daylight and climate (default 1) |
 | `starAngularDiameterDeg` | number | 0…180 | Star disc seen from the planet (default 0.53, the Sun from Earth) |
 
+### Shared-format look fields (optional)
+
+Added for the shared format (#94). All are optional, have no preset value
+and are written only when set, so existing files are unchanged. They are
+stored and round-tripped exactly; the generator starts drawing them in a
+later release (render contract version 2), so today they do not change the
+render.
+
+| Field | Type | Range | Meaning |
+| --- | --- | --- | --- |
+| `bandCount` | integer | 0…64 | Giant bands across the disc |
+| `bandColors` | [[r, g, b]] | 0…1 each | Band palette from equator to pole; `bandColorA/B` stay the fallback |
+| `bandTurbulence` | number | 0…1 | Band turbulence |
+| `ringColor` | [r, g, b] | 0…1 each | Ring tint |
+| `ringOpacity` | number | 0…1 | Ring opacity |
+| `ringGaps` | [[inner, outer]] | inner < outer | Gaps, in planet radii |
+| `ringNote` | string | | Prose about the rings |
+| `roughness` | number | 0…1 | Relief character, independent of `mountainHeightKm` |
+| `highlandColor` | [r, g, b] | 0…1 each | High ground; `rockColor` is the low ground |
+| `shallowOceanColor` | [r, g, b] | 0…1 each | Shallow water; `oceanColor` is the deep sea |
+| `features` | [feature] | | Named, located features, below |
+
+### Features
+
+`features` lists what a world-builder or catalogue names on a body: every
+feature has an id, a location and a note, so hosts can list and visit them.
+Coordinates are `[latDeg, lonDeg]` in the planet frame (`GeoCoordinate`:
+latitude north, longitude east). Type: `PlanetFeature`.
+
+```json
+{ "id": "tharsis", "kind": "landmass", "name": "Tharsis", "note": "…", "elevation": 0.7,
+  "shape": { "blobs": [[5, -110, 14], [18, -133, 4]] } }
+{ "id": "valles-marineris", "kind": "range", "name": "Valles Marineris", "height": -0.8, "widthDeg": 2.5,
+  "shape": { "path": [[-8, -95], [-10, -75]] } }
+{ "id": "sahara", "kind": "region", "name": "Sahara", "biome": "desert", "shape": { "center": [23, 12], "extentDeg": 16 } }
+{ "id": "great-red-spot", "kind": "storm", "name": "Great Red Spot", "color": [0.75, 0.35, 0.22],
+  "shape": { "center": [-22, 40], "extentDeg": 14 } }
+{ "id": "ice-caps", "kind": "iceCap", "name": "Ice caps", "latitudeDeg": 68, "color": [0.95, 0.97, 1] }
+```
+
+| Field | Kinds | Meaning |
+| --- | --- | --- |
+| `id` | all | Stable, language-neutral slug, unique within the body |
+| `kind` | all | `landmass`, `range`, `region`, `storm` or `iceCap` |
+| `name`, `note` | all | Display name and prose, any language |
+| `shape.blobs` | landmass | Discs `[latDeg, lonDeg, radiusDeg]` |
+| `shape.path` | range | Polyline `[latDeg, lonDeg]` |
+| `shape.center`, `shape.extentDeg` | region, storm | Centre and angular extent |
+| `elevation` | landmass | Relative elevation above sea level, 0…1 |
+| `height`, `widthDeg` | range | Relative height −1…1 (negative: trench or canyon), width in degrees |
+| `biome` | region | Biome name, e.g. `desert`, `forest`, `tundra` |
+| `color` | storm, iceCap | Linear RGB |
+| `latitudeDeg` | iceCap | Latitude the caps reach down to |
+
 ## Validation
 
 Loading fails on a wrong `format`, a newer `version`, malformed JSON or an
@@ -87,6 +141,24 @@ opens to exactly the planets the writer showed. Implementation:
 | `system.bodies[].argumentOfPeriapsisDeg` | ω from the ascending node, degrees (default 0) |
 | `system.bodies[].phase` | Mean anomaly M at time 0, **radians** (default 0) |
 | `system.bodies[].spec` | A `.planet` spec, same rules as above |
+
+Optional descriptive fields (#94), written only when set, any version:
+
+| Field | Meaning |
+| --- | --- |
+| `system.id` | Stable, language-neutral id of the system (`"sol"`) |
+| `system.starName` | Display name of the star (`"Solen"`); `system.name` stays the system's name |
+| `system.starNorthPole`, `bodies[].northPole` | Spin pole on the sky, `{ "raDeg", "decDeg" }` (J2000). `axialTiltDeg` stays the renderer's input |
+| `bodies[].description` | Prose about the body, any language |
+| `bodies[].rotationHours` | Sidereal rotation period, hours; negative = retrograde |
+| `bodies[].massKg` | Mass, kg; allowed on every body |
+| `system.extensions`, `bodies[].extensions` | App-private state (any JSON), written back unchanged. Nothing describing an object may live there; keys are prefixed with the app (`galaxySimulator.renderIndex`) |
+
+Rules for the shared format: a stored `spec` is what every app renders (no
+app re-derives it from facts); display names are free text in any
+language, `id`s are stable slugs; derived values (period, equilibrium
+temperature, Galaxy Simulator's `type`) are never stored. Seeds are
+unsigned 64-bit integers written as exact decimals and read back bit-exact.
 
 Validation and versioning follow `.planet`.
 
@@ -232,6 +304,35 @@ Uniform type identifiers:
 `se.wannheden.planetgen.planet` and `se.wannheden.planetgen.system`, both
 conforming to `public.json`. Read and write with `PlanetDocument.read(from:)`
 / `write(to:)` and `PlanetSystemDocument.read(from:)` / `write(to:)`.
+
+## Migrating Galaxy Simulator files
+
+Galaxy Simulator's own `data/systems/*.json` (schema_version 1) is retired
+in favour of `.planetsystem`. `GalaxySimulatorLegacy.system(from:)` in
+`PlanetForge` converts one file to a `PlanetSystem`, keeping every value:
+
+| Galaxy Simulator | PlanetKit |
+| --- | --- |
+| `id`, `name`, `star.name` | `system.id`, `system.name`, `system.starName` |
+| `star.catalog_id` | `system.starId` (`sun` → `Sol`; the original in `extensions["galaxySimulator.catalogId"]`) |
+| `star.teff_k`, `radius_solar`, `luminosity_solar`, `spectral_class` | star fields |
+| `star.north_pole`, `planets[].north_pole` | `starNorthPole`, `bodies[].northPole` |
+| `star.render_index`, `star.color` | `extensions["galaxySimulator.renderIndex"]`, `["galaxySimulator.starColor"]` |
+| `semi_major_axis_au`, `eccentricity`, `inclination_deg`, `mean_anomaly_deg` | orbit (`phase` in radians) |
+| `radius_earth`, `mass_earth`, `axial_tilt_deg`, `rotation_hours`, `description` | `spec.radiusKm`, `massKg`, `spec.axialTiltDeg`, `rotationHours`, `description` |
+| `atmosphere` {color, thickness, cloud_cover, cloud_color} | `atmosphereColor`, `atmosphereDensity`, `cloudCoverage`, `cloudColor` |
+| `surface.seed` | `spec.seed` (else derived from star id and body id) |
+| `surface` {ocean_fraction, roughness, craters} | `waterCoverage`, `roughness`, `craterDensity` |
+| `surface.palette` {low, high, ocean_deep, ocean_shallow} | `rockColor`, `highlandColor`, `oceanColor`, `shallowOceanColor` |
+| `surface.sea_level` | `extensions["galaxySimulator.seaLevel"]` |
+| `surface.continents[]`, `ranges[]`, `regions[]`, `ice_caps`, `bands.storms[]` | features `landmass`, `range`, `region`, `iceCap`, `storm` |
+| `bands` {count, colors, turbulence} | `bandCount`, `bandColors`, `bandTurbulence` |
+| `rings` {inner_radius, outer_radius, color, opacity, gaps, note} | `ringInnerRadii`, `ringOuterRadii`, `ringColor`, `ringOpacity`, `ringGaps`, `ringNote` |
+| `moons[]` {name, radius_km, distance_km, color} | child bodies (`parentId`, `orbitKm`, `spec.rockColor`); FAB from the catalogue for Sol, else `PlanetForge.classify` |
+| `period_days`, `type` | dropped: derived |
+
+Longitudes are copied as they are (positive east). The result is a version 2
+`.planetsystem` (moons are child bodies).
 
 ## Render contract
 

@@ -26,7 +26,7 @@ let package = Package(
             resources: [.copy("Shaders"), .copy("SystemShaders"), .copy("PostShaders"), .copy("BlackHoleShaders"), .copy("StarShaders")]
         ),
         .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
-        .testTarget(name: "PlanetForgeTests", dependencies: ["PlanetCore", "PlanetForge"]),
+        .testTarget(name: "PlanetForgeTests", dependencies: ["PlanetCore", "PlanetForge"], resources: [.copy("Fixtures")]),
         .testTarget(name: "PlanetGenTests", dependencies: ["PlanetCore", "PlanetGen"]),
         .testTarget(name: "PlanetRenderTests", dependencies: ["PlanetCore", "PlanetRender"]),
         .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetRender"])
