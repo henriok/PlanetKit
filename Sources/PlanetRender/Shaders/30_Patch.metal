@@ -291,7 +291,8 @@ inline float ringShadow(float3 up, constant PlanetParams &P) {
 // emissive glow of hot and self-luminous classes is in `giantEmission`.
 inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) {
     float3 s = P.seedOffset;
-    int gc = max(P.giantClass, 3);
+    // 0...6 = Q...W; a giant without a class letter (-1) draws as T (Jupiter).
+    int gc = P.giantClass < 0 ? 3 : P.giantClass;
     float lat = dir.y;
     float lon = safeLon(dir.z, dir.x);
     // Per-class banding: count, contrast and turbulence.
