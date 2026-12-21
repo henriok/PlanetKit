@@ -42,6 +42,15 @@ Depend on PlanetKit with `from: "0.5.0"`.
   are output from `planet-shots` and test snapshots; `builds/` is ignored).
   The documentation's images stay in `docs/images`.
 
+## [0.15.1] - 2026-12-21
+
+### Fixed
+- Giants of class Q, R and S no longer draw as Jupiter (#95). Ice giants
+  get their dark spots with bright companion clouds and soft bands, Saturn
+  its polar hexagon and own band count, and none of them a red spot.
+- `PlanetSummary.cacheVersion` is now 2, so cached summaries of Q, R and S
+  giants are rebuilt with the corrected look.
+
 ## [0.15.0] - 2026-12-20
 
 ### Added
@@ -510,7 +519,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.15.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.15.1...main
+[0.15.1]: https://github.com/henriok/PlanetKit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/henriok/PlanetKit/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/henriok/PlanetKit/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/henriok/PlanetKit/compare/v0.13.0...v0.14.0

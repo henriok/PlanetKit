@@ -8,7 +8,7 @@ import simd
 extension PlanetSummary {
     /// Format version; bump when the layout or the summary shaders change
     /// enough that cached summaries should be rebuilt (see RELEASING.md).
-    public static let cacheVersion = 1
+    public static let cacheVersion = 2
 
     struct Header: Codable {
         var version: Int
