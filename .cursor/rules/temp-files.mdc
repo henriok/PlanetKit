@@ -1,0 +1,9 @@
+---
+description: Where to put temporary files, renders and scratch output
+alwaysApply: true
+---
+
+Put temporary files (render shots, release notes drafts, scratch copies,
+worktrees for parallel work) inside the project under `builds/`, for example
+`builds/storm-shots/`. `builds/` is gitignored. Do not use `/tmp` — the user
+cannot find files there.
