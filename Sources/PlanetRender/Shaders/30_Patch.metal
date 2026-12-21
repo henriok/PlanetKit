@@ -26,6 +26,9 @@ struct SurfaceVertex {
     float lights;           // night-side emission 0...~2 (cities, roads, farms)
     float urban;            // built-up share 0...1 (city pattern in the fragment shader)
     float skyglow;          // broad settlement light 0...~1 (haze, cloud bases, water)
+    float trunk;            // trunk-road corridor 0...1 inside cities (wide avenues, industry)
+    float downtown;         // city centre 0...1 (CBD: towers, tight blocks)
+    float port;             // waterfront of a coastal city 0...1 (docks, warehouses)
 };
 
 // Colour of artificial light by tech level: fire and oil lamps (dim, deep
@@ -542,7 +545,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     }
     // Civilisation: farmland, towns and roads from the global settlement
     // field. Day: tilled fields and grey built-up ground; night: lights.
-    float lights = 0.0, urbanOut = 0.0, skyglow = 0.0;
+    float lights = 0.0, urbanOut = 0.0, skyglow = 0.0, trunkOut = 0.0, downOut = 0.0, portOut = 0.0;
     // Sky glow: light scattered by air, clouds and water around settlements.
     // From the smooth field (no fractal edges), over land and water alike, so
     // it spills past the coast and onto lakes and rivers inside cities.
@@ -581,6 +584,20 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         lights *= P.population > 0 ? (0.4 + 0.6 * P.population) : 0.0;
         styleW *= 1.0 - urban;
         urbanOut = urban;
+        // Trunk-road corridor (a few km either side), per vertex so the
+        // fragment shader gets it without its own road search. Downtown and
+        // port weights from the distance to the city centre, scaled with the
+        // field cell (the urban footprint's own unit): a CBD of ~0.3-0.8
+        // cells radius by size, docks within ~1.6x that on coastal cities.
+        if (urban > 0.01) {
+            trunkOut = 1.0 - smoothstep(2.5, 7.0, roadDistance(up, F, P.fieldN, sd));
+            float3 cc = cityCentre(up, F, P.fieldN, P.radiusKm);
+            float cellKm = cellRad * P.radiusKm;
+            float rDown = cellKm * (0.3 + 0.5 * sqrt(cc.y));
+            float wob = 1.0 + 0.3 * fbm(up / cellRad * 4.0 + sd + 57.0, 3);   // ragged edge, not a disc
+            downOut = cc.y > 0 ? (1.0 - smoothstep(rDown * 0.45, rDown, cc.x * wob)) * saturate(0.4 + cc.y * 3.0) : 0.0;
+            portOut = cc.z * (1.0 - smoothstep(rDown * 0.9, rDown * 1.6, cc.x * wob));
+        }
     }
     // Alpha: 1 = water (specular). Land carries a roughness 0...0.45 for the
     // per-pixel relief in the fragment shader: steep, high and rocky ground is
@@ -600,6 +617,9 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.lights = lights;
     v.urban = urbanOut;
     v.skyglow = skyglow;
+    v.trunk = trunkOut;
+    v.downtown = downOut;
+    v.port = portOut;
     if (P.proto == 1) { v.lights = magma; v.skyglow = magmaBroad * 0.45; }
     // Volcanic hot spots: negative lights = lava glow (shaded orange-red).
     if (volcLight > 0.001) v.lights = -volcLight;

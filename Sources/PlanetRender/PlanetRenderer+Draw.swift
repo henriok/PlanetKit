@@ -190,6 +190,8 @@ extension PlanetRenderer {
         enc.setCullMode(.none)
         enc.setVertexBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
         enc.setFragmentBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 1)
+        // Global field: city character (climate, coast, trunk roads) per pixel.
+        enc.setFragmentBuffer(fieldBuffer, offset: 0, index: 2)
         // Front to back (finest, nearest patches first), so early depth testing skips
         // the expensive surface shading of everything hidden behind them.
         for (key, entry) in drawn.sorted(by: { $0.0.depth > $1.0.depth }) {

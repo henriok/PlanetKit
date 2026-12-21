@@ -20,6 +20,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
   travel cost instead of as round discs, so cities run along roads, coasts
   and river valleys, thin out up steep slopes and across rivers, stop at
   the sea and lakes, and are available as `Settlements.urban` (#93).
+- City districts close up: a downtown of tight blocks and pale towers around
+  each large city's centre, industry of big sheds and yards along trunk
+  roads and at ports, leafy suburbs with large lots at the edges, and wider
+  avenues on trunk-road corridors. The setting changes the look: flat pale
+  roofs and bare lots in deserts, more tree cover in forest and wet
+  climates, dark roofs in cold climates, and streets that bend with the
+  terrain on hills (#93).
 
 ### Removed
 - Generated demo shots in `builds/` are no longer in the repository (they

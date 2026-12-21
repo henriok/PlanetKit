@@ -226,7 +226,7 @@ extension PlanetRenderer {
         return 15 + star + flux + greenhouse - (1 - min(spec.atmosphereDensity, 1)) * 30
     }
 
-    /// Packs the fields into the GPU buffer read by `sampleField` (48 bytes per cell).
+    /// Packs the fields into the GPU buffer read by `sampleField` (64 bytes per cell).
     func uploadGlobalFields(_ f: GlobalFields) {
         guard let buf = Self.packFields(f, spec: spec, device: device) else { return }
         fieldBuffer = buf
@@ -237,9 +237,10 @@ extension PlanetRenderer {
     nonisolated static func packFields(_ f: GlobalFields, spec: PlanetSpec, device: MTLDevice) -> MTLBuffer? {
         let count = f.grid.cellCount
         let landVegetation = spec.fab.kind == .solid ? spec.vegetation : 0
-        guard let buf = device.makeBuffer(length: count * 48, options: .storageModeShared) else { return nil }
+        guard let buf = device.makeBuffer(length: count * 64, options: .storageModeShared) else { return nil }
         let urban = Self.urbanField(f)
         let roadMask = Self.roadMasks(f)
+        let centres = Self.cityCentres(f)
         let p = buf.contents().assumingMemoryBound(to: SIMD4<Float>.self)
         for c in 0..<count {
             // Ocean cells carry the land biome their climate would give: fractal
@@ -251,16 +252,29 @@ extension PlanetRenderer {
                                    km: 0, vegetation: landVegetation, hasWater: f.seaLevel > -1)
             }
             // Rain as seen by the biomes includes river/lake wetness.
-            p[c * 3] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c],
+            p[c * 4] = SIMD4(f.heights[c] - f.rawHeights[c], f.climate.temperature[c],
                              min(1, f.climate.rain[c] + f.wetness[c]), f.river[c])
             // b: x = downstream cell index (exact in Float below 2^24, -1 = none),
             // y = river strength there, w = eroded cell height. Biome colour is
             // classified per vertex, so it is not stored.
             _ = b
             let d = Int(f.hydrology.downstream[c])
-            p[c * 3 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, f.lake[c], f.heights[c])
-            p[c * 3 + 2] = SIMD4(f.settlements.density[c], urban[c], Float(roadMask[c]), 0)
+            p[c * 4 + 1] = SIMD4(Float(d), d >= 0 ? f.river[d] : 0, f.lake[c], f.heights[c])
+            p[c * 4 + 2] = SIMD4(f.settlements.density[c], urban[c], Float(roadMask[c]), 0)
+            p[c * 4 + 3] = centres[c]
         }
         return buf
+    }
+
+    /// City-centre marker per cell: the exact centre direction of the largest
+    /// city whose centre lies in the cell, and its size (negative = coastal);
+    /// zero elsewhere. The patch shader measures km to it for downtown and
+    /// waterfront districts.
+    public nonisolated static func cityCentres(_ f: GlobalFields) -> [SIMD4<Float>] {
+        var out = [SIMD4<Float>](repeating: .zero, count: f.grid.cellCount)
+        for city in f.settlements.cities where city.size > 0.01 && out[city.cell].w == 0 {
+            out[city.cell] = SIMD4(SIMD3<Float>(city.direction), Float(city.size) * (city.coastal ? -1 : 1))
+        }
+        return out
     }
 }

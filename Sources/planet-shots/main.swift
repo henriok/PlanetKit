@@ -170,7 +170,8 @@ if ProcessInfo.processInfo.environment["BLACKHOLE"] != nil {
     exit(0)
 }
 for shot in shots where only == nil || shot.name.hasPrefix(only!) {
-    var spec = PlanetSpec.preset(FABCode(shot.fab)!, seed: 0x5EED)
+    let seed = ProcessInfo.processInfo.environment["SEED"].flatMap { UInt64($0, radix: 16) } ?? 0x5EED
+    var spec = PlanetSpec.preset(FABCode(ProcessInfo.processInfo.environment["FAB"] ?? shot.fab)!, seed: seed)
     if let b = shot.body, let e = Catalogue.entry(named: b) { spec = e.spec() }
     if shot.fab == "SFA" { spec.axialTiltDeg = 22 }
     if shot.rings && ProcessInfo.processInfo.environment["NO_RINGS"] == nil { spec.hasRings = true; spec.axialTiltDeg = 18 }
@@ -245,10 +246,31 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         print(String(format: "civ: cities=%d roads=%d settled=%.1f%% of land, coastal cities=%d, sim %.2fs",
                      s.cities.count, s.roads.count, Double(settled) / Double(max(land, 1)) * 100,
                      s.cities.filter(\.coastal).count, f.seconds))
-        // Point the camera at the largest city.
-        if let c = s.cities.first {
+        // Point the camera at the largest city (CITY=k: the k-th largest;
+        // CITY_SETTING=desert|cold|hill|inland|forest: the largest such city).
+        var pick = Int(ProcessInfo.processInfo.environment["CITY"] ?? "0") ?? 0
+        if let want = ProcessInfo.processInfo.environment["CITY_SETTING"] {
+            let nbs = f.grid.neighbours()
+            func slope(_ c: Int) -> Float { (0..<8).map { abs(f.heights[Int(nbs[c * 8 + $0])] - f.heights[c]) * f.kmPerUnit }.max() ?? 0 }
+            let ok: (Settlements.City) -> Bool = { c in
+                let t = f.climate.temperature[c.cell], r = f.climate.rain[c.cell] + f.wetness[c.cell]
+                switch want {
+                case "desert": return r < 0.25 && t > 12
+                case "cold": return t < 3
+                case "hill": return slope(c.cell) > 0.35
+                case "forest": return r > 0.75 && !c.coastal
+                default: return !c.coastal
+                }
+            }
+            pick = s.cities.firstIndex(where: ok) ?? 0
+        }
+        if pick < s.cities.count {
+            let c = s.cities[pick]
             let d0 = c.direction
-            print(String(format: "civ: largest city lat %.2f lon %.2f (planet frame, deg)", asin(d0.y) * 180 / .pi, atan2(d0.z, d0.x) * 180 / .pi))
+            print(String(format: "civ: city #%d size %.2f lat %.2f lon %.2f T %.1f°C rain %.2f km %.2f coastal %@",
+                         pick, c.size, asin(d0.y) * 180 / .pi, atan2(d0.z, d0.x) * 180 / .pi,
+                         f.climate.temperature[c.cell], f.climate.rain[c.cell],
+                         (f.heights[c.cell] - f.seaLevel) * f.kmPerUnit, c.coastal ? "yes" : "no"))
             let t = Double(spec.axialTiltDeg) * .pi / 180
             let d = c.direction
             let w = SIMD3(d.x * cos(t) - d.y * sin(t), d.x * sin(t) + d.y * cos(t), d.z)
@@ -304,6 +326,9 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
             fills.append(String(format: "%d/%.2f", cells.count, Double(cells.count) / max(disc, 1)))
         }
         print("civ: top8 cells/fill", fills.joined(separator: " "))
+        // City centres (packed for the GPU).
+        let centres = PlanetRenderer.cityCentres(f)
+        print("civ: centre cells \(centres.filter { $0.w != 0 }.count), coastal \(centres.filter { $0.w < 0 }.count)")
     }
     if ProcessInfo.processInfo.environment["DEBUG"] != nil {
         print(renderer.debugSummary)

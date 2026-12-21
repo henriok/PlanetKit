@@ -38,6 +38,9 @@ struct VOut {
     float lights;           // night emission from settlements
     float urban;            // built-up share
     float skyglow;          // broad settlement light
+    float trunk;            // trunk-road corridor inside cities
+    float downtown;         // city centre weight
+    float port;             // waterfront weight
 };
 
 // Per-pixel relief below the vertex grid: octaves of gradient noise from the
@@ -106,6 +109,9 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.lights = v.lights;
     o.urban = v.urban;
     o.skyglow = v.skyglow;
+    o.trunk = v.trunk;
+    o.downtown = v.downtown;
+    o.port = v.port;
     return o;
 }
 
@@ -120,55 +126,122 @@ inline float2 faceCoords(float3 d) {
     return float2(d.x, d.y) / a.z;
 }
 
-// City fabric: blocks separated by streets at two scales (main roads
-// ~1.6 km, blocks 160–340 m, smaller in dense cores), each block a roof tone
-// (concrete, tar, tile, parks). Grids lie in the local ground plane and turn
-// per district; some outer districts are industrial. Streets are
-// anti-aliased and the whole pattern fades by pixel footprint.
+// City character at a point, from the global field: downtown weight, built-up
+// share, a trunk road nearby, and the setting (desert, forest, mountain,
+// coast, cold) that changes roofs, greenery and street layout.
+struct CityContext {
+    float core;      // downtown 0...1 (CBD, old town)
+    float urban;     // built-up share 0...1
+    float trunk;     // closeness to a trunk road 0...1
+    float arid;      // desert setting 0...1: flat pale roofs, little green
+    float green;     // forest/wet setting 0...1: tree cover, gardens
+    float steep;     // hill setting 0...1: irregular streets, terraces
+    float coast;     // waterfront 0...1: port and warehouse districts
+    float cold;      // snowy setting 0...1: steep dark roofs
+};
+
+inline CityContext cityContext(float3 ld, float urban, float trunk, float down, float port, float slope,
+                               device const FieldCell *F, int n) {
+    CityContext c;
+    FieldSample s = sampleField(ld, F, n);
+    c.core = down;
+    c.urban = urban;
+    c.trunk = trunk;
+    c.arid = smoothstep(0.3, 0.12, s.rain) * smoothstep(5.0, 15.0, s.temperature);
+    c.green = smoothstep(0.35, 0.7, s.rain) * smoothstep(0.0, 10.0, s.temperature);
+    c.steep = smoothstep(0.02, 0.08, slope);
+    // Waterfront: docks and warehouses near a coastal city's centre.
+    c.coast = port;
+    c.cold = smoothstep(4.0, -4.0, s.temperature);
+    return c;
+}
+// City fabric: blocks separated by streets at two scales (arterials and
+// local streets), each block a roof tone. Character from `CityContext`:
+//  - downtown: tight blocks, pale concrete and glass, almost no green, one
+//    consistent grid (a planned centre);
+//  - inner city: mid-size blocks, mixed roofs, small parks;
+//  - suburbs: big lots, mostly gardens and trees around small roofs;
+//  - industry: huge blocks of sheds and yards along trunk roads and ports;
+//  - trunk roads: wide dark avenues through the fabric;
+//  - setting: desert (flat pale roofs, sand lots), forest (tree cover),
+//    hills (warped streets), cold (dark steep roofs).
+// Grids lie in the ground plane, anti-aliased and faded by pixel footprint.
 // Returns albedo multiplier in rgb, street mask in w.
-inline float4 cityFabric(float3 ld, float urban, float footprint, float radiusKm, float3 sd, thread float &visOut) {
+inline float4 cityFabric(float3 ld, CityContext cx, float footprint, float radiusKm, float3 sd, thread float &visOut) {
     float3 acc = float3(1.0); float street = 0.0; visOut = 0.0;
     float2 g = faceCoords(ld) * radiusKm;              // km in the face plane
-    // District (~5 km): its own street angle and character.
+    // District (~5 km): own street angle. Downtown keeps one city-wide grid;
+    // hills warp the grid so streets bend with the terrain.
     int2 di = int2(floor(g / 5.0 + sd.xy * 7.0));
     float3 dh = hashVec(int3(di, 17));
-    float ang = dh.x * 1.5708;
+    float down = smoothstep(0.25, 0.7, cx.core);
+    float cityAng = hashVec(int3(int2(floor(g / 40.0)), 5)).x * 1.5708;
+    float ang = mix(dh.x * 1.5708, cityAng, down);
+    float2 warp = 0.0;
+    if (cx.steep > 0.01)
+        warp = float2(gnoise(float3(g * 0.8, sd.z)), gnoise(float3(g * 0.8 + 11.0, sd.z))) * cx.steep * 0.4;
     float ca = cos(ang), sa = sin(ang);
-    float2 p = float2(g.x * ca - g.y * sa, g.x * sa + g.y * ca);
-    // Dense cores: small blocks, little green. Suburbs: larger lots and gardens.
-    // Some outer districts are industrial: big dark roofs, wide spacing.
-    float core = smoothstep(0.45, 0.9, urban);
-    float industrial = (dh.y > 0.55 && core < 0.5) ? 1.0 : 0.0;
+    float2 p = float2(g.x * ca - g.y * sa, g.x * sa + g.y * ca) + warp;
+    // Zones. Industry gathers along trunk roads and at ports, away from the
+    // centre; suburbs where the built-up share thins out.
+    float indNoise = smoothstep(0.15, 0.45, gnoise(float3(g / 3.0, sd.x + 3.0)) * 0.6 + cx.trunk * 0.3 + cx.coast * 0.45);
+    float industrial = indNoise * (1.0 - down) * smoothstep(0.12, 0.35, cx.urban);
+    float suburb = (1.0 - smoothstep(0.2, 0.55, cx.urban)) * (1.0 - industrial) * (1.0 - down);
+    // Block sizes: downtown 110 m, inner 220 m, suburb 300 m, industry 550 m.
+    float blockKm = mix(mix(mix(0.22, 0.30, suburb), 0.55, industrial), 0.11, down);
+    float arterialKm = mix(1.4, 0.9, down);
+    // Green share per block: forest towns are leafy, deserts bare.
+    float green = mix(mix(0.22, 0.65, suburb), 0.04, down) * (1.0 - industrial * 0.8);
+    green = saturate(green * mix(1.0, 1.6, cx.green) * mix(1.0, 0.15, cx.arid));
     for (int s = 0; s < 2; s++) {
-        float km = s == 0 ? 1.6 : mix(0.34, 0.16, core) * (1.0 + industrial);
+        float km = s == 0 ? arterialKm : blockKm;
         float cellPx = km / max(footprint * radiusKm, 1e-6);
         float vis = smoothstep(2.0, 8.0, cellPx);
         if (vis <= 0.0) continue;
         float2 q = p / km + sd.zx * float(s + 3);
         float2 cell = floor(q), f = fract(q);
         float3 h = hashVec(int3(int2(cell), s * 131 + 7));
-        // Streets: distance to the nearest block edge, anti-aliased by pixel size.
+        float u = h.x * 0.5 + 0.5, v = h.y * 0.5 + 0.5, w = h.z * 0.5 + 0.5;
+        // Streets: distance to the nearest block edge, anti-aliased by pixel
+        // size. Arterials are wider in industry and on trunk corridors.
         float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
-        float width = s == 0 ? 0.05 : 0.11;
+        float width = s == 0 ? mix(0.035, 0.07, max(cx.trunk, industrial)) : mix(0.1, 0.06, suburb);
         float px = 0.7 / cellPx;
         float st = 1.0 - smoothstep(width - px, width + px, e);
         float3 tone;
-        float park = mix(0.55, 0.85, core);
-        if (h.x > park) tone = float3(0.55, 0.85, 0.50);                        // park, gardens
-        else if (industrial > 0.5) tone = h.y > 0.0 ? float3(0.62, 0.62, 0.64)  // sheds
-                                                    : float3(1.2, 1.18, 1.15);  // yards
-        else if (h.x > 0.1) tone = float3(1.25, 1.2, 1.15);                     // concrete
-        else if (h.x > -0.4) tone = float3(0.75, 0.72, 0.70);                   // tar roofs
-        else tone = float3(1.15, 0.85, 0.70);                                    // tile
-        tone *= 0.85 + 0.3 * (h.y * 0.5 + 0.5);
-        acc *= mix(float3(1.0), tone, vis * (s == 0 ? 0.5 : 0.8));
-        street = max(street, st * vis);
+        if (s == 0) {
+            // Arterial cells only modulate districts broadly.
+            tone = float3(0.92 + 0.16 * u);
+        } else if (u < green) {
+            // Parks, gardens and street trees: darker green in leafy settings.
+            tone = mix(float3(0.55, 0.85, 0.5), float3(0.38, 0.62, 0.34), cx.green * v);
+        } else if (industrial > 0.5) {
+            // Sheds (pale metal, some dark) and yards / container stacks.
+            tone = v > 0.65 ? float3(1.3, 1.3, 1.32) : v > 0.3 ? float3(0.6, 0.62, 0.66)
+                 : (cx.coast > 0.3 ? float3(0.9, 0.55, 0.4) * (0.8 + 0.4 * w) : float3(1.05, 1.0, 0.92));
+        } else if (down > 0.5) {
+            // Towers and plazas: pale concrete, glass, a few dark roofs.
+            tone = v > 0.55 ? float3(1.35, 1.35, 1.38) : v > 0.25 ? float3(0.95, 1.0, 1.08) : float3(0.7, 0.7, 0.72);
+        } else {
+            // Houses and flats. Desert: flat pale render; cold: dark steep
+            // roofs; otherwise a mix of tile, tar and concrete.
+            float3 tile = float3(1.15, 0.78, 0.62), tar = float3(0.72, 0.7, 0.68), conc = float3(1.2, 1.17, 1.12);
+            tone = v > 0.6 ? conc : v > 0.3 ? tar : tile;
+            tone = mix(tone, v > 0.4 ? float3(1.45, 1.36, 1.2) : float3(1.3, 1.15, 0.95), cx.arid);
+            tone = mix(tone, v > 0.5 ? float3(0.5, 0.48, 0.48) : float3(0.62, 0.42, 0.36), cx.cold * 0.8);
+            // Suburban lots: small roofs in a garden, so the block averages greener.
+            tone = mix(tone, mix(float3(0.6, 0.82, 0.52), float3(1.2, 1.1, 0.9), cx.arid), suburb * 0.5);
+        }
+        tone *= 0.88 + 0.24 * w;
+        acc *= mix(float3(1.0), tone, vis * (s == 0 ? 0.5 : 0.85));
+        street = max(street, st * vis * (s == 0 ? 1.0 : mix(1.0, 0.6, suburb)));
         visOut = max(visOut, vis);
     }
     return float4(acc, street);
 }
 
-fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [[buffer(1)]]) {
+fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [[buffer(1)]],
+                                device const FieldCell *F [[buffer(2)]]) {
     float3 n = normalize(in.normal);
     float3 up = normalize(in.worldDir);
     float3 l = P.sunDir;
@@ -215,11 +288,16 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         // Built-up ground: flat, crisp city fabric instead of canopy relief.
         if (in.urban > 0.01) {
             float fv;
-            float4 cf = cityFabric(ld, in.urban, footprint, P.radiusKm, sd, fv);
+            CityContext cx = cityContext(ld, in.urban, in.trunk, in.downtown, in.port, 1.0 - dot(n, up), F, P.fieldN);
+            float4 cf = cityFabric(ld, cx, footprint, P.radiusKm, sd, fv);
             float u = smoothstep(0.0, 0.6, in.urban);
             // Close up, city light sits on the streets; blocks stay dim.
             streetLight = mix(1.0, 0.2 + 2.2 * cf.w, fv * u);
-            float3 city = albedo * cf.rgb;
+            // Blocks carry their own colour once resolved (neutral base, so
+            // parks read green and roofs keep their tone); from afar the
+            // vertex colour (built-up grey) stays.
+            float3 base = mix(albedo, float3(0.27, 0.26, 0.24), fv * 0.75);
+            float3 city = base * cf.rgb;
             city = mix(city, float3(0.09, 0.09, 0.095), cf.w * 0.8);   // asphalt streets
             albedo = mix(albedo, city, u);
             g *= 1.0 - u; cav *= 1.0 - u;

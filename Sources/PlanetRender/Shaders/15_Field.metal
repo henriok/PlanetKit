@@ -8,6 +8,7 @@ struct FieldCell {
     float4 a;   // x: erosion height delta, y: temperature °C, z: rain 0...1, w: river 0...1
     float4 b;   // x: downstream cell, y: river there, z: lake level, w: cell height (eroded)
     float4 c;   // x: rural density 0...1, y: urban 0...1, z: road mask (8 neighbour bits), w: unused
+    float4 d;   // city whose centre lies in this cell: xyz exact centre direction, w size (negative = coastal), 0 = none
 };
 
 struct FieldSample {
@@ -215,4 +216,22 @@ inline float roadDistance(float3 d, device const FieldCell *F, int n, float3 see
         }
     }
     return best / (cellRad * 0.012);
+}
+
+// Nearest city centre within the surrounding 3x3 cells: distance in km in x,
+// city size in y (0 if none), 1 if coastal in z.
+inline float3 cityCentre(float3 d, device const FieldCell *F, int n, float radiusKm) {
+    float3 best = float3(1e9, 0, 0);
+    if (n <= 0) return best;
+    int f; float a, b;
+    fieldFace(d, f, a, b);
+    int ci = int(floor((a + 1) * 0.5 * float(n))), cj = int(floor((b + 1) * 0.5 * float(n)));
+    for (int dj = -1; dj <= 1; dj++)
+    for (int di = -1; di <= 1; di++) {
+        float4 cd = fieldCell(F, n, f, ci + di, cj + dj).d;
+        if (cd.w == 0) continue;
+        float km = acos(saturate(dot(d, cd.xyz))) * radiusKm;
+        if (km < best.x) best = float3(km, abs(cd.w), cd.w < 0 ? 1.0 : 0.0);
+    }
+    return best;
 }
