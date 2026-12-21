@@ -65,6 +65,35 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     public var volcanism: Float = 0
     /// Aurora strength (0...1): polar ovals on the night side.
     public var aurora: Float = 0
+
+    // Shared-format look fields (#94). All optional: nil keeps the look the
+    // generator derives, and nil fields are not written, so older files and
+    // the render contract stay unchanged. Stored and round-tripped; the
+    // generator draws them from #94 step 2.
+
+    /// Giant bands: number of belt/zone pairs across the disc.
+    public var bandCount: Int?
+    /// Giant bands: palette from equator to pole (linear RGB). `bandColorA/B` stay the fallback.
+    public var bandColors: [SIMD3<Float>]?
+    /// Giant bands: turbulence, 0…1.
+    public var bandTurbulence: Float?
+    /// Ring tint (linear RGB).
+    public var ringColor: SIMD3<Float>?
+    /// Ring opacity, 0…1.
+    public var ringOpacity: Float?
+    /// Gaps in the rings, each `[inner, outer]` in planet radii.
+    public var ringGaps: [[Float]]?
+    /// Prose about the rings, any language.
+    public var ringNote: String?
+    /// Terrain roughness, 0…1 (relief character, independent of `mountainHeightKm`).
+    public var roughness: Float?
+    /// Colour of high ground (linear RGB); `rockColor` is the low ground.
+    public var highlandColor: SIMD3<Float>?
+    /// Colour of shallow water (linear RGB); `oceanColor` is the deep sea.
+    public var shallowOceanColor: SIMD3<Float>?
+    /// Named, located features: continents, ranges, regions, storms, ice caps.
+    public var features: [PlanetFeature] = []
+
     public static let defaultSeed: UInt64 = 0x5EED
 
     /// Default parameters for a FAB code.

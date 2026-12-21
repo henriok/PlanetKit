@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.15.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.16.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -14,9 +14,20 @@ like is in [ASTRONOMY.md](ASTRONOMY.md).
 | Black holes | `blackHole` | 3 |
 | Belts and debris disks | `belts` | any (additive) |
 | Variable stars | `variability` | any (additive) |
+| Shared format: ids, names, poles, descriptions, features, extensions (#94) | `id`, `starName`, `features`, … | any (additive) |
 
 Files are written with the lowest version that holds their content.
 Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
+
+## Shared format (#94)
+
+- `.planetsystem` is the native format of all three apps. A stored `spec` is
+  what every app renders; app-private state goes in `extensions` under an
+  app prefix, and is written back unchanged.
+- Galaxy Simulator converts its `data/systems/*.json` once with
+  `GalaxySimulatorLegacy.system(from:)` (`PlanetForge`); PlanetGen can use
+  the same call to open old files.
+- `spec.features` are stored and listed, not drawn yet (#94 step 2).
 
 ## Black holes
 

@@ -12,6 +12,8 @@ extension PlanetSpec {
         case bandColorA, bandColorB, hasRings, ringInnerRadii, ringOuterRadii, starTemperatureK
         case population, techLevel, cloudColor, haze, volcanism, aurora
         case insolation, starAngularDiameterDeg
+        case bandCount, bandColors, bandTurbulence, ringColor, ringOpacity, ringGaps, ringNote
+        case roughness, highlandColor, shallowOceanColor, features
     }
 
     public init(from decoder: Decoder) throws {
@@ -51,6 +53,17 @@ extension PlanetSpec {
         try read(.aurora, into: &s.aurora)
         try read(.insolation, into: &s.insolation)
         try read(.starAngularDiameterDeg, into: &s.starAngularDiameterDeg)
+        s.bandCount = try c.decodeIfPresent(Int.self, forKey: .bandCount)
+        s.bandColors = try c.decodeIfPresent([SIMD3<Float>].self, forKey: .bandColors)
+        s.bandTurbulence = try c.decodeIfPresent(Float.self, forKey: .bandTurbulence)
+        s.ringColor = try c.decodeIfPresent(SIMD3<Float>.self, forKey: .ringColor)
+        s.ringOpacity = try c.decodeIfPresent(Float.self, forKey: .ringOpacity)
+        s.ringGaps = try c.decodeIfPresent([[Float]].self, forKey: .ringGaps)
+        s.ringNote = try c.decodeIfPresent(String.self, forKey: .ringNote)
+        s.roughness = try c.decodeIfPresent(Float.self, forKey: .roughness)
+        s.highlandColor = try c.decodeIfPresent(SIMD3<Float>.self, forKey: .highlandColor)
+        s.shallowOceanColor = try c.decodeIfPresent(SIMD3<Float>.self, forKey: .shallowOceanColor)
+        try read(.features, into: &s.features)
         self = s
     }
 
@@ -87,6 +100,18 @@ extension PlanetSpec {
         try c.encode(aurora, forKey: .aurora)
         try c.encode(insolation, forKey: .insolation)
         try c.encode(starAngularDiameterDeg, forKey: .starAngularDiameterDeg)
+        // Shared-format fields: written only when set, so existing files are byte-identical.
+        try c.encodeIfPresent(bandCount, forKey: .bandCount)
+        try c.encodeIfPresent(bandColors, forKey: .bandColors)
+        try c.encodeIfPresent(bandTurbulence, forKey: .bandTurbulence)
+        try c.encodeIfPresent(ringColor, forKey: .ringColor)
+        try c.encodeIfPresent(ringOpacity, forKey: .ringOpacity)
+        try c.encodeIfPresent(ringGaps, forKey: .ringGaps)
+        try c.encodeIfPresent(ringNote, forKey: .ringNote)
+        try c.encodeIfPresent(roughness, forKey: .roughness)
+        try c.encodeIfPresent(highlandColor, forKey: .highlandColor)
+        try c.encodeIfPresent(shallowOceanColor, forKey: .shallowOceanColor)
+        if !features.isEmpty { try c.encode(features, forKey: .features) }
     }
 }
 
@@ -125,6 +150,23 @@ public extension PlanetSpec {
         if hasRings && !(ringInnerRadii > 1 && ringOuterRadii > ringInnerRadii) {
             out.append(.init(.error, "Rings need 1 < inner radius < outer radius (in planet radii)."))
         }
+        if let v = bandTurbulence { range("Band turbulence", v, 0...1) }
+        if let v = ringOpacity { range("Ring opacity", v, 0...1) }
+        if let v = roughness { range("Roughness", v, 0...1) }
+        if let n = bandCount { range("Band count", n, 0...64) }
+        var extra: [(String, SIMD3<Float>)] = (bandColors ?? []).map { ("Band", $0) }
+        for (name, c) in [("Ring", ringColor), ("Highland", highlandColor), ("Shallow ocean", shallowOceanColor)] {
+            if let c { extra.append((name, c)) }
+        }
+        for f in features { if let c = f.color { extra.append(("Feature \(f.id)", c)) } }
+        for (name, c) in extra where c.min() < 0 || c.max() > 1 {
+            out.append(.init(.error, "\(name) colour components must be within 0…1."))
+        }
+        for g in ringGaps ?? [] where !(g.count == 2 && g[0] < g[1]) {
+            out.append(.init(.error, "Ring gaps are [inner, outer] with inner < outer."))
+        }
+        let ids = features.map(\.id)
+        if Set(ids).count != ids.count { out.append(.init(.error, "Feature ids must be unique within a body.")) }
 
         // Consistency with the FAB code.
         let solid = !fab.isGiant
