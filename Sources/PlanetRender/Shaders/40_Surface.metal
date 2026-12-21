@@ -167,7 +167,8 @@ inline CityContext cityContext(float3 ld, float urban, float trunk, float down, 
 //    hills (warped streets), cold (dark steep roofs).
 // Grids lie in the ground plane, anti-aliased and faded by pixel footprint.
 // Returns albedo multiplier in rgb, street mask in w.
-inline float4 cityFabric(float3 ld, CityContext cx, float footprint, float radiusKm, float3 sd, thread float &visOut) {
+inline float4 cityFabric(float3 ld, CityContext cx, float footprint, float radiusKm, float3 sd, thread float &visOut,
+                         thread float3 &zones) {
     float3 acc = float3(1.0); float street = 0.0; visOut = 0.0;
     float2 g = faceCoords(ld) * radiusKm;              // km in the face plane
     // District (~5 km): own street angle. Downtown keeps one city-wide grid;
@@ -187,6 +188,7 @@ inline float4 cityFabric(float3 ld, CityContext cx, float footprint, float radiu
     float indNoise = smoothstep(0.15, 0.45, gnoise(float3(g / 3.0, sd.x + 3.0)) * 0.6 + cx.trunk * 0.3 + cx.coast * 0.45);
     float industrial = indNoise * (1.0 - down) * smoothstep(0.12, 0.35, cx.urban);
     float suburb = (1.0 - smoothstep(0.2, 0.55, cx.urban)) * (1.0 - industrial) * (1.0 - down);
+    zones = float3(down, industrial, suburb);
     // Block sizes: downtown 110 m, inner 220 m, suburb 300 m, industry 550 m.
     float blockKm = mix(mix(mix(0.22, 0.30, suburb), 0.55, industrial), 0.11, down);
     float arterialKm = mix(1.4, 0.9, down);
@@ -240,6 +242,41 @@ inline float4 cityFabric(float3 ld, CityContext cx, float footprint, float radiu
     return float4(acc, street);
 }
 
+// Night lights per pixel (cities and trunk roads; farms and villages stay
+// per vertex). From orbit: the built-up share sets the glow, downtowns
+// burn brightest, industry and ports are big even patches, suburbs a dim
+// dotted haze, and a fine light-pool texture (faded by pixel footprint, so
+// nothing shimmers) breaks the blobs up with dark parks and gaps. Close up,
+// light gathers on the resolved streets (`fabVis`, `street`).
+inline float cityLights(float3 ld, float urban, float trunk, float3 zones, float fabVis, float street,
+                        float footprint, float radiusKm, float3 sd) {
+    float u = smoothstep(0.02, 0.5, urban);
+    if (u <= 0.0) return 0.0;
+    float2 g = faceCoords(ld) * radiusKm;
+    // Light-pool texture at ~0.6 km and ~2.5 km: neighbourhoods brighter or
+    // darker (parks, rail yards, water), only where the pixel resolves them.
+    float px = footprint * radiusKm;
+    float t = 0.0, wsum = 0.0;
+    for (int o = 0; o < 2; o++) {
+        float km = o == 0 ? 2.5 : 0.6;
+        float vis = smoothstep(1.0, 3.0, km / max(px, 1e-6));
+        t += vis * gnoise(float3(g / km, sd.y + float(o) * 7.3)) * (o == 0 ? 1.0 : 0.7);
+        wsum += vis;
+    }
+    float pools = saturate(0.75 + t * 0.9);
+    float down = zones.x, ind = zones.y, sub = zones.z;
+    float level = urban * (0.4 + 0.8 * urban);           // denser = brighter
+    level *= mix(1.0, 1.6, down) * mix(1.0, 0.85, ind) * mix(1.0, 0.45, sub);
+    level *= mix(1.0, pools, mix(0.6, 0.3, down));
+    // Close up: light on the streets, blocks nearly dark (lit windows, yards);
+    // industry stays more evenly lit (floodlit yards). Overall dimmer up
+    // close: from orbit one pixel averages a whole lit district.
+    level *= mix(1.0, mix(0.04 + 1.2 * street, 0.2 + 0.6 * street, ind) * 0.6, fabVis);
+    // Trunk roads through the city: a lit avenue.
+    float road = trunk * 0.25 * fabVis;
+    return level * u + road * u;
+}
+
 fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [[buffer(1)]],
                                 device const FieldCell *F [[buffer(2)]]) {
     float3 n = normalize(in.normal);
@@ -261,7 +298,10 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         float k = smoothstep(0.95, 1.0, in.spec);
         albedo = mix(albedo, in.style.rgb + (albedo - in.style.rgb) * f, k);
     }
-    float streetLight = 1.0;
+    float fabVis = 0.0, fabStreet = 0.0;
+    float3 zones = 0.0;   // downtown, industry, suburb (from cityFabric)
+    float3 ldN = transpose(float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz)) * up;
+    float footN = length(fwidth(in.viewDir));
     if (in.spec < 0.5 && P.kind == 0) {
         // Land: perturb the normal with sub-vertex relief and shade cavities,
         // so terrain reads even under a high sun. Character per surface class:
@@ -289,10 +329,9 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         if (in.urban > 0.01) {
             float fv;
             CityContext cx = cityContext(ld, in.urban, in.trunk, in.downtown, in.port, 1.0 - dot(n, up), F, P.fieldN);
-            float4 cf = cityFabric(ld, cx, footprint, P.radiusKm, sd, fv);
+            float4 cf = cityFabric(ld, cx, footprint, P.radiusKm, sd, fv, zones);
             float u = smoothstep(0.0, 0.6, in.urban);
-            // Close up, city light sits on the streets; blocks stay dim.
-            streetLight = mix(1.0, 0.2 + 2.2 * cf.w, fv * u);
+            fabVis = fv * u; fabStreet = cf.w;
             // Blocks carry their own colour once resolved (neutral base, so
             // parks read green and roofs keep their tone); from afar the
             // vertex colour (built-up grey) stays.
@@ -351,8 +390,30 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         // Active lava (Io): glows on both sides, brightest at night.
         float e = -in.lights;
         col += mix(float3(0.6, 0.08, 0.01), float3(1.0, 0.45, 0.1), e) * e * mix(0.35, 1.2, night);
-    } else if (in.lights > 0.001) {
-        col += lc * in.lights * night * 0.9 * streetLight;
+    } else if (P.kind == 0 && P.population > 0.001 && in.spec < 0.5 && night > 0.001) {
+        // Settlements: vertex farms and villages plus per-pixel cities. City
+        // edges get the sprawl octaves finer than the vertex grid per pixel
+        // (the coarse ones are already in the vertex value), faded by the
+        // pixel footprint, so edges stay crisp from orbit without shimmer.
+        float pop = 0.4 + 0.6 * P.population;
+        float urbanPx = in.urban;
+        if (in.urban > 0.002 && in.urban < 0.998 && P.fieldN > 0) {
+            float cellRad = 2.0 / float(P.fieldN);
+            float3 q = ldN / cellRad * 1.8 + P.seedOffset + 21.0;
+            float fine = 0.0, amp = 0.5, lambda = cellRad / 1.8;
+            for (int i = 0; i < 9; i++) {
+                if (lambda < in.spacing * 2.0) {
+                    float fade = smoothstep(1.0, 3.0, lambda / max(footN, 1e-9));
+                    if (fade <= 0.0) break;
+                    fine += amp * gnoise(q) * fade;
+                }
+                q = q * 2.03 + 17.1; amp *= 0.5; lambda *= 0.4926;
+            }
+            // Slope of smoothstep(0.15, 0.6, x) at the edge, times the sprawl weight.
+            urbanPx = saturate(in.urban + fine * 0.25 * 3.3 * (1.0 - abs(in.urban * 2.0 - 1.0)));
+        }
+        float city = cityLights(ldN, urbanPx, in.trunk, zones, fabVis, fabStreet, footN, P.radiusKm, P.seedOffset * 3.1);
+        col += lc * (max(in.lights, 0.0) + city * pop) * night * 0.9;
     }
     // Water mirrors the lit shore and city rivers: a soft reflection of the
     // glow, stronger at a slant (Fresnel), broken up by ripples.

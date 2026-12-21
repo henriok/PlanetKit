@@ -27,6 +27,11 @@ Depend on PlanetKit with `from: "0.5.0"`.
   roofs and bare lots in deserts, more tree cover in forest and wet
   climates, dark roofs in cold climates, and streets that bend with the
   terrain on hills (#93).
+- Night lights of cities are computed per pixel: downtowns burn brightest,
+  industry and ports are evenly floodlit, suburbs a dim haze, with darker
+  parks and gaps, and city edges stay crisp from orbit without shimmer.
+  Close up the light sits on the streets and trunk avenues while blocks
+  stay dark (#93).
 
 ### Removed
 - Generated demo shots in `builds/` are no longer in the repository (they

@@ -575,12 +575,12 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
                        * (0.92 + 0.16 * fbm(up / cellRad * 6.0 + sd, 2));
         col = mix(col, built, urban * 0.9);
         col = mix(col, float3(0.30, 0.28, 0.25), road * 0.7 * (1.0 - urban));
-        // Night: city cores brightest, a grid of streets inside, roads as
-        // thin strings, scattered farm and village lights.
-        float streets = 0.6 + 0.4 * step(0.5, fract(gnoise(up / cellRad * 60.0 + sd) * 4.0));
         // Villages: sparse bright points in settled land.
         float village = cs.rural * smoothstep(0.55, 0.75, fbm(up / cellRad * 9.0 + sd + 7.0, 3) + 0.25 * cs.rural);
-        lights = urban * (0.4 + 1.6 * urban) * streets + road * 0.45 + farms * 0.18 + village * 0.9;
+        lights = road * 0.45 * (1.0 - urban) + farms * 0.18 + village * 0.9;
+        // City lights are per pixel (surfaceFragment, cityLights): crisp city
+        // shapes; roads between cities stay per vertex (a per-pixel road
+        // search costs too much).
         lights *= P.population > 0 ? (0.4 + 0.6 * P.population) : 0.0;
         styleW *= 1.0 - urban;
         urbanOut = urban;
