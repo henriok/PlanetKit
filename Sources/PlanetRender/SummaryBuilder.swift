@@ -88,7 +88,7 @@ extension PlanetSummary {
                              atmosphereColor: spec.atmosphereColor, atmosphereDensity: spec.atmosphereDensity,
                              ringInner: spec.ringInnerRadii, ringOuter: spec.ringOuterRadii,
                              ringDensity: rings ? [Float](repeating: 0.35, count: 512) : [],
-                             ringColor: rings ? simd_mix(spec.bandColorA, SIMD3(0.9, 0.85, 0.78), SIMD3(repeating: 0.5)) : .zero)
+                             ringColor: rings ? spec.ringColor ?? simd_mix(spec.bandColorA, SIMD3(0.9, 0.85, 0.78), SIMD3(repeating: 0.5)) : .zero)
     }
 
     /// Typical linear colour from the spec: bands for giants, otherwise a mix

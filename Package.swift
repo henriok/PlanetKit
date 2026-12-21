@@ -29,6 +29,6 @@ let package = Package(
         .testTarget(name: "PlanetForgeTests", dependencies: ["PlanetCore", "PlanetForge"], resources: [.copy("Fixtures")]),
         .testTarget(name: "PlanetGenTests", dependencies: ["PlanetCore", "PlanetGen"]),
         .testTarget(name: "PlanetRenderTests", dependencies: ["PlanetCore", "PlanetRender"]),
-        .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetRender"])
+        .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetForge", "PlanetRender"])
     ]
 )

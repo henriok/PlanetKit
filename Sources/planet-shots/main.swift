@@ -78,6 +78,13 @@ if let list = ProcessInfo.processInfo.environment["EXPORT_PLANETS"] {
     }
     exit(0)
 }
+// FEATURE_MAPS=<.planetsystem or Galaxy Simulator JSON>: albedo maps per body (#94).
+if let file = ProcessInfo.processInfo.environment["FEATURE_MAPS"] {
+    try MainActor.assumeIsolated {
+        try FeatureMaps.run(device: device, file: URL(fileURLWithPath: file), outDir: outDir, width: min(width, 1024))
+    }
+    exit(0)
+}
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
 if let list = ProcessInfo.processInfo.environment["REVIEW"] {
     let n = Int(ProcessInfo.processInfo.environment["REVIEW_SEEDS"] ?? "10") ?? 10

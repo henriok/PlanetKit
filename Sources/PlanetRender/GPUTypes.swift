@@ -45,6 +45,19 @@ struct GPUPlanetParams {
     var sunAngularRadius: Float = 0.0046
     /// Number of entries in the giant-storms buffer (0 for solid bodies).
     var stormCount: Int32 = 0
+    // Authored look (#94 step 2); counts 0 keep the procedural defaults.
+    var ringColor = SIMD3<Float>(0, 0, 0)
+    var ringOpacity: Float = 1
+    var ringGaps: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) = (.zero, .zero, .zero, .zero)
+    var ringGapCount: Int32 = 0
+    var bandPaletteCount: Int32 = 0
+    var bandTurbulence: Float = -1
+    var bandCountOverride: Float = 0
+    var bandPalette: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        = (.zero, .zero, .zero, .zero, .zero, .zero)
+    var featureCount: Int32 = 0
+    var iceLatitude: Float = 0
+    var highland = SIMD4<Float>(0, 0, 0, 0)
 }
 
 struct GPUPlate {

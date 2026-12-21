@@ -7,6 +7,8 @@ extension PlanetRenderer {
     /// Maps the requested water coverage to a sea level by sampling heights on the GPU.
     func computeWaterLevel() -> Float {
         guard spec.fab.kind == .solid || spec.fab.kind == .micro, spec.waterCoverage > 0.001 else { return -10 }
+        // Authored land draws the coastline itself (#94): sea level at the datum.
+        if FeatureBuffer.hasAuthoredLand(spec) { return 0 }
         let count = 8192
         guard let out = device.makeBuffer(length: count * 4, options: .storageModeShared),
               let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "sampleHeights")!),
@@ -15,6 +17,7 @@ extension PlanetRenderer {
         enc.setComputePipelineState(pso)
         enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
         enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(platesBuffer, offset: FeatureBuffer.offset, index: 7)
         enc.setBuffer(fieldBuffer, offset: 0, index: 6)
         enc.setBuffer(out, offset: 0, index: 2)
         enc.dispatchThreads(MTLSize(width: count, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
@@ -36,6 +39,7 @@ extension PlanetRenderer {
         enc.setComputePipelineState(pso)
         enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
         enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(platesBuffer, offset: FeatureBuffer.offset, index: 7)
         enc.setBuffer(fieldBuffer, offset: 0, index: 6)
         enc.setBuffer(io, offset: 0, index: 2)
         enc.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
@@ -59,6 +63,7 @@ extension PlanetRenderer {
         enc.setComputePipelineState(pso)
         enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
         enc.setBuffer(platesBuffer, offset: 0, index: 1)
+        enc.setBuffer(platesBuffer, offset: FeatureBuffer.offset, index: 7)
         enc.setBuffer(fieldBuffer, offset: 0, index: 6)
         enc.setBuffer(din, offset: 0, index: 2)
         enc.setBuffer(out, offset: 0, index: 3)
@@ -129,7 +134,40 @@ extension PlanetRenderer {
         p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))
         p.sunAngularRadius = s.starAngularDiameterDeg * .pi / 360
         p.stormCount = s.fab.isGiant ? Int32(GiantStorms.storms(for: s).count) : 0
+        applyAuthoredLook(s, to: &p)
         return p
+    }
+
+    /// Authored look fields (#94 step 2): band palette, ring colour, opacity
+    /// and gaps, authored ice caps. Fields left unset keep the procedural look.
+    nonisolated static func applyAuthoredLook(_ s: PlanetSpec, to p: inout GPUPlanetParams) {
+        if let c = s.ringColor { p.ringColor = c } else { p.ringColor = simd_mix(s.bandColorA, SIMD3(0.9, 0.85, 0.78), SIMD3(repeating: 0.5)) }
+        p.ringOpacity = min(max(s.ringOpacity ?? 1, 0), 1)
+        let span = max(s.ringOuterRadii - s.ringInnerRadii, 1e-4)
+        let gaps = (s.ringGaps ?? []).compactMap { g -> SIMD4<Float>? in
+            guard g.count >= 2 else { return nil }
+            return SIMD4((g[0] - s.ringInnerRadii) / span, (g[1] - s.ringInnerRadii) / span, 0, 0)
+        }.prefix(4)
+        withUnsafeMutableBytes(of: &p.ringGaps) { raw in
+            let ptr = raw.bindMemory(to: SIMD4<Float>.self)
+            for (i, g) in gaps.enumerated() { ptr[i] = g }
+        }
+        p.ringGapCount = Int32(gaps.count)
+        let palette = (s.bandColors ?? []).prefix(6)
+        withUnsafeMutableBytes(of: &p.bandPalette) { raw in
+            let ptr = raw.bindMemory(to: SIMD4<Float>.self)
+            for (i, c) in palette.enumerated() { ptr[i] = SIMD4(c, 0) }
+        }
+        p.bandPaletteCount = palette.count >= 2 ? Int32(palette.count) : 0
+        if let t = s.bandTurbulence { p.bandTurbulence = max(t, 0) }
+        // Galaxy Simulator counts belts and zones per hemisphere pair; the
+        // shader's band frequency is per radian of latitude-sine.
+        if let n = s.bandCount, n > 0 { p.bandCountOverride = Float(n) * 1.6 }
+        if let cap = s.features.first(where: { $0.kind == .iceCap }), let lat = cap.latitudeDeg {
+            p.iceLatitude = Float(sin(min(max(abs(lat), 1), 89.9) * .pi / 180))
+        }
+        if let h = s.highlandColor { p.highland = SIMD4(h, 1) }
+        p.featureCount = Int32(FeatureBuffer.gpuFeatures(for: s).count)
     }
 
     /// Daylight brightness relative to Earth for a stellar flux (1 = Earth).

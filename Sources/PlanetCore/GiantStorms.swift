@@ -44,10 +44,26 @@ public enum GiantStorms {
 
         var out: [GiantStorm] = []
         out.reserveCapacity(n)
-        for i in 0..<n {
+        // Authored storms (feature kind `storm`) come first, at their stored
+        // place and size; procedural ones fill the remaining slots, without a
+        // second great storm.
+        let authored = spec.features.filter { $0.kind == .storm }
+        for f in authored.prefix(maxCount) {
+            guard let c = f.shape.center, c.count >= 2 else { continue }
+            let dir = GeoCoordinate(latitudeDeg: c[0], longitudeDeg: c[1]).direction
+            let size = (f.shape.extentDeg ?? 10) / 2 * .pi / 180
+            let base = f.color ?? spec.stormColor
+            let dark = gc <= 1
+            out.append(GiantStorm(direction: dir, size: size, color: dark ? base * 0.85 : base,
+                                  colorHi: brighten(base, dark ? 1.2 : 1.35),
+                                  style: dark ? .darkSpot : .oval, isGreat: !dark && out.isEmpty))
+        }
+        let pinGreat = spec.hasGreatStorm && out.isEmpty
+        for i in 0..<n where out.count < maxCount {
             let h = hash3(SIMD3(Int32(sd) + Int32(i), 3, 9))
             var sLat = (Double(h & 255) / 255 - 0.5) * 1.1
-            let isGreat = spec.hasGreatStorm && gc == 3 && i == 0
+            let isGreat = pinGreat && gc == 3 && i == 0
+            if !authored.isEmpty && i == 0 { continue }
             if isGreat { sLat = -0.36 }
             let sLon = Double((h >> 8) & 1023) / 1023 * Double.pi * 2
             let cosLat = sqrt(max(1 - sLat * sLat, 0))

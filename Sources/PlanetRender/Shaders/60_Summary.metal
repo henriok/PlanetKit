@@ -14,6 +14,7 @@ kernel void summaryMaps(constant PlanetParams &P [[buffer(0)]],
                         device uchar4 *emitOut [[buffer(4)]],
                         constant uint2 &size [[buffer(3)]],
                         device const GiantStormGPU *storms [[buffer(5)]],
+                        device const FeatureGPU *feats [[buffer(7)]],
                         uint2 gid [[thread_position_in_grid]]) {
     if (gid.x >= size.x || gid.y >= size.y) return;
     float lon = (float(gid.x) + 0.5) / float(size.x) * 2.0 * M_PI_F - M_PI_F;
@@ -21,9 +22,9 @@ kernel void summaryMaps(constant PlanetParams &P [[buffer(0)]],
     float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
     float3 s = P.seedOffset;
     float cb = 0, mare = 0;
-    float h = P.kind == 0 ? terrainHeightPairB(d, P, plates, F, 6, 6, cb, mare).x : 0.0;
+    float h = P.kind == 0 ? terrainHeightPairB(d, P, plates, F, 6, 6, cb, mare, feats).x : 0.0;
     float wtr; int cls; float4 sea;
-    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea) : giantColor(d, P, storms);
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea, feats) : giantColor(d, P, storms);
     float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(d, F, P.fieldN).lake : -1e9;
     bool dry = !(h < P.waterLevel) && !(h < lake);
     if (P.kind == 0 && P.craterDensity > 0.001 && dry) c = craterAlbedo(c, d, P, cb, mare);

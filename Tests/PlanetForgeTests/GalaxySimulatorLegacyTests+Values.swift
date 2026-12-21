@@ -48,7 +48,11 @@ extension GalaxySimulatorLegacyTests {
             } else { #expect(b.northPole == nil) }
             if let a = p["atmosphere"] as? [String: Any] {
                 #expect(Self.rgb(b.spec.atmosphereColor, a["color"]))
-                #expect(Self.close(b.spec.atmosphereDensity, a["thickness"]))
+                #expect(Self.close(b.spec.atmosphereDensity,
+                                   (a["thickness"] as? NSNumber).map { NSNumber(value: GalaxySimulatorLegacy.atmosphereDensity(thickness: $0.floatValue)) }))
+                if let t = a["thickness"] as? NSNumber, case .double(let v)? = b.extensions["galaxySimulator.atmosphereThickness"] {
+                    #expect(abs(v - t.doubleValue) < 1e-6)
+                } else if a["thickness"] != nil { Issue.record("thickness not kept in extensions") }
                 if a["cloud_cover"] != nil { #expect(Self.close(b.spec.cloudCoverage, a["cloud_cover"])) }
                 if a["cloud_color"] != nil { #expect(Self.rgb(b.spec.cloudColor, a["cloud_color"])) }
             }

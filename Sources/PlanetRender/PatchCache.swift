@@ -122,6 +122,7 @@ final class PatchCache: @unchecked Sendable {
             enc.setComputePipelineState(heights)
             enc.setBytes(&params, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
             enc.setBuffer(plates, offset: 0, index: 1)
+            enc.setBuffer(plates, offset: FeatureBuffer.offset, index: 7)
             enc.setBuffer(field, offset: 0, index: 6)
             enc.setBytes(&info, length: MemoryLayout<GPUPatchInfo>.stride, index: 2)
             enc.setBuffer(scratch, offset: 0, index: 3)

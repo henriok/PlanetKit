@@ -90,8 +90,12 @@ public struct BodyFacts: Sendable, Equatable, Codable {
 }
 
 public enum RenderContract {
-    /// Bumped when the same facts start producing a different spec.
-    public static let version = 1
+    /// Bumped when the same facts start producing a different spec, or the
+    /// same spec a different render. Version 2 (#94 step 2): the generator
+    /// draws authored `features`, band palettes, ring colours and gaps,
+    /// highland colours and authored ice caps. A spec without them renders
+    /// as in version 1.
+    public static let version = 2
 
     /// The catalogue entry a body inherits its look from: a Sol body whose
     /// name (or id) and FAB code match the catalogue. Only the star id `"Sol"`

@@ -42,6 +42,18 @@ struct PlanetParams {
     int surfaceStyle;      // 0 default, 1 dry desert world, 2 ice shell
     float sunAngularRadius; // star disc seen from the planet, radians
     int stormCount;        // giant storms in buffer(5); 0 for solid bodies
+    // Authored look (#94 step 2). Counts 0 keep the procedural defaults.
+    float3 ringColor;      // ring particle colour
+    float ringOpacity;     // 0...1 multiplier on ring density (1 = default)
+    float4 ringGaps[4];    // xy = gap inner/outer, normalised 0...1 across the ring
+    int ringGapCount;
+    int bandPaletteCount;  // colours in bandPalette, equator to pole
+    float bandTurbulence;  // < 0 keeps the class default
+    float bandCountOverride; // <= 0 keeps the class default
+    float4 bandPalette[6];
+    int featureCount;      // authored surface features in buffer(7)
+    float iceLatitude;     // > 0: authored ice cap edge, |sin(lat)|
+    float4 highland;       // rgb highland colour, w = 1 when authored
 };
 
 // Integer hash (PCG-like), stable across GPUs.
