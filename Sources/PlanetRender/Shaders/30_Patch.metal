@@ -29,6 +29,7 @@ struct SurfaceVertex {
     float trunk;            // trunk-road corridor 0...1 inside cities (wide avenues, industry)
     float downtown;         // city centre 0...1 (CBD: towers, tight blocks)
     float port;             // waterfront of a coastal city 0...1 (docks, warehouses)
+    float road;             // distance to the nearest trunk road, in road half-widths (1000 = none)
 };
 
 // Colour of artificial light by tech level: fire and oil lamps (dim, deep
@@ -545,7 +546,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     }
     // Civilisation: farmland, towns and roads from the global settlement
     // field. Day: tilled fields and grey built-up ground; night: lights.
-    float lights = 0.0, urbanOut = 0.0, skyglow = 0.0, trunkOut = 0.0, downOut = 0.0, portOut = 0.0;
+    float lights = 0.0, urbanOut = 0.0, skyglow = 0.0, trunkOut = 0.0, downOut = 0.0, portOut = 0.0, roadOut = 1000.0;
     // Sky glow: light scattered by air, clouds and water around settlements.
     // From the smooth field (no fractal edges), over land and water alike, so
     // it spills past the coast and onto lakes and rivers inside cities.
@@ -563,8 +564,12 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         float urban = smoothstep(0.15, 0.6, cs.urban + sprawl * 0.25);
         // Rural: villages and farms scattered by settled density.
         float farms = cs.rural * smoothstep(0.0, 0.5, fbm(up / cellRad * 3.0 + sd + 33.0, 4) + cs.rural * 0.4);
-        float road = 1.0 - smoothstep(0.6, 1.4, roadDistance(up, F, P.fieldN, sd));
-        // Day colour: patchwork fields (lighter, yellower), grey towns, pale roads.
+        float roadDist = roadDistance(up, F, P.fieldN, sd);
+        // Per-vertex distance gates the exact per-pixel road search in the
+        // fragment shader (only pixels near a road pay for it).
+        roadOut = min(roadDist, 1000.0);
+        // Day colour: patchwork fields (lighter, yellower) and grey towns.
+        // Roads themselves are drawn per pixel (surfaceFragment, roadCover).
         float patch = fbm(up / cellRad * 14.0 + sd + 41.0, 3);
         float3 field = mix(col, col * float3(1.35, 1.2, 0.8) * (0.85 + 0.3 * patch), 0.6);
         col = mix(col, field, farms * 0.5 * (1.0 - urban));
@@ -574,13 +579,13 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         float3 built = mix(float3(0.24, 0.23, 0.21), float3(0.34, 0.32, 0.29), saturate(cs.urban * 1.4))
                        * (0.92 + 0.16 * fbm(up / cellRad * 6.0 + sd, 2));
         col = mix(col, built, urban * 0.9);
-        col = mix(col, float3(0.30, 0.28, 0.25), road * 0.7 * (1.0 - urban));
         // Villages: sparse bright points in settled land.
         float village = cs.rural * smoothstep(0.55, 0.75, fbm(up / cellRad * 9.0 + sd + 7.0, 3) + 0.25 * cs.rural);
-        lights = road * 0.45 * (1.0 - urban) + farms * 0.18 + village * 0.9;
-        // City lights are per pixel (surfaceFragment, cityLights): crisp city
-        // shapes; roads between cities stay per vertex (a per-pixel road
-        // search costs too much).
+        lights = (1.0 - smoothstep(0.6, 1.4, roadDist)) * 0.45 * (1.0 - urban) + farms * 0.18 + village * 0.9;
+        // City lights are per pixel (surfaceFragment, cityLights). Road lights
+        // between cities stay per vertex on purpose: the coarse sampling
+        // breaks them into loose strings of light, which reads more organic
+        // than a fully connected per-pixel network.
         lights *= P.population > 0 ? (0.4 + 0.6 * P.population) : 0.0;
         styleW *= 1.0 - urban;
         urbanOut = urban;
@@ -590,7 +595,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         // field cell (the urban footprint's own unit): a CBD of ~0.3-0.8
         // cells radius by size, docks within ~1.6x that on coastal cities.
         if (urban > 0.01) {
-            trunkOut = 1.0 - smoothstep(2.5, 7.0, roadDistance(up, F, P.fieldN, sd));
+            trunkOut = 1.0 - smoothstep(2.5, 7.0, roadDist);
             float3 cc = cityCentre(up, F, P.fieldN, P.radiusKm);
             float cellKm = cellRad * P.radiusKm;
             float rDown = cellKm * (0.3 + 0.5 * sqrt(cc.y));
@@ -620,6 +625,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     v.trunk = trunkOut;
     v.downtown = downOut;
     v.port = portOut;
+    v.road = roadOut;
     if (P.proto == 1) { v.lights = magma; v.skyglow = magmaBroad * 0.45; }
     // Volcanic hot spots: negative lights = lava glow (shaded orange-red).
     if (volcLight > 0.001) v.lights = -volcLight;

@@ -32,6 +32,10 @@ Depend on PlanetKit with `from: "0.5.0"`.
   parks and gaps, and city edges stay crisp from orbit without shimmer.
   Close up the light sits on the streets and trunk avenues while blocks
   stay dark (#93).
+- Trunk roads by day are drawn per pixel as sharp, anti-aliased lines with
+  a real width: a pale line over the land from afar, a dark carriageway
+  close up, and a lighter concrete deck where they bridge a river. Road
+  lights at night stay deliberately loose and broken (#93).
 
 ### Removed
 - Generated demo shots in `builds/` are no longer in the repository (they

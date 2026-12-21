@@ -97,5 +97,5 @@ struct GPUShellUniforms {
 }
 
 /// Bytes per SurfaceVertex (position, normal, colour, cloud, morph, style, shadow, lights, urban, skyglow,
-/// trunk, downtown, port = 100).
-let surfaceVertexStride = 100
+/// trunk, downtown, port, road = 104).
+let surfaceVertexStride = 104

@@ -41,6 +41,7 @@ struct VOut {
     float trunk;            // trunk-road corridor inside cities
     float downtown;         // city centre weight
     float port;             // waterfront weight
+    float road;             // distance to a trunk road (road half-widths), interpolated
 };
 
 // Per-pixel relief below the vertex grid: octaves of gradient noise from the
@@ -112,6 +113,7 @@ vertex VOut surfaceVertex(device const SurfaceVertex *verts [[buffer(0)]],
     o.trunk = v.trunk;
     o.downtown = v.downtown;
     o.port = v.port;
+    o.road = v.road;
     return o;
 }
 
@@ -242,6 +244,37 @@ inline float4 cityFabric(float3 ld, CityContext cx, float footprint, float radiu
     return float4(acc, street);
 }
 
+// Trunk roads per pixel: exact distance to the road network (roadDistance,
+// in units of 0.012 field cells), drawn with a real width (~25 m carriageway
+// plus verges) once the pixel resolves it, and as a thin anti-aliased line
+// of at least ~1 px from afar (faded by coverage, so it never shimmers).
+// Only pixels whose interpolated vertex distance is near a road search.
+// Returns x = road coverage 0...1, y = bridge (road over a river) 0...1.
+inline float2 roadCover(float3 ld, float vertexDist, float footprint, float spacing, device const FieldCell *F, int n,
+                        float radiusKm, float3 sd) {
+    if (n <= 0) return 0.0;
+    float unitKm = 2.0 / float(n) * 0.012 * radiusKm;       // km per distance unit
+    float halfKm = 0.018;                                    // half width incl. shoulders
+    float pxKm = max(footprint * radiusKm, 1e-6);
+    float halfU = max(halfKm, pxKm * 0.5) / unitKm;          // at least half a pixel wide
+    float aa = pxKm / unitKm * 0.7;
+    // Gate: the interpolated vertex distance is off by at most about one
+    // vertex spacing, so only pixels that could be on the road search.
+    float gate = halfU + aa + spacing * radiusKm / unitKm * 1.5 + 0.5;
+    if (vertexDist > gate) return 0.0;
+    float d = roadDistance(ld, F, n, sd);
+    float cov = 1.0 - smoothstep(halfU - aa, halfU + aa, d);
+    // Sub-pixel roads fade with width / pixel, but keep a faint floor so the
+    // network still reads as thin lines from afar (cuts, verges, traffic).
+    cov *= saturate(halfKm * 2.0 / pxKm * 1.5 + 0.4);
+    float bridge = 0.0;
+    if (cov > 0.01) {
+        FieldSample s = sampleField(ld, F, n);
+        bridge = smoothstep(0.35, 0.6, s.river);
+    }
+    return float2(cov, bridge);
+}
+
 // Night lights per pixel (cities and trunk roads; farms and villages stay
 // per vertex). From orbit: the built-up share sets the glow, downtowns
 // burn brightest, industry and ports are big even patches, suburbs a dim
@@ -298,7 +331,7 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         float k = smoothstep(0.95, 1.0, in.spec);
         albedo = mix(albedo, in.style.rgb + (albedo - in.style.rgb) * f, k);
     }
-    float fabVis = 0.0, fabStreet = 0.0;
+    float fabVis = 0.0, fabStreet = 0.0, roadCov = 0.0;
     float3 zones = 0.0;   // downtown, industry, suburb (from cityFabric)
     float3 ldN = transpose(float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz)) * up;
     float footN = length(fwidth(in.viewDir));
@@ -340,6 +373,20 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
             city = mix(city, float3(0.09, 0.09, 0.095), cf.w * 0.8);   // asphalt streets
             albedo = mix(albedo, city, u);
             g *= 1.0 - u; cav *= 1.0 - u;
+        }
+        // Trunk roads: dark asphalt with pale verges outside cities; flat
+        // (no relief under the carriageway); bridges a lighter concrete deck.
+        if (P.population > 0.001) {
+            float2 rc = roadCover(ld, in.road, footprint, in.spacing, F, P.fieldN, P.radiusKm, sd);
+            roadCov = rc.x;
+            if (rc.x > 0.0) {
+                float3 asphalt = mix(float3(0.10, 0.10, 0.105), float3(0.42, 0.41, 0.38), rc.y);
+                // From afar a road reads as a pale line over forest (cut + verges).
+                float3 far = float3(0.30, 0.28, 0.25);
+                float near = smoothstep(1.5, 4.0, 0.036 / max(footprint * P.radiusKm, 1e-6));
+                albedo = mix(albedo, mix(far, asphalt, near), rc.x * 0.85);
+                g *= 1.0 - rc.x; cav *= 1.0 - rc.x;
+            }
         }
         float3 gw = R * g;
         gw -= up * dot(gw, up);
