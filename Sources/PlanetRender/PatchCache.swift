@@ -62,7 +62,7 @@ final class PatchCache: @unchecked Sendable {
     /// cached ancestor while a child is still being generated. `camera`
     /// (planet frame) is only used for the screen-weighted stand-in metric.
     func resolve(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer, field: MTLBuffer,
-                 camera: SIMD3<Double>? = nil) -> [(PatchKey, Entry)] {
+                 storms: MTLBuffer, camera: SIMD3<Double>? = nil) -> [(PatchKey, Entry)] {
         frame += 1
         var toGenerate: [PatchKey] = []
         var out: [PatchKey: Entry] = [:]
@@ -93,12 +93,13 @@ final class PatchCache: @unchecked Sendable {
         // by on-screen size was measured and gave more stand-ins, not fewer.
         let ordered = unique.sorted { $0.depth < $1.depth }
         let batch = ordered.prefix(maxGenerationsPerFrame)
-        if !batch.isEmpty { generate(Array(batch), params: params, plates: plates, field: field) }
+        if !batch.isEmpty { generate(Array(batch), params: params, plates: plates, field: field, storms: storms) }
         evict()
         return out.map { ($0.key, $0.value) }
     }
 
-    private func generate(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer, field: MTLBuffer) {
+    private func generate(_ keys: [PatchKey], params: GPUPlanetParams, plates: MTLBuffer, field: MTLBuffer,
+                          storms: MTLBuffer) {
         let n = Self.grid
         let g = n + 2
         guard let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return }
@@ -128,6 +129,7 @@ final class PatchCache: @unchecked Sendable {
             enc.memoryBarrier(scope: .buffers)
             enc.setComputePipelineState(vertices)
             enc.setBuffer(vb, offset: 0, index: 4)
+            enc.setBuffer(storms, offset: 0, index: 5)
             enc.dispatchThreads(MTLSize(width: n, height: n, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
             made.append((key, Entry(buffer: vb, centre: centre, lastUsed: frame, ready: false)))
         }

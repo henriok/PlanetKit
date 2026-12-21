@@ -11,6 +11,7 @@ extension PlanetSpec {
         case rockColor, vegetationColor, oceanColor, atmosphereColor
         case bandColorA, bandColorB, hasRings, ringInnerRadii, ringOuterRadii, starTemperatureK
         case population, techLevel, cloudColor, haze, volcanism, aurora
+        case stormColor, ovalColor, hasGreatStorm, stormCount
         case insolation, starAngularDiameterDeg
         case bandCount, bandColors, bandTurbulence, ringColor, ringOpacity, ringGaps, ringNote
         case roughness, highlandColor, shallowOceanColor, features
@@ -51,6 +52,10 @@ extension PlanetSpec {
         try read(.haze, into: &s.haze)
         try read(.volcanism, into: &s.volcanism)
         try read(.aurora, into: &s.aurora)
+        try read(.stormColor, into: &s.stormColor)
+        try read(.ovalColor, into: &s.ovalColor)
+        try read(.hasGreatStorm, into: &s.hasGreatStorm)
+        try read(.stormCount, into: &s.stormCount)
         try read(.insolation, into: &s.insolation)
         try read(.starAngularDiameterDeg, into: &s.starAngularDiameterDeg)
         s.bandCount = try c.decodeIfPresent(Int.self, forKey: .bandCount)
@@ -98,6 +103,10 @@ extension PlanetSpec {
         try c.encode(haze, forKey: .haze)
         try c.encode(volcanism, forKey: .volcanism)
         try c.encode(aurora, forKey: .aurora)
+        try c.encode(stormColor, forKey: .stormColor)
+        try c.encode(ovalColor, forKey: .ovalColor)
+        try c.encode(hasGreatStorm, forKey: .hasGreatStorm)
+        try c.encode(stormCount, forKey: .stormCount)
         try c.encode(insolation, forKey: .insolation)
         try c.encode(starAngularDiameterDeg, forKey: .starAngularDiameterDeg)
         // Shared-format fields: written only when set, so existing files are byte-identical.
@@ -142,8 +151,12 @@ public extension PlanetSpec {
         range("Aurora", aurora, 0...1)
         range("Insolation", insolation, 0...100_000)
         range("Star angular diameter (°)", starAngularDiameterDeg, 0...180)
+        if let n = stormCount, !(0...GiantStorms.maxCount).contains(n) {
+            out.append(.init(.error, "Storm count \(n) is outside 0…\(GiantStorms.maxCount)."))
+        }
         for (name, c) in [("Rock", rockColor), ("Vegetation", vegetationColor), ("Ocean", oceanColor),
-                          ("Atmosphere", atmosphereColor), ("Band A", bandColorA), ("Band B", bandColorB), ("Cloud", cloudColor)]
+                          ("Atmosphere", atmosphereColor), ("Band A", bandColorA), ("Band B", bandColorB), ("Cloud", cloudColor),
+                          ("Storm", stormColor), ("Oval", ovalColor)]
         where c.min() < 0 || c.max() > 1 {
             out.append(.init(.error, "\(name) colour components must be within 0…1."))
         }

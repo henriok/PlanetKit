@@ -10,6 +10,26 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-21
+
+### Added
+- `GiantStorms.storms(for:)` returns the storms of a gas or ice giant, each
+  with its direction, size, colours, style (bright oval or dark spot) and
+  `coordinate`. The shader draws from the same list, so markers that
+  PlanetGen places from it always sit on the drawn storm (#95).
+- New storm fields in `PlanetSpec`: `stormColor`, `ovalColor`,
+  `hasGreatStorm` and `stormCount`. Each giant class has its own defaults:
+  - Jupiter (T) gets the red Great Red Spot.
+  - Saturn (S) gets pale white spots.
+  - The ice giants (Q, R) get dark spots with bright companion clouds.
+  - U, V and W have no great storm unless the spec asks for one.
+
+### Changed
+- The storms on giants are no longer placed by the shader itself. The
+  renderer uploads the list from `GiantStorms` to the shader instead (#95).
+- `PlanetSummary.cacheVersion` is now 3, so cached summaries of giants are
+  rebuilt with the storm colours from the spec.
+
 ## [0.16.0] - 2026-12-21
 
 ### Added
@@ -547,7 +567,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.16.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.17.0...main
+[0.17.0]: https://github.com/henriok/PlanetKit/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/henriok/PlanetKit/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/henriok/PlanetKit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/henriok/PlanetKit/compare/v0.14.1...v0.15.0

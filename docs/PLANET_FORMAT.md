@@ -44,6 +44,14 @@ preset. See [`examples/super-earth.planet`](examples/super-earth.planet).
 | `starTemperatureK` | number | 2000…40 000 | Colour temperature of the star |
 | `insolation` | number | 0…100 000 | Stellar flux relative to Earth (L / a²); daylight and climate (default 1) |
 | `starAngularDiameterDeg` | number | 0…180 | Star disc seen from the planet (default 0.53, the Sun from Earth) |
+| `stormColor` | [r, g, b] | 0…1 each | Giants: colour of the great storm (T) or of the dark spots (Q, R); default per class |
+| `ovalColor` | [r, g, b] | 0…1 each | Giants: colour of the smaller ovals and white spots; default per class |
+| `hasGreatStorm` | boolean | | Giants of class T: draw the great storm (default true; other classes have none) |
+| `stormCount` | integer | 0…5 | Giants: number of storms; missing keeps the class default |
+
+The storms themselves are not stored: `GiantStorms.storms(for:)` derives
+them from the seed and the fields above. It returns the same list that the
+renderer draws, so hosts can place markers on the storms (#95).
 
 ### Shared-format look fields (optional)
 

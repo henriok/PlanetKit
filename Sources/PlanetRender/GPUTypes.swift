@@ -43,6 +43,8 @@ struct GPUPlanetParams {
     var surfaceStyle: Int32 = 0
     /// Angular radius of the star disc seen from the planet, radians.
     var sunAngularRadius: Float = 0.0046
+    /// Number of entries in the giant-storms buffer (0 for solid bodies).
+    var stormCount: Int32 = 0
 }
 
 struct GPUPlate {

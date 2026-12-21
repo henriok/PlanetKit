@@ -65,7 +65,6 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     public var volcanism: Float = 0
     /// Aurora strength (0...1): polar ovals on the night side.
     public var aurora: Float = 0
-
     // Shared-format look fields (#94). All optional: nil keeps the look the
     // generator derives, and nil fields are not written, so older files and
     // the render contract stay unchanged. Stored and round-tripped; the
@@ -94,6 +93,14 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     /// Named, located features: continents, ranges, regions, storms, ice caps.
     public var features: [PlanetFeature] = []
 
+    /// Great-storm colour on banded giants (class T); dark-spot base on ice giants (Q/R).
+    public var stormColor: SIMD3<Float> = [0.62, 0.28, 0.18]
+    /// Smaller oval / white-spot colour on banded giants.
+    public var ovalColor: SIMD3<Float> = [0.96, 0.93, 0.88]
+    /// When false, class T does not pin a Great Red Spot at −22° latitude.
+    public var hasGreatStorm: Bool = true
+    /// Caps procedural storm count (0…5); `nil` keeps the class default.
+    public var stormCount: Int?
     public static let defaultSeed: UInt64 = 0x5EED
 
     /// Default parameters for a FAB code.
@@ -131,25 +138,36 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
         switch fab.physical {
         case "Q": // cold ice giant: hazy, faint bands (Uranus/Neptune)
             s.bandColorA = [0.55, 0.78, 0.86]; s.bandColorB = [0.38, 0.60, 0.80]
+            s.stormColor = [0.12, 0.22, 0.42]; s.ovalColor = [0.95, 0.97, 1.0]
         case "R": // warm ice giant: deeper blue, more visible storms
             s.bandColorA = [0.30, 0.48, 0.80]; s.bandColorB = [0.18, 0.30, 0.65]
             s.atmosphereColor = [0.35, 0.55, 1.0]
+            s.stormColor = [0.08, 0.14, 0.38]; s.ovalColor = [0.92, 0.95, 1.0]
         case "S": // cold gas giant: pale butterscotch, soft bands, rings (Saturn)
             s.radiusKm = 58_232
             s.bandColorA = [0.88, 0.80, 0.62]; s.bandColorB = [0.74, 0.62, 0.42]
+            s.stormColor = [0.92, 0.88, 0.82]; s.ovalColor = [0.98, 0.96, 0.92]
+            s.hasGreatStorm = true
         case "T": // Jupiter: high-contrast belts and zones, red spot
+            s.stormColor = [0.62, 0.28, 0.18]; s.ovalColor = [0.96, 0.93, 0.88]
             break
         case "U": // super-Jupiter: more bands, darker belts
             s.radiusKm = 75_000
             s.bandColorA = [0.80, 0.72, 0.62]; s.bandColorB = [0.45, 0.32, 0.25]
+            s.stormColor = [0.55, 0.32, 0.22]; s.ovalColor = [0.94, 0.90, 0.86]
+            s.hasGreatStorm = false
         case "V": // hot Jupiter: dark, glowing night side, thermal colours
             s.radiusKm = 95_000
             s.bandColorA = [0.32, 0.22, 0.20]; s.bandColorB = [0.16, 0.10, 0.10]
             s.atmosphereColor = [0.6, 0.4, 0.5]
+            s.stormColor = [0.28, 0.14, 0.12]; s.ovalColor = [0.72, 0.48, 0.40]
+            s.hasGreatStorm = false
         case "W": // brown dwarf: self-luminous magenta-red
             s.radiusKm = 70_000
             s.bandColorA = [0.45, 0.16, 0.18]; s.bandColorB = [0.22, 0.06, 0.10]
             s.atmosphereColor = [0.6, 0.25, 0.35]
+            s.stormColor = [0.38, 0.12, 0.14]; s.ovalColor = [0.82, 0.42, 0.48]
+            s.hasGreatStorm = false
         case "O": // gas protoplanet: swollen (~2 RJ), hot from its own formation heat
             s.radiusKm = 140_000; s.axialTiltDeg = 8
             s.bandColorA = [0.62, 0.34, 0.18]; s.bandColorB = [0.30, 0.13, 0.08]

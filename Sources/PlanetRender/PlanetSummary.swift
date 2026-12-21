@@ -47,7 +47,7 @@ extension PlanetRenderer {
     /// Colour (clouds included) and emission maps from `summaryMaps`.
     func summaryMaps(width: Int, height: Int) -> (color: [UInt8], emission: [UInt8]) {
         PlanetCompute.summaryMaps(width: width, height: height, ctx: gpu, plates: platesBuffer, field: fieldBuffer,
-                                  params: baseParams())
+                                  storms: stormsBuffer, params: baseParams())
     }
 
     /// Radial ring density, inner to outer edge.
