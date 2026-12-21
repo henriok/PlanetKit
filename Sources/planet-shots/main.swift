@@ -186,6 +186,8 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     // Debug: override the camera angles (framing studies).
     if let v = ProcessInfo.processInfo.environment["YAW"].flatMap(Double.init) { renderer.camera.yaw = v }
     if let v = ProcessInfo.processInfo.environment["PITCH"].flatMap(Double.init) { renderer.camera.pitch = v }
+    if let v = ProcessInfo.processInfo.environment["ALT"].flatMap(Double.init) { renderer.camera.altitude = v }
+    if let v = ProcessInfo.processInfo.environment["TILT"].flatMap(Double.init) { renderer.camera.horizonTilt = v }
     renderer.spinSpeed = 0
     if let f = ProcessInfo.processInfo.environment["GRAZING"].flatMap(Double.init) { renderer.grazingDetailFloor = f }
     if let f = ProcessInfo.processInfo.environment["CLOUD_DETAIL"].flatMap(Double.init) { renderer.cloudDetailFactor = f }

@@ -10,6 +10,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Changed
+- City fabric close up: street grids now lie in the local ground plane, so
+  they form blocks everywhere on the planet instead of stripes or flat
+  bands where the old 3-D lattice met the sphere at a slant. Dense cores get
+  smaller blocks and fewer parks, suburbs larger lots with gardens, and some
+  outer districts are industrial. Streets are anti-aliased (#93).
+
 ### Removed
 - Generated demo shots in `builds/` are no longer in the repository (they
   are output from `planet-shots` and test snapshots; `builds/` is ignored).
