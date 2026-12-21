@@ -1,6 +1,7 @@
 import Foundation
 import Metal
 import PlanetCore
+import PlanetGen
 import PlanetRender
 import simd
 
@@ -246,6 +247,8 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
                      s.cities.filter(\.coastal).count, f.seconds))
         // Point the camera at the largest city.
         if let c = s.cities.first {
+            let d0 = c.direction
+            print(String(format: "civ: largest city lat %.2f lon %.2f (planet frame, deg)", asin(d0.y) * 180 / .pi, atan2(d0.z, d0.x) * 180 / .pi))
             let t = Double(spec.axialTiltDeg) * .pi / 180
             let d = c.direction
             let w = SIMD3(d.x * cos(t) - d.y * sin(t), d.x * sin(t) + d.y * cos(t), d.z)
@@ -262,6 +265,45 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
         print("civ: sizes top10", sz.prefix(10).map { String(format: "%.2f", $0) }.joined(separator: " "),
               "| >0.3:", sz.filter { $0 > 0.3 }.count, ">0.1:", sz.filter { $0 > 0.1 }.count, "<0.03:", sz.filter { $0 < 0.03 }.count,
               String(format: "| developed>0.5: %.0f%% of land", Double(s.region.filter { $0 > 0.5 }.count) * 100 / Double(max(land, 1))))
+        print(String(format: "civ: urban>0.1 %d cells, >0.5 %d cells", s.urban.filter { $0 > 0.1 }.count, s.urban.filter { $0 > 0.5 }.count))
+        // Shape of the ten largest cities: cells above 0.1 within reach, and
+        // elongation (major/minor axis in the tangent plane; a disc gives ~1).
+        var elong: [String] = []
+        for city in s.cities.prefix(10) {
+            let c0 = city.direction
+            let e1 = simd_normalize(simd_cross(c0, abs(c0.y) < 0.9 ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)))
+            let e2 = simd_cross(c0, e1)
+            var sxx = 0.0, syy = 0.0, sxy = 0.0, w = 0.0, cells = 0
+            for c in s.urban.indices where s.urban[c] > 0.1 {
+                let d = f.grid.direction(c)
+                guard simd_dot(d, c0) > cos(0.1) else { continue }
+                let x = simd_dot(d - c0, e1), y = simd_dot(d - c0, e2), u = Double(s.urban[c])
+                sxx += u * x * x; syy += u * y * y; sxy += u * x * y; w += u; cells += 1
+            }
+            guard w > 0 else { continue }
+            let tr = (sxx + syy) / w, det = (sxx * syy - sxy * sxy) / (w * w)
+            let l1 = tr / 2 + (tr * tr / 4 - det).squareRoot(), l2 = max(tr / 2 - (tr * tr / 4 - det).squareRoot(), 1e-12)
+            elong.append(String(format: "%d:%.1f", cells, (l1 / l2).squareRoot()))
+        }
+        print("civ: top10 cells:elongation", elong.joined(separator: " "))
+        // Each big city alone: built-up cells, and fill = cells / disc of its
+        // farthest reach (a disc gives ~1, fingers and lobes much less).
+        let nb = f.grid.neighbours()
+        let landMask = f.heights.indices.map { f.heights[$0] > f.seaLevel && f.lake[$0] < -1e8 }
+        let coastMask = f.heights.indices.map { c in landMask[c] && (0..<8).contains { !landMask[Int(nb[c * 8 + $0])] } }
+        let roadSet = Set(s.roads.map { Int64(min($0.0, $0.1)) << 32 | Int64(max($0.0, $0.1)) })
+        let cellRad = 2.0 / Double(f.grid.n)
+        var fills: [String] = []
+        for city in s.cities.prefix(8) {
+            let u1 = Settlements.urbanShare(cities: [city], grid: f.grid, heights: f.heights, land: landMask, coastal: coastMask,
+                                            river: f.river, nb: nb, kmPerUnit: f.kmPerUnit, roads: roadSet)
+            let cells = u1.indices.filter { u1[$0] > 0.1 }
+            var reach = 0.0
+            for c in cells { reach = max(reach, acos(min(1, simd_dot(f.grid.direction(c), city.direction))) / cellRad) }
+            let disc = Double.pi * (reach + 0.5) * (reach + 0.5)
+            fills.append(String(format: "%d/%.2f", cells.count, Double(cells.count) / max(disc, 1)))
+        }
+        print("civ: top8 cells/fill", fills.joined(separator: " "))
     }
     if ProcessInfo.processInfo.environment["DEBUG"] != nil {
         print(renderer.debugSummary)

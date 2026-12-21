@@ -16,6 +16,10 @@ Depend on PlanetKit with `from: "0.5.0"`.
   bands where the old 3-D lattice met the sphere at a slant. Dense cores get
   smaller blocks and fewer parks, suburbs larger lots with gardens, and some
   outer districts are industrial. Streets are anti-aliased (#93).
+- City shapes follow the terrain: built-up areas grow from each centre by
+  travel cost instead of as round discs, so cities run along roads, coasts
+  and river valleys, thin out up steep slopes and across rivers, stop at
+  the sea and lakes, and are available as `Settlements.urban` (#93).
 
 ### Removed
 - Generated demo shots in `builds/` are no longer in the repository (they

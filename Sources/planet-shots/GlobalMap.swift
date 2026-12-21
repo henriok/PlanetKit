@@ -16,15 +16,27 @@ enum GlobalMap {
         let hMin = f.heights.min() ?? 0
         // Rivers: cells draining more than `riverCells` upstream cells.
         let riverCells = Float(f.grid.cellCount) * 0.0004
+        let roadCells = Set(f.settlements.roads.flatMap { [$0.0, $0.1] })
+        // GLOBAL_CENTRE=lat,lon,spanDeg zooms the map on a region (degrees).
+        let zoom = ProcessInfo.processInfo.environment["GLOBAL_CENTRE"]?.split(separator: ",").compactMap { Double($0) }
         for y in 0..<height {
-            let lat = .pi / 2 - (Double(y) + 0.5) / Double(height) * .pi
+            var lat = .pi / 2 - (Double(y) + 0.5) / Double(height) * .pi
+            if let z = zoom, z.count == 3 { lat = (z[0] + z[2] / 4 - (Double(y) + 0.5) / Double(height) * z[2] / 2) * .pi / 180 }
             for x in 0..<width {
-                let lon = (Double(x) + 0.5) / Double(width) * 2 * .pi - .pi
+                var lon = (Double(x) + 0.5) / Double(width) * 2 * .pi - .pi
+                if let z = zoom, z.count == 3 { lon = (z[1] - z[2] / 2 + (Double(x) + 0.5) / Double(width) * z[2]) * .pi / 180 }
                 let d = SIMD3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon))
                 let c = f.grid.cell(of: d)
                 let h = f.heights[c]
                 var rgb: SIMD3<Float>
-                if ProcessInfo.processInfo.environment["GLOBAL_BIOME"] != nil {
+                let urban = f.settlements.urban
+                if ProcessInfo.processInfo.environment["GLOBAL_URBAN"] != nil {
+                    // City shapes: built-up share in orange over dark land, roads in white.
+                    rgb = h <= f.seaLevel ? SIMD3(0.04, 0.07, 0.15) : SIMD3(0.16, 0.18, 0.14)
+                    if f.river[c] > 0 { rgb = SIMD3(0.1, 0.25, 0.5) }
+                    if c < urban.count, urban[c] > 0 { rgb += (SIMD3(1.0, 0.6, 0.2) - rgb) * min(1, urban[c] * 1.4) }
+                    if roadCells.contains(c) { rgb = rgb * 0.4 + SIMD3(0.6, 0.6, 0.6) }
+                } else if ProcessInfo.processInfo.environment["GLOBAL_BIOME"] != nil {
                     // Biome map with shaded relief and rivers (linear → rough sRGB).
                     let lc = f.biomes[c].color; rgb = SIMD3(pow(lc.x, 1 / 2.2), pow(lc.y, 1 / 2.2), pow(lc.z, 1 / 2.2))
                     if h > f.seaLevel {

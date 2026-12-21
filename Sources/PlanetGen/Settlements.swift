@@ -26,6 +26,9 @@ public struct Settlements: Sendable {
     public let roads: [(Int, Int)]
     /// Development 0...1 per cell (heartlands high, frontier low).
     public var region: [Float] = []
+    /// Built-up share 0...1 per cell, grown from each city along cheap
+    /// terrain (roads, coasts, valleys); empty without population.
+    public var urban: [Float] = []
 
     public struct Parameters: Sendable {
         public var population: Float = 0.45
@@ -172,7 +175,56 @@ public struct Settlements: Sendable {
             for j in near where j > i { link(a, cities[j], base * 6) }
         }
         let roads = roadSet.sorted().map { (Int($0 >> 32), Int($0 & 0xFFFF_FFFF)) }
-        return Settlements(density: density, cities: cities, roads: roads, region: region)
+        let urban = urbanShare(cities: cities, grid: grid, heights: heights, land: land, coastal: coastal,
+                               river: river, nb: nb, kmPerUnit: p.kmPerUnit, roads: roadSet)
+        return Settlements(density: density, cities: cities, roads: roads, region: region, urban: urban)
+    }
+
+    /// Built-up share per cell. Each city grows outwards from its centre by
+    /// travel cost rather than as a disc: cheap along roads (ribbon
+    /// development), coasts and river valleys, dear up slopes and across
+    /// rivers; sea and lakes stop it. The cost budget grows with sqrt(size),
+    /// so a metropolis spreads over several cells and a town stays a speck.
+    public static func urbanShare(cities: [City], grid: CubeGrid, heights: [Float], land: [Bool], coastal: [Bool],
+                           river: [Float], nb: [Int32], kmPerUnit: Float, roads: Set<Int64>) -> [Float] {
+        var u = [Float](repeating: 0, count: grid.cellCount)
+        for (ci, city) in cities.enumerated() {
+            let s = Float(city.size).squareRoot()
+            let budget = (0.35 + 5.5 * s) * 1.5          // in cell steps over open flat land
+            let peak = 0.35 + 0.65 * s
+            var cost: [Int: Float] = [city.cell: 0]
+            var heap = MinHeap()
+            heap.push(0, Int32(city.cell))
+            while let (cc, c32) = heap.pop() {
+                let c = Int(c32)
+                guard cc <= cost[c] ?? .infinity else { continue }
+                if land[c] { u[c] = max(u[c], peak * (1 - cc / budget)) }
+                for k in 0..<8 {
+                    let d = Int(nb[c * 8 + k])
+                    guard land[d] else { continue }
+                    var step: Float = k < 4 ? 1 : 1.414
+                    let climb = abs(heights[d] - heights[c]) * kmPerUnit
+                    step *= 1 + climb * 25
+                    if river[d] > 0.3 && river[c] <= 0.3 { step *= 1.8 }      // a crossing
+                    else if river[d] > 0 { step *= 0.5 }                      // along the valley
+                    if coastal[d] && coastal[c] { step *= 0.45 }               // along the shore
+                    // Ribbon development: a trunk road carries the city about
+                    // four times as far as open country.
+                    if roads.contains(Int64(min(c, d)) << 32 | Int64(max(c, d))) { step *= 0.25 }
+                    // Seeded friction (land ownership, soil, history) that is
+                    // coherent over a few cells: white noise per cell averages
+                    // out along a path and still grows a disc; patches of cheap
+                    // and dear ground grow lobes, fingers and gaps.
+                    let fr = valueNoise(grid.direction(d) * Double(grid.n) / 3.5, seed: UInt64(ci) &* 0x9E37 &+ 17)
+                    step *= Float(exp(2.4 * (Double(fr) - 0.5)))
+                    let nc = cc + step
+                    guard nc < budget, nc < cost[d] ?? .infinity else { continue }
+                    cost[d] = nc
+                    heap.push(nc, Int32(d))
+                }
+            }
+        }
+        return u
     }
 
     /// Dijkstra over land cells; cost grows with slope, river crossings cost a bridge.
@@ -213,6 +265,21 @@ public struct Settlements: Sendable {
         var c = t
         while let p = prev[c] { path.append(p); c = p }
         return path.reversed()
+    }
+
+    /// Smooth value noise 0...1 on a 3-D lattice (trilinear, smoothstep weights).
+    static func valueNoise(_ p: SIMD3<Double>, seed: UInt64) -> Float {
+        let f = floor(p), t = p - f
+        let w = t * t * (3 - 2 * t)
+        func h(_ i: Int, _ j: Int, _ k: Int) -> Float {
+            let x = UInt64(bitPattern: Int64(f.x) + Int64(i)), y = UInt64(bitPattern: Int64(f.y) + Int64(j))
+            let z = UInt64(bitPattern: Int64(f.z) + Int64(k))
+            return hash01(x &* 73_856_093 ^ y &* 19_349_663 ^ z &* 83_492_791, seed)
+        }
+        func lerp(_ a: Float, _ b: Float, _ t: Double) -> Float { a + (b - a) * Float(t) }
+        let x00 = lerp(h(0, 0, 0), h(1, 0, 0), w.x), x10 = lerp(h(0, 1, 0), h(1, 1, 0), w.x)
+        let x01 = lerp(h(0, 0, 1), h(1, 0, 1), w.x), x11 = lerp(h(0, 1, 1), h(1, 1, 1), w.x)
+        return lerp(lerp(x00, x10, w.y), lerp(x01, x11, w.y), w.z)
     }
 
     static func smooth(_ a: Float, _ b: Float, _ x: Float) -> Float {

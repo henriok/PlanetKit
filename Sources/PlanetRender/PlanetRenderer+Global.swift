@@ -23,6 +23,8 @@ public struct GlobalFields: Sendable {
     public let wetness: [Float]
     /// Civilisation: rural density, cities and roads (empty without population).
     public let settlements: Settlements
+    /// km per height unit (terrain relief scale used by the simulation).
+    public var kmPerUnit: Float = 10
     public let seconds: Double
 }
 
@@ -168,31 +170,14 @@ extension PlanetRenderer {
                                               river: river, lake: lake, parameters: sp)
         return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
                             climate: climate, biomes: biomes, river: river, lake: lake, wetness: wet,
-                            settlements: settlements, seconds: Date().timeIntervalSince(i.t0))
+                            settlements: settlements, kmPerUnit: i.kmPerUnit, seconds: Date().timeIntervalSince(i.t0))
     }
 
-    /// Urban share per cell: each city covers a disc whose radius grows with
-    /// its size (a few cells for a metropolis), falling off towards suburbs.
+    /// Urban share per cell, from the settlement simulation's terrain-aware
+    /// city growth (`Settlements.urban`).
     nonisolated static func urbanField(_ f: GlobalFields) -> [Float] {
-        var u = [Float](repeating: 0, count: f.grid.cellCount)
-        let cellRad = 2.0 / Double(f.grid.n)
-        let nb = f.grid.neighbours()
-        for city in f.settlements.cities {
-            // Area grows with population, so radius ~ sqrt(size): a metropolis
-            // spreads over several cells, a market town is a sub-cell speck.
-            let r = cellRad * (0.35 + 5.5 * Double(city.size).squareRoot())
-            let peak = Float(0.35 + 0.65 * Double(city.size).squareRoot())
-            // Flood outwards from the centre cell within the radius.
-            var stack = [city.cell], seen: Set<Int> = [city.cell]
-            while let c = stack.popLast() {
-                let dist = acos(min(1, simd_dot(f.grid.direction(c), city.direction)))
-                guard dist < r * 1.5 else { continue }
-                let v = Float(max(0, 1 - dist / (r * 1.5)))
-                if f.heights[c] > f.seaLevel { u[c] = max(u[c], v * peak) }
-                for k in 0..<8 { let d = Int(nb[c * 8 + k]); if seen.insert(d).inserted { stack.append(d) } }
-            }
-        }
-        return u
+        let u = f.settlements.urban
+        return u.count == f.grid.cellCount ? u : [Float](repeating: 0, count: f.grid.cellCount)
     }
 
     /// Road bit mask per cell: bit k set when a road runs to neighbour k.
