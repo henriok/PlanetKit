@@ -10,6 +10,35 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-21
+
+### Added
+- The renderer draws authored features (#94, step 2):
+  - landmasses raise land, and on ocean worlds they define the continents;
+  - ranges raise ridges or cut trenches;
+  - regions paint their biome;
+  - storms sit where they are stored on giants;
+  - ice caps reach down to their latitude.
+- These shared-format fields now change the render: `bandColors`,
+  `bandCount`, `bandTurbulence`, `ringColor`, `ringOpacity`, `ringGaps` and
+  `highlandColor`. A spec without them looks as before.
+- `planet-shots` has a new mode, `FEATURE_MAPS=<file>`. It writes an albedo
+  map per body of a `.planetsystem` file or a Galaxy Simulator system file,
+  for review.
+
+### Changed
+- `RenderContract.version` is now 2.
+- `PlanetSummary.cacheVersion` is now 4.
+- `GalaxySimulatorLegacy` changes:
+  - It maps `atmosphere.thickness` to density as (thickness / 0.6)², so
+    Earth's 0.6 becomes 1. The original value is kept in `extensions`.
+  - It sets `iceCoverage` from `ice_caps`, or 0 when a body has no caps.
+
+### Fixed
+- Pluto–Charon: Pluto is now bright and warm, with its nitrogen heart, the
+  dark Cthulhu Macula and Tenzing Montes. Charon is darker grey, with the
+  red-brown cap Mordor Macula (#98).
+
 ## [0.17.0] - 2026-12-21
 
 ### Added
@@ -567,7 +596,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.17.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.18.0...main
+[0.18.0]: https://github.com/henriok/PlanetKit/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/henriok/PlanetKit/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/henriok/PlanetKit/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/henriok/PlanetKit/compare/v0.15.0...v0.15.1

@@ -34,9 +34,9 @@
         "phase" : 0,
         "spec" : {
           "atmosphereColor" : [
-            0.3,
-            0.55,
-            1
+            0.45,
+            0.6,
+            0.95
           ],
           "atmosphereDensity" : 0,
           "aurora" : 0,
@@ -57,11 +57,133 @@
             1
           ],
           "cloudCoverage" : 0,
-          "craterDensity" : 0.4,
+          "craterDensity" : 0.35,
           "fab" : "DCA",
+          "features" : [
+            {
+              "biome" : "ice",
+              "color" : [
+                0.93,
+                0.92,
+                0.9
+              ],
+              "id" : "sputnik-planitia",
+              "kind" : "region",
+              "name" : "Sputnik Planitia",
+              "note" : "The western lobe of the heart: a smooth basin of slowly churning nitrogen ice.",
+              "shape" : {
+                "center" : [
+                  20,
+                  177
+                ],
+                "extentDeg" : 20
+              }
+            },
+            {
+              "biome" : "ice",
+              "color" : [
+                0.86,
+                0.82,
+                0.76
+              ],
+              "id" : "tombaugh-regio-east",
+              "kind" : "region",
+              "name" : "Tombaugh Regio (east)",
+              "note" : "The eastern lobe of the heart, bright methane frost over uplands.",
+              "shape" : {
+                "center" : [
+                  5,
+                  -150
+                ],
+                "extentDeg" : 16
+              }
+            },
+            {
+              "color" : [
+                0.1,
+                0.05,
+                0.03
+              ],
+              "id" : "cthulhu-macula",
+              "kind" : "region",
+              "name" : "Cthulhu Macula",
+              "note" : "A long dark red-brown belt along the equator, coloured by tholins.",
+              "shape" : {
+                "center" : [
+                  -5,
+                  100
+                ],
+                "extentDeg" : 26
+              }
+            },
+            {
+              "color" : [
+                0.11,
+                0.055,
+                0.035
+              ],
+              "id" : "cthulhu-macula-west",
+              "kind" : "region",
+              "name" : "Cthulhu Macula (west)",
+              "shape" : {
+                "center" : [
+                  -10,
+                  60
+                ],
+                "extentDeg" : 20
+              }
+            },
+            {
+              "color" : [
+                0.12,
+                0.06,
+                0.04
+              ],
+              "id" : "krun-macula",
+              "kind" : "region",
+              "name" : "Krun Macula",
+              "shape" : {
+                "center" : [
+                  -12,
+                  140
+                ],
+                "extentDeg" : 14
+              }
+            },
+            {
+              "height" : 0.6,
+              "id" : "tenzing-montes",
+              "kind" : "range",
+              "name" : "Tenzing Montes",
+              "note" : "Water-ice mountains up to six kilometres high on the heart's south-west edge.",
+              "shape" : {
+                "path" : [
+                  [
+                    -12,
+                    175
+                  ],
+                  [
+                    -8,
+                    165
+                  ],
+                  [
+                    -2,
+                    160
+                  ]
+                ]
+              },
+              "widthDeg" : 3
+            }
+          ],
+          "hasGreatStorm" : true,
           "hasRings" : false,
-          "haze" : 0,
-          "iceCoverage" : 1,
+          "haze" : 0.15,
+          "highlandColor" : [
+            0.9,
+            0.86,
+            0.8
+          ],
+          "iceCoverage" : 0.06,
           "insolation" : 1,
           "mountainHeightKm" : 4,
           "name" : "Pluto",
@@ -70,19 +192,30 @@
             0.05,
             0.13
           ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
           "plateCount" : 0,
           "population" : 0,
           "radiusKm" : 1188.3,
           "ringInnerRadii" : 1.3,
           "ringOuterRadii" : 2.3,
           "rockColor" : [
-            0.75,
-            0.73,
-            0.7
+            0.78,
+            0.62,
+            0.5
           ],
           "seed" : 4639795446029153656,
           "starAngularDiameterDeg" : 0.53,
           "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
           "techLevel" : 1,
           "vegetation" : 0,
           "vegetationColor" : [
@@ -129,11 +262,37 @@
             1
           ],
           "cloudCoverage" : 0,
-          "craterDensity" : 0.4,
+          "craterDensity" : 0.7,
           "fab" : "DCA",
+          "features" : [
+            {
+              "color" : [
+                0.16,
+                0.08,
+                0.06
+              ],
+              "id" : "mordor-macula",
+              "kind" : "region",
+              "name" : "Mordor Macula",
+              "note" : "Dark red polar cap, tholins made from methane that escaped from Pluto.",
+              "shape" : {
+                "center" : [
+                  90,
+                  0
+                ],
+                "extentDeg" : 24
+              }
+            }
+          ],
+          "hasGreatStorm" : true,
           "hasRings" : false,
           "haze" : 0,
-          "iceCoverage" : 1,
+          "highlandColor" : [
+            0.46,
+            0.45,
+            0.44
+          ],
+          "iceCoverage" : 0,
           "insolation" : 1,
           "mountainHeightKm" : 4,
           "name" : "Charon",
@@ -142,19 +301,30 @@
             0.05,
             0.13
           ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
           "plateCount" : 0,
           "population" : 0,
           "radiusKm" : 606,
           "ringInnerRadii" : 1.3,
           "ringOuterRadii" : 2.3,
           "rockColor" : [
-            0.75,
-            0.73,
-            0.7
+            0.36,
+            0.35,
+            0.34
           ],
           "seed" : 6558068303241400967,
           "starAngularDiameterDeg" : 0.53,
           "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
           "techLevel" : 1,
           "vegetation" : 0,
           "vegetationColor" : [
@@ -202,6 +372,7 @@
           "cloudCoverage" : 0,
           "craterDensity" : 0.9,
           "fab" : "MCA",
+          "hasGreatStorm" : true,
           "hasRings" : false,
           "haze" : 0,
           "iceCoverage" : 0.6,
@@ -212,6 +383,11 @@
             0.01,
             0.05,
             0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
           ],
           "plateCount" : 0,
           "population" : 0,
@@ -226,6 +402,12 @@
           "seed" : 16590611569799278396,
           "starAngularDiameterDeg" : 0.53,
           "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
           "techLevel" : 1,
           "vegetation" : 0,
           "vegetationColor" : [
@@ -273,6 +455,7 @@
           "cloudCoverage" : 0,
           "craterDensity" : 0.9,
           "fab" : "MCA",
+          "hasGreatStorm" : true,
           "hasRings" : false,
           "haze" : 0,
           "iceCoverage" : 0.6,
@@ -283,6 +466,11 @@
             0.01,
             0.05,
             0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
           ],
           "plateCount" : 0,
           "population" : 0,
@@ -297,6 +485,12 @@
           "seed" : 13378500680451449381,
           "starAngularDiameterDeg" : 0.53,
           "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
           "techLevel" : 1,
           "vegetation" : 0,
           "vegetationColor" : [
@@ -344,6 +538,7 @@
           "cloudCoverage" : 0,
           "craterDensity" : 0.9,
           "fab" : "MCA",
+          "hasGreatStorm" : true,
           "hasRings" : false,
           "haze" : 0,
           "iceCoverage" : 0.6,
@@ -354,6 +549,11 @@
             0.01,
             0.05,
             0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
           ],
           "plateCount" : 0,
           "population" : 0,
@@ -368,6 +568,12 @@
           "seed" : 2304515426169419963,
           "starAngularDiameterDeg" : 0.53,
           "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
           "techLevel" : 1,
           "vegetation" : 0,
           "vegetationColor" : [
@@ -415,6 +621,7 @@
           "cloudCoverage" : 0,
           "craterDensity" : 0.9,
           "fab" : "MCA",
+          "hasGreatStorm" : true,
           "hasRings" : false,
           "haze" : 0,
           "iceCoverage" : 0.6,
@@ -425,6 +632,11 @@
             0.01,
             0.05,
             0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
           ],
           "plateCount" : 0,
           "population" : 0,
@@ -439,6 +651,12 @@
           "seed" : 11424956524867700782,
           "starAngularDiameterDeg" : 0.53,
           "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
           "techLevel" : 1,
           "vegetation" : 0,
           "vegetationColor" : [

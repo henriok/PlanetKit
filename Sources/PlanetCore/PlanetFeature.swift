@@ -8,9 +8,14 @@ import Foundation
 /// Coordinates follow `GeoCoordinate`: latitude north, longitude **east**,
 /// degrees, in the PlanetKit planet frame.
 ///
-/// Stored in `PlanetSpec.features`. This release only stores them losslessly;
-/// the generator does not draw them yet (#94 step 2), so render output and
-/// the render contract are unchanged.
+/// Stored in `PlanetSpec.features`. The generator draws them (render
+/// contract version 2):
+/// - `landmass` raises land from `shape.blobs`. On an ocean world, authored
+///   land replaces the procedural continents; negative `elevation` is a basin.
+/// - `range` raises a ridge (or cuts a trench) along `shape.path`.
+/// - `region` paints its `color`, or the colour of a known `biome`, on land.
+/// - `storm` places a storm on a giant (`GiantStorms`).
+/// - `iceCap` sets the polar caps' edge to `latitudeDeg`.
 public struct PlanetFeature: Sendable, Equatable, Codable {
     public enum Kind: String, Sendable, Codable, CaseIterable {
         /// Raised land (`elevation`), drawn from `shape.blobs`.

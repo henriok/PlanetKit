@@ -16,6 +16,7 @@ extension PlanetCompute {
                          group: MTLSize(width: 16, height: 16, depth: 1)) { enc in
             enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
             enc.setBuffer(plates, offset: 0, index: 1)
+            enc.setBuffer(plates, offset: FeatureBuffer.offset, index: 7)
             enc.setBuffer(field, offset: 0, index: 6)
             enc.setBuffer(col, offset: 0, index: 2)
             enc.setBuffer(emit, offset: 0, index: 4)
@@ -67,7 +68,7 @@ extension PlanetCompute {
         if !ring.isEmpty {
             ringColor = spec.fab.physical == "N"
                 ? SIMD3(0.20, 0.16, 0.125)
-                : simd_mix(spec.bandColorA, SIMD3(0.9, 0.85, 0.78), SIMD3(repeating: 0.5))
+                : spec.ringColor ?? simd_mix(spec.bandColorA, SIMD3(0.9, 0.85, 0.78), SIMD3(repeating: 0.5))
         }
         return PlanetSummary(spec: spec, map: map, mapWidth: w, mapHeight: h, emission: glows ? maps.emission : [],
                              meanColor: mean, albedo: lum,

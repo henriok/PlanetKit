@@ -78,7 +78,13 @@ public enum GalaxySimulatorLegacy {
     static func apply(_ p: GSPlanet, to s: inout PlanetSpec, extensions ext: inout [String: JSONValue]) {
         if let a = p.atmosphere {
             if let c = a.color?.rgb { s.atmosphereColor = c }
-            if let t = a.thickness { s.atmosphereDensity = t }
+            if let t = a.thickness {
+                // Galaxy Simulator's thickness is a visual scale (Venus 1, Earth 0.6,
+                // Mars 0.2); PlanetKit's density is Earth = 1. Squared, it matches the
+                // catalogue (Mars 0.11, Venus 2.8). The original stays in extensions.
+                s.atmosphereDensity = atmosphereDensity(thickness: t)
+                ext["galaxySimulator.atmosphereThickness"] = .double(Double(t))
+            }
             if let c = a.cloud_cover { s.cloudCoverage = c }
             if let c = a.cloud_color?.rgb { s.cloudColor = c }
         } else if s.fab.atmosphere == "C" {
@@ -98,6 +104,12 @@ public enum GalaxySimulatorLegacy {
             if let ic = sf.ice_caps {
                 s.features.append(PlanetFeature(id: "ice-caps", kind: .iceCap, name: "Ice caps", note: ic.note,
                                                 color: ic.color?.rgb, latitudeDeg: ic.lat))
+                // Area above the cap latitude, so hosts reading only iceCoverage agree.
+                if let lat = ic.lat { s.iceCoverage = Float(1 - sin(min(abs(lat), 90) * .pi / 180)) }
+            } else {
+                // Galaxy Simulator draws no caps without `ice_caps`; the preset's
+                // ice (an all-ice DCA, for example) would hide the authored surface.
+                s.iceCoverage = 0
             }
             for c in sf.continents ?? [] {
                 s.features.append(PlanetFeature(id: uniqueId(c.name, in: s.features), kind: .landmass, name: c.name, note: c.note,
@@ -151,6 +163,13 @@ public enum GalaxySimulatorLegacy {
     }
 
     static let earthRadiusKm = 6371.0
+
+    /// PlanetKit atmosphere density (Earth = 1) for a Galaxy Simulator
+    /// `atmosphere.thickness` (Earth = 0.6).
+    public static func atmosphereDensity(thickness t: Float) -> Float {
+        let r = max(t, 0) / 0.6
+        return min(r * r, 10)
+    }
 
     static func uniqueId(_ name: String, in features: [PlanetFeature]) -> String {
         let base = SystemBody.slug(name)

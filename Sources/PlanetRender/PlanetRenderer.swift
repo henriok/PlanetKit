@@ -124,7 +124,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         gpu = GPUContext(device: device, queue: queue, library: library)
         cache = try PatchCache(device: device, library: library)
         meshes = ShellMeshes(device: device)
-        platesBuffer = device.makeBuffer(length: 64 * MemoryLayout<GPUPlate>.stride)!
+        platesBuffer = device.makeBuffer(length: FeatureBuffer.platesLength)!
         stormsBuffer = device.makeBuffer(length: GiantStormBuffer.capacity * GiantStormBuffer.stride)!
         fieldBuffer = device.makeBuffer(length: 64, options: .storageModeShared)!
         super.init()
@@ -164,10 +164,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
 
     /// Recomputes the global layer (plates, sea level) and drops cached patches.
     func rebuildPlanet() {
-        let plates = PlateBuilder.plates(for: spec)
-        plates.withUnsafeBytes { raw in
-            platesBuffer.contents().copyMemory(from: raw.baseAddress!, byteCount: min(raw.count, platesBuffer.length))
-        }
+        FeatureBuffer.fill(platesBuffer, spec: spec)
         fieldN = 0
         globalFields = nil
         waterLevel = computeWaterLevel()

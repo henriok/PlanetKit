@@ -38,10 +38,8 @@ struct GPUContext: @unchecked Sendable {
 /// state so summaries can be built in the background.
 enum PlanetCompute {
     static func platesBuffer(_ spec: PlanetSpec, ctx: GPUContext) -> MTLBuffer {
-        let buf = ctx.device.makeBuffer(length: 64 * MemoryLayout<GPUPlate>.stride)!
-        PlateBuilder.plates(for: spec).withUnsafeBytes { raw in
-            buf.contents().copyMemory(from: raw.baseAddress!, byteCount: min(raw.count, buf.length))
-        }
+        let buf = ctx.device.makeBuffer(length: FeatureBuffer.platesLength)!
+        FeatureBuffer.fill(buf, spec: spec)
         return buf
     }
 
@@ -53,6 +51,7 @@ enum PlanetCompute {
     static func waterLevel(_ spec: PlanetSpec, ctx: GPUContext, plates: MTLBuffer, field: MTLBuffer,
                            params: GPUPlanetParams) -> Float {
         guard spec.fab.kind == .solid || spec.fab.kind == .micro, spec.waterCoverage > 0.001 else { return -10 }
+        if FeatureBuffer.hasAuthoredLand(spec) { return 0 }
         let count = 8192
         guard let out = ctx.device.makeBuffer(length: count * 4, options: .storageModeShared) else { return 0 }
         var p = params
@@ -60,6 +59,7 @@ enum PlanetCompute {
                          group: MTLSize(width: 64, height: 1, depth: 1)) { enc in
             enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
             enc.setBuffer(plates, offset: 0, index: 1)
+            enc.setBuffer(plates, offset: FeatureBuffer.offset, index: 7)
             enc.setBuffer(field, offset: 0, index: 6)
             enc.setBuffer(out, offset: 0, index: 2)
         }
@@ -82,6 +82,7 @@ enum PlanetCompute {
                          group: MTLSize(width: 64, height: 1, depth: 1)) { enc in
             enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
             enc.setBuffer(plates, offset: 0, index: 1)
+            enc.setBuffer(plates, offset: FeatureBuffer.offset, index: 7)
             enc.setBuffer(field, offset: 0, index: 6)
             enc.setBuffer(din, offset: 0, index: 2)
             enc.setBuffer(out, offset: 0, index: 3)

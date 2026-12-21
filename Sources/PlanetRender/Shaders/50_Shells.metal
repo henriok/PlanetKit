@@ -264,7 +264,7 @@ vertex RingOut ringVertex(device const RingVertex *verts [[buffer(0)]],
     o.world = p;
     float dens = ringDensity(x, P);
     float3 toSun = P.sunDir;
-    float3 col = mix(P.bandA, float3(0.9, 0.85, 0.78), 0.5) * (0.6 + 0.4 * gnoise(float3(x * 90.0, 1, 2)));
+    float3 col = P.ringColor * (0.6 + 0.4 * gnoise(float3(x * 90.0, 1, 2)));
     float lit = 0.5 + 0.5 * abs(dot(normalize((P.planetRot * float4(0, 1, 0, 0)).xyz), toSun));
     float3 emit = 0;
     if (P.proto == 1) {

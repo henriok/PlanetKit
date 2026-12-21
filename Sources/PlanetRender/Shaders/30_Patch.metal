@@ -51,6 +51,7 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
                          device const FieldCell *F [[buffer(6)]],
                          constant PatchInfo &I [[buffer(2)]],
                          device float4 *scratch [[buffer(3)]],
+                         device const FeatureGPU *feats [[buffer(7)]],
                          uint2 gid [[thread_position_in_grid]]) {
     int g = I.grid + 2;
     if (int(gid.x) >= g || int(gid.y) >= g) return;
@@ -59,7 +60,7 @@ kernel void patchHeights(constant PlanetParams &P [[buffer(0)]],
     float3 dir = normalize(cubeToSphere(I.faceOrigin + I.faceU * u + I.faceV * v));
     // Fine height for this level and coarse height with the parent's octaves.
     float cb = 0, mare = 0;
-    float2 h = P.kind == 0 ? terrainHeightPairB(dir, P, plates, F, I.octaves, I.coarseOctaves, cb, mare) : float2(0);
+    float2 h = P.kind == 0 ? terrainHeightPairB(dir, P, plates, F, I.octaves, I.coarseOctaves, cb, mare, feats) : float2(0);
     scratch[gid.y * g + gid.x] = float4(dir, h.x);
     // Lake surface (or very low): vertices below it are flooded like the sea.
     float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(dir, F, P.fieldN).lake : -1e9;
@@ -86,7 +87,8 @@ inline float3 waterOver(constant PlanetParams &P, float dKm, float3 bed,
 constant float3 kSediment = float3(0.20, 0.18, 0.11);
 
 inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F,
-                           thread float &waterOut, thread int &classOut, thread float4 &seaOut) {
+                           thread float &waterOut, thread int &classOut, thread float4 &seaOut,
+                           device const FeatureGPU *feats) {
     waterOut = 0.0;
     classOut = 1;
     seaOut = 0.0;
@@ -123,6 +125,18 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     }
     // Exposed rock on steep slopes and high altitudes.
     col = mix(col, rock, saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
+    // Authored highland colour: high ground shifts from the rock (lowland)
+    // palette towards it, as Galaxy Simulator's palette low/high (#94).
+    if (P.highland.w > 0.5 && !(above < 0.0 && hasOcean)) {
+        float hi = smoothstep(0.02, 0.35, above) * (0.75 + 0.25 * fbm(dir * 12.0 + s + 3.0, 3));
+        col = mix(col, P.highland.rgb * (0.85 + 0.3 * (fbm(dir * 30.0 + s, 4) * 0.5 + 0.5)), saturate(hi));
+    }
+    // Authored regions force their biome colour on land (#94 step 2).
+    if (P.featureCount > 0 && !(above < 0.0 && hasOcean)) {
+        float4 rg = featureRegion(dir, P, feats);
+        float3 tex = rg.rgb * (0.85 + 0.3 * (fbm(dir * 18.0 + s + 9.0, 4) * 0.5 + 0.5));
+        col = mix(col, tex, rg.w * 0.95);
+    }
     if (above < 0.0 && hasOcean) {
         // Seabed seen through water. Depth in km (exaggerated light reach so
         // shelves read from orbit): shallow water shows the seabed (sand near
@@ -164,7 +178,8 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         }
     }
     // Ice caps: area above |sin(lat)| = 1 - iceCoverage equals iceCoverage exactly.
-    float iceLine = 1.0 - P.iceCoverage;
+    // An authored ice cap (feature iceCap) sets the edge latitude directly.
+    float iceLine = P.iceLatitude > 0.0 ? P.iceLatitude : 1.0 - P.iceCoverage;
     float edge = fbm(dir * 9.0 + s, 4) * 0.06;
     float ice = smoothstep(iceLine - 0.01, iceLine + 0.01, lat + edge);
     // Snow on high ground, lower towards the poles; only with weather.
@@ -248,8 +263,17 @@ inline float ringDensity(float x, constant PlanetParams &P) {
     for (int i = 0; i < 6; i++) { dens += a * gnoise(float3(x * f + P.seedOffset.x, 0.5, 0.5)); f *= 2.3; a *= 0.6; }
     dens = saturate(dens + 0.55);
     dens *= smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.94, x);
-    dens *= 1.0 - 0.9 * exp(-pow((x - 0.62) * 40.0, 2.0));
-    return dens;
+    if (P.ringGapCount > 0) {
+        // Authored gaps (Cassini division etc.) replace the procedural one.
+        for (int i = 0; i < P.ringGapCount; i++) {
+            float2 g = P.ringGaps[i].xy;
+            float w = max(g.y - g.x, 1e-4) * 0.15;
+            dens *= 1.0 - 0.95 * smoothstep(g.x - w, g.x + w, x) * (1.0 - smoothstep(g.y - w, g.y + w, x));
+        }
+    } else {
+        dens *= 1.0 - 0.9 * exp(-pow((x - 0.62) * 40.0, 2.0));
+    }
+    return dens * P.ringOpacity;
 }
 
 // Impact debris ring around a solid protoplanet (F:N): fresh, unsorted rock
@@ -339,6 +363,8 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P,
     float nBands = gc == 0 ? 8.0 : gc == 1 ? 12.0 : gc == 2 ? 18.0 : gc == 4 ? 30.0 : gc == 6 ? 14.0 : 22.0;
     float contrast = gc <= 1 ? 0.25 : gc == 2 ? 0.55 : gc == 6 ? 0.7 : 1.0;
     float turbAmt = gc <= 1 ? 0.4 : gc == 2 ? 0.6 : gc == 5 ? 1.6 : 1.0;
+    if (P.bandCountOverride > 0.0) nBands = P.bandCountOverride;
+    if (P.bandTurbulence >= 0.0) turbAmt = P.bandTurbulence * 1.6;
     // Zonal jets: alternating east/west flow, faster near the equator.
     float jet = sin(lat * nBands * 0.5 + s.x) * (1.0 - 0.5 * abs(lat));
     float shear = jet * 0.8;
@@ -353,6 +379,16 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P,
     bands = mix(bands, sin(warped * nBands * 2.8 + s.z) * 0.5 + 0.5, 0.3);
     float b = mix(0.5, smoothstep(0.2, 0.8, bands), contrast);
     float3 col = mix(P.bandA, P.bandB, b);
+    if (P.bandPaletteCount >= 2) {
+        // Authored palette: one colour per band from the equator polewards,
+        // mirrored on both hemispheres; warped latitude keeps the turbulence.
+        float n = float(P.bandPaletteCount);
+        float bi = saturate(abs(warped)) * nBands * 0.5 / 3.14159;
+        float k = fmod(bi, n);
+        int i0 = int(k), i1 = (i0 + 1) % P.bandPaletteCount;
+        float t = smoothstep(0.25, 0.75, fract(k));
+        col = mix(P.bandPalette[i0].rgb, P.bandPalette[i1].rgb, mix(t, b, 0.25));
+    }
     // Polar regions: darker, bluer haze on gas giants; ice giants stay smooth.
     col = mix(col, col * float3(0.75, 0.8, 0.95), smoothstep(0.65, 0.95, abs(lat)) * (gc >= 2 ? 0.7 : 0.3));
     col = applyGiantStorms(dir, col, P, storms, s);
@@ -398,6 +434,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
                           device const float4 *scratch [[buffer(3)]],
                           device SurfaceVertex *out [[buffer(4)]],
                           device const GiantStormGPU *storms [[buffer(5)]],
+                         device const FeatureGPU *feats [[buffer(7)]],
                           uint2 gid [[thread_position_in_grid]]) {
     int N = I.grid, g = N + 2;
     if (int(gid.x) >= N || int(gid.y) >= N) return;
@@ -432,7 +469,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float lakeLevel = scratch[g * g + y * g + x].y;
     bool inLake = h < lakeLevel && h >= P.waterLevel;
     float river = 0.0; int cls = 1; float4 sea = 0.0;
-    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls, sea)
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls, sea, feats)
                              : giantColor(up, P, storms, clamp(5 + I.depth / 2, 5, 9));
     float4 styleW = float4(0);  // forest, plains, sand, rock; snow = none of them
     if (P.kind == 0 && !(h < P.waterLevel) && !inLake && river < 0.5) {
@@ -672,9 +709,10 @@ kernel void sampleHeights(constant PlanetParams &P [[buffer(0)]],
                           constant Plate *plates [[buffer(1)]],
                          device const FieldCell *F [[buffer(6)]],
                           device float *out [[buffer(2)]],
+                         device const FeatureGPU *feats [[buffer(7)]],
                           uint id [[thread_position_in_grid]]) {
     float3 d = normalize(hashVec(int3(int(id), 77, 1234)) + 1e-4);
-    out[id] = terrainHeight(d, P, plates, F, 3);
+    out[id] = terrainHeight(d, P, plates, F, 3, feats);
 }
 
 // Equirectangular albedo map (debug view and editor overview).
@@ -684,15 +722,16 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
                       device uchar4 *out [[buffer(2)]],
                       constant uint2 &size [[buffer(3)]],
                       device const GiantStormGPU *storms [[buffer(5)]],
+                         device const FeatureGPU *feats [[buffer(7)]],
                       uint2 gid [[thread_position_in_grid]]) {
     if (gid.x >= size.x || gid.y >= size.y) return;
     float lon = (float(gid.x) + 0.5) / float(size.x) * 2.0 * M_PI_F - M_PI_F;
     float lat = M_PI_2_F - (float(gid.y) + 0.5) / float(size.y) * M_PI_F;
     float3 d = float3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon));
     float cb = 0, mare = 0;
-    float h = P.kind == 0 ? terrainHeightPairB(d, P, plates, F, 6, 6, cb, mare).x : 0.0;
+    float h = P.kind == 0 ? terrainHeightPairB(d, P, plates, F, 6, 6, cb, mare, feats).x : 0.0;
     float wtr; int cls; float4 sea;
-    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea) : giantColor(d, P, storms);
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea, feats) : giantColor(d, P, storms);
     // Same crater/maria albedo as the globe (patchVertices), on dry land only.
     float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(d, F, P.fieldN).lake : -1e9;
     if (P.kind == 0 && P.craterDensity > 0.001 && !(h < P.waterLevel) && !(h < lake)) {
@@ -709,8 +748,9 @@ kernel void heightsAt(constant PlanetParams &P [[buffer(0)]],
                       device const float4 *dirs [[buffer(2)]],
                       device float *out [[buffer(3)]],
                       constant int &octaves [[buffer(4)]],
+                         device const FeatureGPU *feats [[buffer(7)]],
                       uint id [[thread_position_in_grid]]) {
-    out[id] = P.kind == 0 ? terrainHeight(normalize(dirs[id].xyz), P, plates, F, octaves) : 0.0;
+    out[id] = P.kind == 0 ? terrainHeight(normalize(dirs[id].xyz), P, plates, F, octaves, feats) : 0.0;
 }
 
 // Terrain height under the camera, so the camera never sinks into mountains.
@@ -718,8 +758,9 @@ kernel void heightAt(constant PlanetParams &P [[buffer(0)]],
                      constant Plate *plates [[buffer(1)]],
                          device const FieldCell *F [[buffer(6)]],
                      device float4 *io [[buffer(2)]],
+                         device const FeatureGPU *feats [[buffer(7)]],
                      uint id [[thread_position_in_grid]]) {
     float3 d = normalize(io[0].xyz);
-    float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 13) : 0.0;
+    float h = P.kind == 0 ? terrainHeight(d, P, plates, F, 13, feats) : 0.0;
     io[1] = float4(max(h, P.waterLevel), 0, 0, 0);
 }

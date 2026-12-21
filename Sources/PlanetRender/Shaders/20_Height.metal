@@ -2,11 +2,89 @@
 #include <metal_stdlib>
 using namespace metal;
 
+// Authored features (#94 step 2), from `FeatureBuffer`: one primitive per
+// landmass blob, range segment or region disc. Distances are chords on the
+// unit sphere; edges are broken up with noise so they read as natural.
+struct FeatureGPU {
+    float3 a;
+    float radius;
+    float3 b;
+    float amount;
+    float3 color;
+    int kind;            // 0 landmass, 1 range, 2 region
+};
+
+// Chord distance from p to the segment a-b (a == b: a disc centre).
+inline float featureDistance(float3 p, FeatureGPU f) {
+    float3 ab = f.b - f.a;
+    float t = saturate(dot(p - f.a, ab) / max(dot(ab, ab), 1e-8));
+    return length(p - (f.a + ab * t));
+}
+
+// Coverage 0...1 of a disc or band primitive with a ragged edge.
+inline float featureMask(float3 p, FeatureGPU f, float3 s) {
+    float d = featureDistance(p, f);
+    if (d > f.radius * 1.6) return 0.0;
+    float edge = fbm(p * 7.0 + s + 21.0, 4) * 0.35 + fbm(p * 23.0 + s + 5.0, 3) * 0.12;
+    return 1.0 - smoothstep(0.75, 1.05, d / f.radius + edge);
+}
+
+// Height with authored landmasses and ranges blended over procedural terrain.
+// On ocean worlds with authored land, the land defines the continents: the
+// procedural relief stays as texture, its continents are replaced.
+inline float applyFeatureHeight(float3 p, float h, constant PlanetParams &P, device const FeatureGPU *feats) {
+    if (P.featureCount <= 0) return h;
+    float3 s = P.seedOffset;
+    float land = 0.0, elev = 0.0, add = 0.0;
+    bool authoredLand = false;
+    for (int i = 0; i < P.featureCount; i++) {
+        FeatureGPU f = feats[i];
+        if (f.kind == 0) {
+            float m = featureMask(p, f, s);
+            if (f.amount > 0.0) { authoredLand = true; if (m > land) { land = m; elev = f.amount; } }
+            else add += f.amount * 0.6 * m;
+        } else if (f.kind == 1) {
+            float d = featureDistance(p, f) / max(f.radius, 1e-5);
+            if (d > 1.5) continue;
+            float profile = exp(-d * d * 2.2);
+            float relief = f.amount > 0.0 ? 0.55 + 0.45 * ridged(p * 40.0 + s + float(i), 4) : 1.0;
+            add += f.amount * 0.8 * profile * relief;
+        }
+    }
+    if (authoredLand && P.waterLevel > -1.0) {
+        // Sea level is the datum (0) here; the coast lies at mask ~0.5.
+        // Procedural relief as texture only: clamped so a procedural ocean
+        // floor or plateau under authored land cannot sink or lift it.
+        // Lowland a few hundred metres up; `elevation` 1 adds about a
+        // kilometre on an Earth-like scale (ranges add the mountains).
+        float relief = clamp(h - 0.12, -0.05, 0.35);
+        float continent = 0.02 + elev * 0.12 + relief * 0.3;
+        float ocean = -0.45 + clamp(h + 0.4, -0.15, 0.15);
+        h = mix(ocean, continent, land);
+    } else if (authoredLand) {
+        h += land * elev * 0.5;
+    }
+    return h + add;
+}
+
+// Authored region tint (biome) over the land colour; 0 coverage when none.
+inline float4 featureRegion(float3 p, constant PlanetParams &P, device const FeatureGPU *feats) {
+    float4 out = float4(0);
+    for (int i = 0; i < P.featureCount; i++) {
+        FeatureGPU f = feats[i];
+        if (f.kind != 2) continue;
+        float m = featureMask(p, f, P.seedOffset + 3.0);
+        if (m > out.w) out = float4(f.color, m);
+    }
+    return out;
+}
+
 // lodOctaves grows with patch depth, so zooming adds detail indefinitely.
 // Returns (height, coarse height): the coarse value uses `coarseOctaves`, the
 // detail of the parent patch, so the renderer can morph between levels.
 inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F,
-                                 int lodOctaves, int coarseOctaves, thread float &craterBright, thread float &mareFrac) {
+                                 int lodOctaves, int coarseOctaves, thread float &craterBright, thread float &mareFrac,
+                                 device const FeatureGPU *feats) {
     craterBright = 0; mareFrac = 0;
     float3 s = P.seedOffset;
     float h;
@@ -55,6 +133,7 @@ inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Pl
     } else {
         h = fbm(p * 2.0 + s, 5) * 0.3;
     }
+    h = applyFeatureHeight(p, h, P, feats);
     // Fractal amplification: detail octaves beyond the global layer.
     // Ridged noise keeps valleys and crests sharp at every scale.
     float3 w = p + 0.02 * float3(gnoise(p * 40 + s), gnoise(p * 40 + s + 3.1), gnoise(p * 40 + s + 6.7));
@@ -104,13 +183,14 @@ inline float2 terrainHeightPairB(float3 p, constant PlanetParams &P, constant Pl
 }
 
 inline float2 terrainHeightPair(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F,
-                                int lodOctaves, int coarseOctaves) {
+                                int lodOctaves, int coarseOctaves, device const FeatureGPU *feats) {
     float b, m;
-    return terrainHeightPairB(p, P, plates, F, lodOctaves, coarseOctaves, b, m);
+    return terrainHeightPairB(p, P, plates, F, lodOctaves, coarseOctaves, b, m, feats);
 }
 
-inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F, int lodOctaves) {
-    return terrainHeightPair(p, P, plates, F, lodOctaves, lodOctaves).x;
+inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *plates, device const FieldCell *F,
+                           int lodOctaves, device const FeatureGPU *feats) {
+    return terrainHeightPair(p, P, plates, F, lodOctaves, lodOctaves, feats).x;
 }
 
 inline float cloudDensity(float3 dir, constant PlanetParams &P, int octaves = 7) {

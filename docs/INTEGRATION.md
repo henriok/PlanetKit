@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.17.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.18.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -27,7 +27,11 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
 - Galaxy Simulator converts its `data/systems/*.json` once with
   `GalaxySimulatorLegacy.system(from:)` (`PlanetForge`); PlanetGen can use
   the same call to open old files.
-- `spec.features` are stored and listed, not drawn yet (#94 step 2).
+- `spec.features`, band palettes, ring colours and gaps are drawn (render
+  contract version 2). Galaxy Simulator's Sol converts and renders with its
+  continents, ranges, regions, storms and rings.
+- Review a converted file: `FEATURE_MAPS=<file> swift run planet-shots
+  builds/feature-maps` writes one albedo map per body.
 
 ## Black holes
 

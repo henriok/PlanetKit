@@ -707,7 +707,7 @@
       }
     }
   ],
-  "contractVersion" : 1,
+  "contractVersion" : 2,
   "forged" : [
     {
       "planets" : [

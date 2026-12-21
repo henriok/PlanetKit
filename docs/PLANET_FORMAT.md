@@ -57,21 +57,20 @@ renderer draws, so hosts can place markers on the storms (#95).
 
 Added for the shared format (#94). All are optional, have no preset value
 and are written only when set, so existing files are unchanged. They are
-stored and round-tripped exactly; the generator starts drawing them in a
-later release (render contract version 2), so today they do not change the
-render.
+round-tripped exactly and drawn by the generator (render contract version
+2). A spec without them renders as before.
 
 | Field | Type | Range | Meaning |
 | --- | --- | --- | --- |
-| `bandCount` | integer | 0…64 | Giant bands across the disc |
-| `bandColors` | [[r, g, b]] | 0…1 each | Band palette from equator to pole; `bandColorA/B` stay the fallback |
-| `bandTurbulence` | number | 0…1 | Band turbulence |
-| `ringColor` | [r, g, b] | 0…1 each | Ring tint |
-| `ringOpacity` | number | 0…1 | Ring opacity |
-| `ringGaps` | [[inner, outer]] | inner < outer | Gaps, in planet radii |
+| `bandCount` | integer | 0…64 | Giant bands across the disc; replaces the class default |
+| `bandColors` | [[r, g, b]] | 0…1 each | Band palette from the equator polewards (up to 6, mirrored on both hemispheres); `bandColorA/B` stay the fallback |
+| `bandTurbulence` | number | 0…1 | Band turbulence; replaces the class default |
+| `ringColor` | [r, g, b] | 0…1 each | Ring particle colour (planet view, system view, summaries) |
+| `ringOpacity` | number | 0…1 | Multiplier on ring density |
+| `ringGaps` | [[inner, outer]] | inner < outer | Gaps, in planet radii (up to 4); they replace the procedural division |
 | `ringNote` | string | | Prose about the rings |
 | `roughness` | number | 0…1 | Relief character, independent of `mountainHeightKm` |
-| `highlandColor` | [r, g, b] | 0…1 each | High ground; `rockColor` is the low ground |
+| `highlandColor` | [r, g, b] | 0…1 each | High ground (blends in above the lowlands); `rockColor` is the low ground |
 | `shallowOceanColor` | [r, g, b] | 0…1 each | Shallow water; `oceanColor` is the deep sea |
 | `features` | [feature] | | Named, located features, below |
 
@@ -81,6 +80,23 @@ render.
 feature has an id, a location and a note, so hosts can list and visit them.
 Coordinates are `[latDeg, lonDeg]` in the planet frame (`GeoCoordinate`:
 latitude north, longitude east). Type: `PlanetFeature`.
+
+How the generator draws them (render contract version 2):
+
+- **landmass:** raises land over `shape.blobs`, with ragged, noisy coasts.
+  On an ocean world with authored land, the land defines the continents
+  (sea level sits at the datum and `waterCoverage` no longer moves it); the
+  procedural relief stays as texture. A negative `elevation` (−1 for seas
+  such as the Mediterranean) carves a basin.
+- **range:** a ridge along `shape.path`, `widthDeg` wide; negative `height`
+  cuts a trench or canyon.
+- **region:** paints `color`, or the colour of a known `biome` (desert,
+  forest, jungle, boreal, tundra, grassland, ice, rock), on land.
+- **storm:** on giants, a storm at `shape.center` (`GiantStorms` lists it
+  first; the first one on a gas giant is the great storm).
+- **iceCap:** polar caps down to `latitudeDeg`.
+
+Up to 96 drawn primitives per body (one per blob, path segment or region).
 
 ```json
 { "id": "tharsis", "kind": "landmass", "name": "Tharsis", "note": "…", "elevation": 0.7,
@@ -328,12 +344,12 @@ in favour of `.planetsystem`. `GalaxySimulatorLegacy.system(from:)` in
 | `star.render_index`, `star.color` | `extensions["galaxySimulator.renderIndex"]`, `["galaxySimulator.starColor"]` |
 | `semi_major_axis_au`, `eccentricity`, `inclination_deg`, `mean_anomaly_deg` | orbit (`phase` in radians) |
 | `radius_earth`, `mass_earth`, `axial_tilt_deg`, `rotation_hours`, `description` | `spec.radiusKm`, `massKg`, `spec.axialTiltDeg`, `rotationHours`, `description` |
-| `atmosphere` {color, thickness, cloud_cover, cloud_color} | `atmosphereColor`, `atmosphereDensity`, `cloudCoverage`, `cloudColor` |
+| `atmosphere` {color, thickness, cloud_cover, cloud_color} | `atmosphereColor`, `atmosphereDensity` = (thickness / 0.6)² (Earth 0.6 → 1; original in `extensions["galaxySimulator.atmosphereThickness"]`), `cloudCoverage`, `cloudColor` |
 | `surface.seed` | `spec.seed` (else derived from star id and body id) |
 | `surface` {ocean_fraction, roughness, craters} | `waterCoverage`, `roughness`, `craterDensity` |
 | `surface.palette` {low, high, ocean_deep, ocean_shallow} | `rockColor`, `highlandColor`, `oceanColor`, `shallowOceanColor` |
 | `surface.sea_level` | `extensions["galaxySimulator.seaLevel"]` |
-| `surface.continents[]`, `ranges[]`, `regions[]`, `ice_caps`, `bands.storms[]` | features `landmass`, `range`, `region`, `iceCap`, `storm` |
+| `surface.continents[]`, `ranges[]`, `regions[]`, `ice_caps`, `bands.storms[]` | features `landmass`, `range`, `region`, `iceCap`, `storm`; `iceCoverage` follows `ice_caps.lat` (0 without caps) |
 | `bands` {count, colors, turbulence} | `bandCount`, `bandColors`, `bandTurbulence` |
 | `rings` {inner_radius, outer_radius, color, opacity, gaps, note} | `ringInnerRadii`, `ringOuterRadii`, `ringColor`, `ringOpacity`, `ringGaps`, `ringNote` |
 | `moons[]` {name, radius_km, distance_km, color} | child bodies (`parentId`, `orbitKm`, `spec.rockColor`); FAB from the catalogue for Sol, else `PlanetForge.classify` |
@@ -356,6 +372,9 @@ Every app turns a star and a body into a spec the same way, through
 - **Axial tilt:** 0…180° from the orbit normal, above 90 retrograde, applied
   as +tilt about the orbit-frame z axis.
 - **Star:** temperature, insolation and star disc come from the system.
+- **Version 2:** the generator draws authored features, band palettes,
+  ring colours and gaps, highland colours and authored ice caps. Specs
+  without them render as in version 1.
 
 `PlanetForge` builds the same system for any star (`PlanetSystem(forging:name:)`)
 and classifies real exoplanets (`PlanetForge.classify`). The golden fixtures

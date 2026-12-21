@@ -496,8 +496,10 @@ public extension PlanetSystem {
         }
         let i = 112.9, node = 227.4
         var pluto = SystemBody(spec: spec("Pluto", "DCA", km: 1188.3), orbitAU: 0)
+        pluto.spec.applyPlutoLook()
         pluto.parentId = "pluto-charon"; pluto.component = .primary; pluto.massKg = 1.3025e22
         var charon = SystemBody(spec: spec("Charon", "DCA", km: 606), orbitAU: 0)
+        charon.spec.applyCharonLook()
         charon.parentId = "pluto-charon"; charon.component = .secondary; charon.massKg = 1.5897e21
         func moon(_ name: String, km: Double, a: Double, phaseDeg: Double) -> SystemBody {
             // Small irregular moons: airless, cratered water-ice and dark rock,
