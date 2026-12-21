@@ -288,12 +288,48 @@ inline float ringShadow(float3 up, constant PlanetParams &P) {
     return 1.0 - 0.85 * ringDensity(x, P);
 }
 
+struct GiantStormGPU {
+    float3 direction;
+    float size;
+    float3 colorLo;
+    int style;          // 0 oval, 1 dark ice-giant spot
+    float3 colorHi;
+    float isGreat;
+};
+
+// Storm list from the CPU (`GiantStorms.storms`); buffer may be null when count is 0.
+inline float3 applyGiantStorms(float3 dir, float3 col, constant PlanetParams &P,
+                               device const GiantStormGPU *storms, float3 s) {
+    for (int i = 0; i < P.stormCount; i++) {
+        GiantStormGPU st = storms[i];
+        float3 c = st.direction;
+        float size = st.size;
+        float3 d = dir - c;
+        float e = length(d * float3(1.0, 2.0, 1.0)) / size;
+        if (e > 1.6) continue;
+        float3 tangent = normalize(float3(-c.z, 0, c.x));
+        float ang = safeLon(d.y * 2.0, dot(d, tangent));
+        float swirl = fbm(float3(e * 3.0, ang + e * 5.0, float(i) + s.z), 4) * 0.5 + 0.5;
+        float3 sc = mix(st.colorLo, st.colorHi, swirl);
+        float m = (1.0 - smoothstep(0.6, 1.2, e)) * 0.9;
+        float collar = exp(-pow((e - 1.1) * 4.0, 2.0)) * 0.25;
+        col = mix(col, sc, m);
+        col = mix(col, P.bandA * 1.15, collar);
+        if (st.style > 0) {
+            col = mix(col, float3(0.95, 0.97, 1.0),
+                      exp(-pow(length(d - float3(0, size * 0.9, 0)) / (size * 0.35), 2.0)) * 0.7);
+        }
+    }
+    return col;
+}
+
 // Gas and ice giants, per class (Q..W): zonal jets shear the bands, eddies
 // (Kelvin–Helmholtz) curl along band edges, and storms (a great red spot,
 // white ovals, dark ice-giant spots, polar hexagon on cold gas giants) sit on
 // the bands. Detail grows with LOD via `octaves`. Returns linear albedo; the
 // emissive glow of hot and self-luminous classes is in `giantEmission`.
-inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) {
+inline float3 giantColor(float3 dir, constant PlanetParams &P,
+                         device const GiantStormGPU *storms, int octaves = 6) {
     float3 s = P.seedOffset;
     // 0...6 = Q...W; a giant without a class letter (-1) draws as T (Jupiter).
     int gc = P.giantClass < 0 ? 3 : P.giantClass;
@@ -319,34 +355,7 @@ inline float3 giantColor(float3 dir, constant PlanetParams &P, int octaves = 6) 
     float3 col = mix(P.bandA, P.bandB, b);
     // Polar regions: darker, bluer haze on gas giants; ice giants stay smooth.
     col = mix(col, col * float3(0.75, 0.8, 0.95), smoothstep(0.65, 0.95, abs(lat)) * (gc >= 2 ? 0.7 : 0.3));
-    // Storms.
-    uint sd = uint(s.x * 10.0);
-    int nStorms = gc <= 1 ? 2 : (gc == 5 ? 1 : 5);
-    for (int i = 0; i < nStorms; i++) {
-        uint h = hash3(int3(int(sd) + i, 3, 9));
-        float sLat = (float(h & 255u) / 255.0 - 0.5) * 1.1;
-        if (gc == 3 && i == 0) sLat = -0.36;                // Great Red Spot latitude
-        float sLon = float((h >> 8) & 1023u) / 1023.0 * 6.2832;
-        float3 c = float3(cos(sLon) * sqrt(1 - sLat * sLat), sLat, sin(sLon) * sqrt(1 - sLat * sLat));
-        float size = (i == 0 ? 0.11 : 0.035 + 0.03 * float((h >> 20) & 15u) / 15.0) * (gc == 3 && i == 0 ? 1.2 : 1.0);
-        float3 d = dir - c;
-        float e = length(d * float3(1.0, 2.0, 1.0)) / size;
-        if (e > 1.6) continue;
-        // Anticyclonic swirl: spiral arms in the noise lookup.
-        float ang = safeLon(d.y * 2.0, dot(d, normalize(float3(-c.z, 0, c.x))));   // storm centre: (0,0)
-        float swirl = fbm(float3(e * 3.0, ang + e * 5.0, float(i) + s.z), 4) * 0.5 + 0.5;
-        float3 sc;
-        if (gc <= 1) sc = mix(P.bandB * 0.45, P.bandB * 0.7, swirl);              // dark spot
-        else if (gc == 3 && i == 0) sc = mix(float3(0.62, 0.28, 0.18), float3(0.80, 0.48, 0.32), swirl); // red spot
-        else sc = mix(P.bandA * 1.1, float3(0.96, 0.93, 0.88), swirl);             // white oval
-        float m = (1.0 - smoothstep(0.6, 1.2, e)) * 0.9;
-        // Collar: a bright ring of disturbed cloud around the storm.
-        float collar = exp(-pow((e - 1.1) * 4.0, 2.0)) * 0.25;
-        col = mix(col, sc, m);
-        col = mix(col, P.bandA * 1.15, collar);
-        // Companion bright clouds next to ice-giant dark spots.
-        if (gc <= 1) col = mix(col, float3(0.95, 0.97, 1.0), exp(-pow(length(d - float3(0, size * 0.9, 0)) / (size * 0.35), 2.0)) * 0.7);
-    }
+    col = applyGiantStorms(dir, col, P, storms, s);
     // Hexagonal polar jet on cold, ringed gas giants (Saturn).
     if (gc == 2 && dir.y > 0.8) {
         float a = safeLon(dir.z, dir.x);
@@ -388,6 +397,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
                           constant PatchInfo &I [[buffer(2)]],
                           device const float4 *scratch [[buffer(3)]],
                           device SurfaceVertex *out [[buffer(4)]],
+                          device const GiantStormGPU *storms [[buffer(5)]],
                           uint2 gid [[thread_position_in_grid]]) {
     int N = I.grid, g = N + 2;
     if (int(gid.x) >= N || int(gid.y) >= N) return;
@@ -422,7 +432,8 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     float lakeLevel = scratch[g * g + y * g + x].y;
     bool inLake = h < lakeLevel && h >= P.waterLevel;
     float river = 0.0; int cls = 1; float4 sea = 0.0;
-    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls, sea) : giantColor(up, P, clamp(5 + I.depth / 2, 5, 9));
+    float3 col = P.kind == 0 ? surfaceColor(up, h, slope * 12.0, P, F, river, cls, sea)
+                             : giantColor(up, P, storms, clamp(5 + I.depth / 2, 5, 9));
     float4 styleW = float4(0);  // forest, plains, sand, rock; snow = none of them
     if (P.kind == 0 && !(h < P.waterLevel) && !inLake && river < 0.5) {
         // Curvature from the height Laplacian, relative to vertex spacing:
@@ -672,6 +683,7 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
                          device const FieldCell *F [[buffer(6)]],
                       device uchar4 *out [[buffer(2)]],
                       constant uint2 &size [[buffer(3)]],
+                      device const GiantStormGPU *storms [[buffer(5)]],
                       uint2 gid [[thread_position_in_grid]]) {
     if (gid.x >= size.x || gid.y >= size.y) return;
     float lon = (float(gid.x) + 0.5) / float(size.x) * 2.0 * M_PI_F - M_PI_F;
@@ -680,7 +692,7 @@ kernel void albedoMap(constant PlanetParams &P [[buffer(0)]],
     float cb = 0, mare = 0;
     float h = P.kind == 0 ? terrainHeightPairB(d, P, plates, F, 6, 6, cb, mare).x : 0.0;
     float wtr; int cls; float4 sea;
-    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea) : giantColor(d, P);
+    float3 c = P.kind == 0 ? surfaceColor(d, h, 0.0, P, F, wtr, cls, sea) : giantColor(d, P, storms);
     // Same crater/maria albedo as the globe (patchVertices), on dry land only.
     float lake = (P.kind == 0 && P.fieldN > 0) ? sampleField(d, F, P.fieldN).lake : -1e9;
     if (P.kind == 0 && P.craterDensity > 0.001 && !(h < P.waterLevel) && !(h < lake)) {

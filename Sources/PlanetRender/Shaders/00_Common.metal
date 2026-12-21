@@ -41,6 +41,7 @@ struct PlanetParams {
     float aurora;          // polar aurora strength 0...1
     int surfaceStyle;      // 0 default, 1 dry desert world, 2 ice shell
     float sunAngularRadius; // star disc seen from the planet, radians
+    int stormCount;        // giant storms in buffer(5); 0 for solid bodies
 };
 
 // Integer hash (PCG-like), stable across GPUs.

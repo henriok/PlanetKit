@@ -6,7 +6,7 @@ import simd
 extension PlanetCompute {
     /// Colour (clouds included) and emission maps, RGBA8 equirectangular.
     static func summaryMaps(width: Int, height: Int, ctx: GPUContext, plates: MTLBuffer, field: MTLBuffer,
-                            params: GPUPlanetParams) -> (color: [UInt8], emission: [UInt8]) {
+                            storms: MTLBuffer, params: GPUPlanetParams) -> (color: [UInt8], emission: [UInt8]) {
         let count = width * height * 4
         guard let col = ctx.device.makeBuffer(length: count, options: .storageModeShared),
               let emit = ctx.device.makeBuffer(length: count, options: .storageModeShared) else { return ([], []) }
@@ -20,6 +20,7 @@ extension PlanetCompute {
             enc.setBuffer(col, offset: 0, index: 2)
             enc.setBuffer(emit, offset: 0, index: 4)
             enc.setBytes(&size, length: 8, index: 3)
+            enc.setBuffer(storms, offset: 0, index: 5)
         }
         guard ok else { return ([], []) }
         func bytes(_ b: MTLBuffer) -> [UInt8] {

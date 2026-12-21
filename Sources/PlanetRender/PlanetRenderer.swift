@@ -70,6 +70,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var presentation = PresentationSettings.standard
     public internal(set) var hostFormat: RenderTargetFormat?
     var platesBuffer: MTLBuffer
+    var stormsBuffer: MTLBuffer
     /// Global-layer field (erosion, climate, biomes) per cube-grid cell; 32 bytes per cell.
     var fieldBuffer: MTLBuffer
     var fieldN: Int32 = 0
@@ -124,6 +125,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         cache = try PatchCache(device: device, library: library)
         meshes = ShellMeshes(device: device)
         platesBuffer = device.makeBuffer(length: 64 * MemoryLayout<GPUPlate>.stride)!
+        stormsBuffer = device.makeBuffer(length: GiantStormBuffer.capacity * GiantStormBuffer.stride)!
         fieldBuffer = device.makeBuffer(length: 64, options: .storageModeShared)!
         super.init()
         rebuildPlanet()
@@ -169,6 +171,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         fieldN = 0
         globalFields = nil
         waterLevel = computeWaterLevel()
+        stormsBuffer = GiantStormBuffer.make(device: device, spec: spec).buffer
         globalGeneration += 1
         isGlobalLayerPending = false
         if globalLayerEnabled && (spec.fab.kind == .solid || spec.fab.kind == .micro) {

@@ -129,7 +129,7 @@ extension PlanetRenderer {
         let halfDiag = atan(tan(halfFov) * (1 + Double(aspect * aspect)).squareRoot()) + 0.05
         let keys = selector.select(cameraLocal: camLocal, forward: rotD.transpose * forward, halfAngle: halfDiag)
         let drawn = cache.resolve(keys, params: p, plates: platesBuffer, field: fieldBuffer,
-                                  camera: camLocal)
+                                  storms: stormsBuffer, camera: camLocal)
         patchCount = drawn.count
         fallbackCount = cache.lastFallbackCount
         fallbackDepthDeficit = cache.lastFallbackDepthDeficit
@@ -223,7 +223,7 @@ extension PlanetRenderer {
             let cloudKeys = cloudSelector.select(cameraLocal: camLocal / (1 + cloudAlt),
                                                  forward: rotD.transpose * forward, halfAngle: halfDiag)
             let cloudDrawn = cache.resolve(cloudKeys, params: p, plates: platesBuffer, field: fieldBuffer,
-                                           camera: camLocal / (1 + cloudAlt))
+                                           storms: stormsBuffer, camera: camLocal / (1 + cloudAlt))
             cloudPatchCount = cloudDrawn.count
             for (key, entry) in cloudDrawn {
                 // Cloud-shell centre computed in doubles relative to the camera.

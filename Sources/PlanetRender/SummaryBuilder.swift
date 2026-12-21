@@ -48,7 +48,9 @@ public final class SummaryBuilder: @unchecked Sendable {
             }
         }
         let w = max(options.mapWidth, 16), h = w / 2
-        let maps = PlanetCompute.summaryMaps(width: w, height: h, ctx: ctx, plates: plates, field: field, params: p)
+        let storms = GiantStormBuffer.make(device: ctx.device, spec: spec).buffer
+        let maps = PlanetCompute.summaryMaps(width: w, height: h, ctx: ctx, plates: plates, field: field,
+                                             storms: storms, params: p)
         let ring = spec.hasRings && spec.ringOuterRadii > spec.ringInnerRadii
             ? PlanetCompute.ringProfile(samples: 512, ctx: ctx, params: p) : []
         return PlanetCompute.makeSummary(spec: spec, maps: maps, width: w, height: h, ring: ring)

@@ -128,6 +128,7 @@ extension PlanetRenderer {
         p.sunColor = StarColor.rgb(kelvin: s.starTemperatureK) * StarLook.sunLightGain * Self.daylightScale(insolation: s.insolation)
         p.sunDir = SIMD3<Float>(simd_normalize(sunDirection))
         p.sunAngularRadius = s.starAngularDiameterDeg * .pi / 360
+        p.stormCount = s.fab.isGiant ? Int32(GiantStorms.storms(for: s).count) : 0
         return p
     }
 

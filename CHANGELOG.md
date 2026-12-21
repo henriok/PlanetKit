@@ -10,33 +10,10 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
-## [0.16.0] - 2026-12-21
-
 ### Added
-- One shared file format for PlanetKit, PlanetGen and Galaxy Simulator,
-  steps 1 and 3 of #94. These are new optional fields that are written only
-  when set, so existing files are unchanged:
-  - `PlanetSystem.id`, `starName`, `starNorthPole` and `extensions`.
-  - `SystemBody.northPole`, `description`, `rotationHours` and `extensions`.
-  - In `PlanetSpec`: `bandCount`, `bandColors`, `bandTurbulence`,
-    `ringColor`, `ringOpacity`, `ringGaps`, `ringNote`, `roughness`,
-    `highlandColor`, `shallowOceanColor` and `features`.
-- `PlanetFeature`: named, located continents, mountain ranges and trenches,
-  biome regions, storms and ice caps, each with a note. `CelestialPole`
-  stores a spin pole as right ascension and declination. `JSONValue` holds
-  app-private `extensions`, which are kept exactly as read.
-- `GalaxySimulatorLegacy.system(from:)` in `PlanetForge` converts a Galaxy
-  Simulator `data/systems/*.json` file (schema_version 1) into a
-  `PlanetSystem` and keeps every value. Moons become child bodies. Their FAB
-  code comes from the catalogue for Sol and from `PlanetForge.classify` for
-  other systems. Tests check that Galaxy Simulator's `sol.json` keeps every
-  value, that reading and writing loses nothing, and that `UInt64` seeds
-  stay bit-exact.
-- `docs/PLANET_FORMAT.md` documents the new fields, the features and how
-  Galaxy Simulator fields map to PlanetKit fields.
-
-The new look fields and features are stored but not drawn yet. Render
-output and the render contract (version 1) are unchanged.
+- `GiantStorms.storms(for:)` and `PlanetSpec` storm fields (`stormColor`,
+  `ovalColor`, `hasGreatStorm`, `stormCount`): one CPU list drives the patch
+  shader and host markers (#95). `PlanetSummary.cacheVersion` is 3.
 
 ### Changed
 - City fabric close up: street grids now lie in the local ground plane, so
@@ -69,6 +46,34 @@ output and the render contract (version 1) are unchanged.
 - Generated demo shots in `builds/` are no longer in the repository (they
   are output from `planet-shots` and test snapshots; `builds/` is ignored).
   The documentation's images stay in `docs/images`.
+
+## [0.16.0] - 2026-12-21
+
+### Added
+- One shared file format for PlanetKit, PlanetGen and Galaxy Simulator,
+  steps 1 and 3 of #94. These are new optional fields that are written only
+  when set, so existing files are unchanged:
+  - `PlanetSystem.id`, `starName`, `starNorthPole` and `extensions`.
+  - `SystemBody.northPole`, `description`, `rotationHours` and `extensions`.
+  - In `PlanetSpec`: `bandCount`, `bandColors`, `bandTurbulence`,
+    `ringColor`, `ringOpacity`, `ringGaps`, `ringNote`, `roughness`,
+    `highlandColor`, `shallowOceanColor` and `features`.
+- `PlanetFeature`: named, located continents, mountain ranges and trenches,
+  biome regions, storms and ice caps, each with a note. `CelestialPole`
+  stores a spin pole as right ascension and declination. `JSONValue` holds
+  app-private `extensions`, which are kept exactly as read.
+- `GalaxySimulatorLegacy.system(from:)` in `PlanetForge` converts a Galaxy
+  Simulator `data/systems/*.json` file (schema_version 1) into a
+  `PlanetSystem` and keeps every value. Moons become child bodies. Their FAB
+  code comes from the catalogue for Sol and from `PlanetForge.classify` for
+  other systems. Tests check that Galaxy Simulator's `sol.json` keeps every
+  value, that reading and writing loses nothing, and that `UInt64` seeds
+  stay bit-exact.
+- `docs/PLANET_FORMAT.md` documents the new fields, the features and how
+  Galaxy Simulator fields map to PlanetKit fields.
+
+The new look fields and features are stored but not drawn yet. Render
+output and the render contract (version 1) are unchanged.
 
 ## [0.15.1] - 2026-12-21
 
