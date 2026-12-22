@@ -10,6 +10,18 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-22
+
+### Fixed
+
+- Moon orbits in the system layout no longer cross neighbouring planets'
+  orbits. Local offsets were scaled only to the host's size, so the Moon's
+  display orbit reached past Venus and Mars. A subsystem now fits inside
+  `SystemLayout.subsystemReach` (two fifths of the gap to the nearest
+  neighbouring orbit). The spread of its moons is compressed to fit, while
+  their order and the clearance of the host's sphere and rings are kept.
+  Pluto–Charon and other systems that already fit are unchanged.
+
 ## [0.21.0] - 2026-12-22
 
 ### Added
@@ -666,7 +678,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.21.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.21.1...main
+[0.21.1]: https://github.com/henriok/PlanetKit/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/henriok/PlanetKit/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/henriok/PlanetKit/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/henriok/PlanetKit/compare/v0.18.2...v0.19.0

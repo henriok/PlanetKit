@@ -359,12 +359,53 @@ public enum SystemLayout {
               let off = try? s.localOffsetKm(of: n, years: years) else { return .zero }
         let refKm = hostRadiusKm(p, in: s)
         let refVisual = referenceRadius(p, in: s)
-        func scaled(_ km: Double) -> Double { refVisual * (1.5 + 1.2 * log2(1 + km / refKm / 4)) }
+        // Log-compressed in host radii, then squeezed so the outermost child
+        // stays inside `subsystemReach` (well clear of the neighbouring orbits).
+        let (base, k) = subsystemSpread(p, in: s)
+        func scaled(_ km: Double) -> Double { refVisual * (base + 1.2 * k * log2(1 + km / refKm / 4)) }
         if case let .body(b) = n, b.component != nil, case let .barycentre(c)? = s.node(p), let pair = c.pairOrbit {
             return off * (scaled(pair.separationKm) / pair.separationKm)
         }
         let d = simd_length(off)
         return d > 0 ? off / d * scaled(d) : off
+    }
+
+    /// Display distance a subsystem's children may reach from their top-level
+    /// ancestor: two fifths of the gap to the nearest neighbouring orbit, so a
+    /// moon never crosses another planet's path (the Moon around Earth stays
+    /// between Venus and Mars). Infinite for a lone top-level node.
+    public static func subsystemReach(_ id: String, in s: PlanetSystem) -> Double {
+        var top = id, steps = 0
+        while let p = s.parent(of: top), steps < 64 { top = p; steps += 1 }
+        func radius(_ n: PlanetSystem.Node) -> Double {
+            switch n {
+            case let .body(b): orbitRadius(au: b.orbitAU)
+            case let .barycentre(c): orbitRadius(au: c.orbitAU ?? 0)
+            }
+        }
+        guard let me = s.node(top) else { return .infinity }
+        let r = radius(me)
+        let others = s.children(of: nil).filter { $0 != top }.compactMap { s.node($0) }.map(radius)
+        let gaps = others.map { abs($0 - r) }.filter { $0 > 1e-6 } + [r - starRadius(solar: 1) * 2]
+        return max(gaps.min() ?? .infinity, 0.5) / 2.5
+    }
+
+    /// Local layout of a subsystem in host radii: `base` is where the
+    /// innermost orbit could start (clear of the host and its rings), `k` ≤ 1
+    /// compresses the log spread so the outermost child stays inside
+    /// `subsystemReach`. Order and relative spacing of the moons are kept.
+    static func subsystemSpread(_ id: String, in s: PlanetSystem) -> (base: Double, k: Double) {
+        let refKm = hostRadiusKm(id, in: s)
+        let refVisual = referenceRadius(id, in: s)
+        var base = 1.5
+        if case let .body(h)? = s.node(id), h.spec.hasRings { base = max(base, Double(h.spec.ringOuterRadii) + 0.3) }
+        let kids = s.bodies.filter { $0.parentId == id && $0.component == nil }
+        let pair: Double = if case let .barycentre(c)? = s.node(id), let po = c.pairOrbit { po.separationKm } else { 0 }
+        let maxKm = max(kids.map { ($0.orbitKm ?? 0) * (1 + $0.eccentricity) }.max() ?? 0, pair)
+        let spread = 1.2 * log2(1 + maxKm / refKm / 4)
+        guard spread > 0 else { return (base, 1) }
+        let room = subsystemReach(id, in: s) / refVisual - base
+        return (base, min(1, max(room / spread, 0.2)))
     }
 
     /// Size the local scale is referenced to: a host body's radius, or the
