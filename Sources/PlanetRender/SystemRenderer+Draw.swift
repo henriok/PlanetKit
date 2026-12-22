@@ -105,12 +105,19 @@ extension SystemRenderer {
         return (proj, lookAt(eye: eye, target: SIMD3<Float>(camera.target), up: SIMD3(0, 1, 0)))
     }
 
-    /// Per-body uniforms for the current time.
-    func bodyUniforms() -> [SysBody] {
-        system.bodies.enumerated().map { i, b in
+    /// Per-body uniforms for the current time. Without marker rings, bodies
+    /// below `smallBodyMinPixels` are drawn at that size (#107).
+    func bodyUniforms(size: CGSize) -> [SysBody] {
+        let vp = viewProjection(size: size)
+        let minPx = showsSmallBodyMarkers ? 0 : smallBodyMinPixels
+        return system.bodies.enumerated().map { i, b in
             let s = i < summaries.count ? summaries[i] : nil
-            let r = Float(SystemLayout.displayRadius(ofId: b.id, in: system))
+            var r = Float(SystemLayout.displayRadius(ofId: b.id, in: system))
             let p = SIMD3<Float>(displayPosition(i))
+            if minPx > 0 {
+                let w = (vp * SIMD4<Float>(p, 1)).w
+                if w > 0 { r = max(r, Float(minPx / size.height / 1.2) * w) }   // ~45° fov, as markerRings
+            }
             let tilt = simd_quatf(angle: b.spec.axialTiltDeg * .pi / 180, axis: SIMD3(1, 0, 0))
             // Each body spins at its own rate so they do not turn in lockstep.
             let rate = 1 + Double(i % 5) * 0.37
@@ -157,7 +164,7 @@ extension SystemRenderer {
             }
         }
         if system.isHierarchical { buildOrbits() }
-        let bodies = bodyUniforms()
+        let bodies = bodyUniforms(size: size)
         let n = bodies.count
         bodies.withUnsafeBytes { raw in
             if let base = raw.baseAddress { bodyBuffer.contents().copyMemory(from: base, byteCount: raw.count) }
@@ -273,6 +280,7 @@ extension SystemRenderer {
     /// Bodies smaller on screen than `markerMinPixels` get a camera-facing
     /// ring of that pixel radius (line-strip points, world space).
     func markerRings(size: CGSize) -> [Float] {
+        guard showsSmallBodyMarkers else { return [] }
         let vp = viewProjection(size: size)
         let f = simd_normalize(SIMD3<Float>(camera.position - camera.target) + SIMD3(0, 1e-6, 0))
         let right = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), f) + SIMD3(1e-6, 0, 0))

@@ -10,6 +10,18 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- `SystemRenderer.showsSmallBodyMarkers` (default on) turns off the faint
+  rings around bodies under 5 px, for hosts that mark bodies in their own UI
+  (#107). With the rings off, tiny bodies are drawn at least
+  `smallBodyMinPixels` (1.5 px) in radius so none disappears, and picking
+  still finds them.
+
+### Changed
+
+- QuickLook snapshots of systems no longer draw the tiny-body rings.
+
 ## [0.20.0] - 2026-12-22
 
 ### Added

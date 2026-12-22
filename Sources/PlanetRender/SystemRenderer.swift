@@ -84,6 +84,15 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// while `showHabitableZone` is on). Turn off to show just the zone, e.g.
     /// when the host marks habitable bodies in its own UI.
     public var showsHabitableMarkers = true
+    /// Faint rings around bodies smaller on screen than about 5 px, so they
+    /// stay findable at whole-system zoom (#36). Turn off when the host marks
+    /// bodies in its own UI (#107); picking still finds tiny bodies, and they
+    /// are then drawn at least `smallBodyMinPixels` across in radius so none
+    /// disappears.
+    public var showsSmallBodyMarkers = true
+    /// Smallest on-screen radius in pixels of a body while
+    /// `showsSmallBodyMarkers` is off (presentation only; 0 = true size).
+    public var smallBodyMinPixels: Double = 1.5
     /// Strength of the habitable-zone overlay (presentation only).
     public var habitableZoneIntensity: Float = 0.05
     /// Wall-clock seconds for variable stars (#51): one cycle per

@@ -83,6 +83,7 @@ public enum DocumentSnapshot {
         // A soft zone helps read a preview; a thumbnail is too small for it.
         r.showHabitableZone = purpose == .preview && !system.bodies.isEmpty && system.starLuminositySolar > 0
         r.showsHabitableMarkers = false
+        r.showsSmallBodyMarkers = false
         r.frameSystem()
         r.camera.yaw = 0.8
         r.camera.pitch = 0.5
