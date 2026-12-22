@@ -10,6 +10,16 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Moon orbits in the system layout no longer cross neighbouring planets'
+  orbits. Local offsets were scaled only to the host's size, so the Moon's
+  display orbit reached past Venus and Mars. A subsystem now fits inside
+  `SystemLayout.subsystemReach` (two fifths of the gap to the nearest
+  neighbouring orbit). The spread of its moons is compressed to fit, while
+  their order and the clearance of the host's sphere and rings are kept.
+  Pluto–Charon and other systems that already fit are unchanged.
+
 ## [0.21.0] - 2026-12-22
 
 ### Added
