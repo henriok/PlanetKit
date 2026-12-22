@@ -153,6 +153,32 @@ import simd
         #expect(rings >= 1 && rings <= 4)
     }
 
+    /// #107: hosts can turn the marker rings off; tiny bodies stay pickable
+    /// and are drawn at least `smallBodyMinPixels` in radius.
+    @Test func markersCanBeTurnedOff() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let r = try SystemRenderer(device: device, system: .sol, mapWidth: 64)
+        let size = CGSize(width: 1280, height: 800)
+        r.camera.distance *= 8   // far out, so some bodies fall below the minimum
+        #expect(!r.markerRings(size: size).isEmpty)
+        let before = r.bodyUniforms(size: size).map(\.radius)
+        r.showsSmallBodyMarkers = false
+        #expect(r.markerRings(size: size).isEmpty)
+        let after = r.bodyUniforms(size: size)
+        #expect(zip(before, after).allSatisfy { $0 <= $1.radius })
+        #expect(zip(before, after).contains { $0 < $1.radius }, "a tiny body should be enlarged")
+        let vp = r.viewProjection(size: size)
+        for (i, u) in after.enumerated() {
+            let w = (vp * SIMD4<Float>(u.centre, 1)).w
+            guard w > 0 else { continue }
+            #expect(Double(u.radius / w) * size.height * 1.2 >= r.smallBodyMinPixels - 1e-3)
+            // Picking at the body's screen position still finds it.
+            let c = vp * SIMD4<Float>(u.centre, 1)
+            let pt = CGPoint(x: (Double(c.x / c.w) * 0.5 + 0.5) * size.width, y: (0.5 - Double(c.y / c.w) * 0.5) * size.height)
+            #expect(r.body(at: pt, viewSize: size) != nil, "body \(i) not pickable")
+        }
+    }
+
     private func rgba(_ img: CGImage) throws -> [UInt8] {
         var px = [UInt8](repeating: 0, count: img.width * img.height * 4)
         let ctx = try #require(CGContext(data: &px, width: img.width, height: img.height, bitsPerComponent: 8,
