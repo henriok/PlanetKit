@@ -380,10 +380,19 @@ public enum SystemLayout {
     public static func orbitPath(ofId id: String, in s: PlanetSystem, years: Double, segments: Int) -> [SIMD3<Double>] {
         guard let n = s.node(id) else { return [] }
         guard let p = n.parentId else {
-            guard case var .body(b) = n else { return [] }
-            return (0...segments).map { k in
-                b.phase = Double(k) / Double(segments) * 2 * .pi
-                return position(of: b, years: 0)
+            switch n {
+            case var .body(b):
+                return (0...segments).map { k in
+                    b.phase = Double(k) / Double(segments) * 2 * .pi
+                    return position(of: b, years: 0)
+                }
+            case let .barycentre(c):
+                // A pair or subsystem around the star: the ellipse its centre traces.
+                var el = PlanetSystem.elements(c, au: c.orbitAU ?? 0)
+                return (0...segments).map { k in
+                    el.phase = Double(k) / Double(segments) * 2 * .pi
+                    return position(of: el, years: 0, periodYears: 1)
+                }
             }
         }
         let centre = displayPosition(ofId: p, in: s, years: years)

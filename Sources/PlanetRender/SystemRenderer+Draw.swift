@@ -60,20 +60,31 @@ extension SystemRenderer {
         return true
     }
 
-    /// One closed line strip per orbit. Child orbits follow their parent, so
-    /// hierarchical systems rebuild this every frame (`years` matters).
+    /// One closed line strip per orbit (#101). The shapes only depend on the
+    /// system, so they are built once; per frame, child orbits are moved to
+    /// their parent's current position (a local orbit traced over one period
+    /// is the same closed curve at any time).
     func buildOrbits() {
-        var pts: [Float] = []
-        for b in system.bodies {
-            for p in SystemLayout.orbitPath(ofId: b.id, in: system, years: years, segments: orbitSegments) {
-                pts += [Float(p.x), Float(p.y), Float(p.z)]
+        let cache = orbitCache ?? OrbitCache(system: system, segments: orbitSegments)
+        orbitCache = cache
+        var pts = cache.points
+        if cache.hasChildren {
+            let stride = orbitSegments + 1
+            for (i, parent) in cache.parents.enumerated() {
+                guard let parent else { continue }
+                let c = SIMD3<Float>(SystemLayout.displayPosition(ofId: parent, in: system, years: years))
+                for k in i * stride..<(i + 1) * stride { pts[k] += c }
             }
         }
-        let length = pts.count * 4
+        let length = pts.count * MemoryLayout<Float>.stride * 3
         if let ob = orbitBuffer, ob.length == length, length > 0 {
-            ob.contents().copyMemory(from: pts, byteCount: length)
+            let dst = ob.contents().assumingMemoryBound(to: Float.self)
+            for (k, p) in pts.enumerated() { dst[3 * k] = p.x; dst[3 * k + 1] = p.y; dst[3 * k + 2] = p.z }
+        } else if pts.isEmpty {
+            orbitBuffer = nil
         } else {
-            orbitBuffer = pts.isEmpty ? nil : device.makeBuffer(bytes: pts, length: length)
+            let flat = pts.flatMap { [$0.x, $0.y, $0.z] }
+            orbitBuffer = device.makeBuffer(bytes: flat, length: length)
         }
     }
 
@@ -170,11 +181,12 @@ extension SystemRenderer {
         // Orbits, then the star, rings and halos (all depth-tested, no depth writes).
         enc.setDepthStencilState(pso.depthRead)
         enc.setCullMode(.none)
-        if showOrbits, let ob = orbitBuffer {
+        if showOrbits, let ob = orbitBuffer, let strips = orbitCache?.ids {
             enc.setRenderPipelineState(pso.orbit)
             enc.setVertexBuffer(ob, offset: 0, index: 0)
-            for i in 0..<n {
-                var c = SIMD4<Float>(0.45, 0.55, 0.75, 1) * (focus == i ? 0.6 : 0.28)
+            for (i, id) in strips.enumerated() {
+                let focused = i < n ? focus == i : focusedBarycentre == id
+                var c = SIMD4<Float>(0.45, 0.55, 0.75, 1) * (focused ? 0.6 : 0.28)
                 enc.setVertexBytes(&c, length: 16, index: 3)
                 enc.drawPrimitives(type: .lineStrip, vertexStart: i * (orbitSegments + 1), vertexCount: orbitSegments + 1)
             }

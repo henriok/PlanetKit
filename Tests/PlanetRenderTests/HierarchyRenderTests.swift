@@ -8,6 +8,74 @@ import simd
 
 /// #26 in the renderer: subsystem members sit around their barycentre.
 @Suite @MainActor struct HierarchyRenderTests {
+    /// #101: cached orbit lines match a full per-frame rebuild at any time.
+    /// Child paths may start at another point on the same closed curve, so
+    /// each cached point must lie on the rebuilt polyline (within one segment).
+    @Test func cachedOrbitsMatchFullRebuild() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let r = try SystemRenderer(device: device, system: .plutoCharon, mapWidth: 64)
+        let n = r.orbitSegments + 1
+        for t in [0.0, 0.004, 0.37, 12.5] {
+            r.years = t
+            r.buildOrbits()
+            let ob = try #require(r.orbitBuffer)
+            let ids = r.system.bodies.map(\.id) + r.system.barycentres.map(\.id)
+            #expect(ob.length == ids.count * n * 12)
+            let got = ob.contents().assumingMemoryBound(to: Float.self)
+            for (i, id) in ids.enumerated() {
+                let ref = SystemLayout.orbitPath(ofId: id, in: r.system, years: t, segments: r.orbitSegments).map { SIMD3<Float>($0) }
+                #expect(ref.count == n, "\(id) has an orbit path")
+                let step = zip(ref, ref.dropFirst()).map { simd_distance($0, $1) }.max() ?? 0
+                var worst: Float = 0
+                for k in 0..<n {
+                    let j = i * n + k
+                    let q = SIMD3<Float>(got[3 * j], got[3 * j + 1], got[3 * j + 2])
+                    worst = max(worst, ref.map { simd_distance($0, q) }.min() ?? .infinity)
+                }
+                #expect(worst <= step * 0.51 + 1e-4, "\(id) at \(t): \(worst) > half step \(step)")
+                if r.system.parent(of: id) == nil {
+                    // Top-level ellipses are fixed: identical point for point.
+                    let q = SIMD3<Float>(got[3 * i * n], got[3 * i * n + 1], got[3 * i * n + 2])
+                    #expect(simd_distance(q, ref[0]) < 1e-4)
+                }
+            }
+        }
+    }
+
+    /// A pair around the star gets an orbit ring through its barycentre.
+    @Test func barycentreHasOrbitThroughItsCentre() throws {
+        // Rendered: framing the whole system, the ring adds visible line pixels.
+        if let device = MTLCreateSystemDefaultDevice() {
+            let r = try SystemRenderer(device: device, system: .plutoCharon, mapWidth: 64)
+            r.focus(on: nil)
+            r.camera.pitch = 1.2
+            r.advance(dt: 0.1)
+            func lit(_ img: CGImage) -> Int {
+                let w = img.width, h = img.height
+                var px = [UInt8](repeating: 0, count: w * h * 4)
+                let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+                ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+                return stride(from: 0, to: px.count, by: 4).filter { px[$0 + 2] > 25 }.count
+            }
+            let with = lit(try r.capture(width: 640, height: 400).image)
+            r.orbitCache = r.orbitCache.map { OrbitCache(dropping: r.system.barycentres.map(\.id), from: $0) }
+            r.buildOrbits()
+            let without = lit(try r.capture(width: 640, height: 400).image)
+            #expect(with > without + 200, "barycentre ring visible: \(with) vs \(without) lit pixels")
+        }
+        let s = PlanetSystem.plutoCharon
+        let bc = try #require(s.barycentres.first { $0.parentId == nil })
+        let path = SystemLayout.orbitPath(ofId: bc.id, in: s, years: 0, segments: 512)
+        #expect(path.count == 513)
+        for t in [0.0, 3.7, 120.0] {
+            let p = SystemLayout.displayPosition(ofId: bc.id, in: s, years: t)
+            let step = zip(path, path.dropFirst()).map { simd_distance($0, $1) }.max() ?? 0
+            let d = path.map { simd_distance($0, p) }.min() ?? .infinity
+            #expect(d <= step * 0.51 + 1e-6, "barycentre at \(t) is \(d) off its ring")
+        }
+    }
+
     @Test func plutoCharonRendersAroundItsBarycentre() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { return }
         let r = try SystemRenderer(device: device, system: .plutoCharon, mapWidth: 64)
@@ -24,6 +92,11 @@ import simd
             r.camera.pitch = 0.9
             r.advance(dt: 1)
             try r.capturePNG(to: URL(fileURLWithPath: dir).appendingPathComponent("pluto-charon.png"), width: 1280, height: 800)
+            // The pair's own ring around the Sun, seen from above.
+            r.focus(on: nil)
+            r.camera.pitch = 1.2
+            r.advance(dt: 0.1)
+            try r.capturePNG(to: URL(fileURLWithPath: dir).appendingPathComponent("pluto-charon-orbit.png"), width: 1280, height: 800)
         }
     }
 
