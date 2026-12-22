@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-22
+
 ### Fixed
 
 - `SystemRenderer` no longer rebuilds every orbit line from the hierarchy on
@@ -606,7 +608,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.18.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.18.1...main
+[0.18.1]: https://github.com/henriok/PlanetKit/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/henriok/PlanetKit/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/henriok/PlanetKit/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/henriok/PlanetKit/compare/v0.15.1...v0.16.0

@@ -125,7 +125,8 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     var orbitBuffer: MTLBuffer?
     /// Orbit shapes for the current `system` (#101): absolute for top-level
     /// bodies, relative to the parent for children. Dropped when `system` changes.
-    var orbitCache: OrbitCache?    /// Belt particles, one range per belt (built in `setSystem` / `loadSystem`).
+    var orbitCache: OrbitCache?
+    /// Belt particles, one range per belt (built in `setSystem` / `loadSystem`).
     var beltBuffer: MTLBuffer?
     var beltRanges: [Range<Int>] = []
     let orbitSegments = 256
