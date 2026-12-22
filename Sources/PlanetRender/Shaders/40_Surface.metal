@@ -262,7 +262,11 @@ inline float2 roadCover(float3 ld, float vertexDist, float footprint, float spac
     // vertex spacing, so only pixels that could be on the road search.
     float gate = halfU + aa + spacing * radiusKm / unitKm * 1.5 + 0.5;
     if (vertexDist > gate) return 0.0;
-    float d = roadDistance(ld, F, n, sd);
+    // Distance LOD (#100): from afar (pixels wider than ~0.6 km) the
+    // interpolated vertex distance draws the network as soft lines, as before
+    // 0.16, and skips the exact search; it fades to the exact road below that.
+    float exactW = 1.0 - smoothstep(0.3, 0.6, pxKm);
+    float d = exactW > 0.0 ? mix(vertexDist, roadDistance(ld, F, n, sd), exactW) : vertexDist;
     float cov = 1.0 - smoothstep(halfU - aa, halfU + aa, d);
     // Sub-pixel roads fade with width / pixel, but keep a faint floor so the
     // network still reads as thin lines from afar (cuts, verges, traffic).
