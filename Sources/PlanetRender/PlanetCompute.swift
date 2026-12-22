@@ -71,6 +71,18 @@ enum PlanetCompute {
     /// Terrain heights for many directions in one pass (`octaves` 0 = global layer only).
     static func terrainHeights(at dirs: [SIMD3<Float>], octaves: Int, ctx: GPUContext, plates: MTLBuffer,
                                field: MTLBuffer, params: GPUPlanetParams) -> [Float] {
+        sample("heightsAt", at: dirs, octaves: octaves, ctx: ctx, plates: plates, field: field, params: params)
+    }
+
+    /// Melt share 0…1 of a solid protoplanet's magma ocean (#105), as in the summary emission map.
+    static func melt(at dirs: [SIMD3<Float>], ctx: GPUContext, plates: MTLBuffer,
+                     field: MTLBuffer, params: GPUPlanetParams) -> [Float] {
+        sample("meltAt", at: dirs, octaves: 0, ctx: ctx, plates: plates, field: field, params: params)
+    }
+
+    /// One float per direction from a kernel with the `heightsAt` bindings.
+    private static func sample(_ kernel: String, at dirs: [SIMD3<Float>], octaves: Int, ctx: GPUContext, plates: MTLBuffer,
+                               field: MTLBuffer, params: GPUPlanetParams) -> [Float] {
         guard !dirs.isEmpty,
               let din = ctx.device.makeBuffer(length: dirs.count * 16, options: .storageModeShared),
               let out = ctx.device.makeBuffer(length: dirs.count * 4, options: .storageModeShared) else { return [] }
@@ -78,7 +90,7 @@ enum PlanetCompute {
         for (i, d) in dirs.enumerated() { p4[i] = SIMD4(d, 0) }
         var p = params
         var oct = Int32(octaves)
-        let ok = ctx.run("heightsAt", threads: MTLSize(width: dirs.count, height: 1, depth: 1),
+        let ok = ctx.run(kernel, threads: MTLSize(width: dirs.count, height: 1, depth: 1),
                          group: MTLSize(width: 64, height: 1, depth: 1)) { enc in
             enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
             enc.setBuffer(plates, offset: 0, index: 1)

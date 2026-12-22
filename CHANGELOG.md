@@ -10,6 +10,25 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- Magma-ocean geography for solid protoplanets (F:N, #105).
+  `GlobalFields.melt` gives the melt share per cell (0 = cooled crust,
+  1 = open melt) from the same pattern the shaders draw; the patch, summary
+  and field code now share one `magmaOcean` definition, and a test checks the
+  field against the summary emission map. On F:N worlds
+  `climate.temperature` is the melt temperature (about 300 °C on crust to
+  1 250 °C on open melt, `Biome.moltenTemperature(melt:)`), rain is zero, so
+  no rivers or lakes form, and `biomes` are the new `Biome.magma` or
+  `Biome.lavaCrust` (`Biome.classifyMolten(melt:)`), never desert. Planet
+  facts for F:N list the surface as a magma ocean. Other worlds are
+  unchanged.
+
+### Changed
+
+- `Biome` has two new cases, `.magma` and `.lavaCrust`. Exhaustive `switch`
+  statements over `Biome` in hosts need them added.
+
 ## [0.19.0] - 2026-12-22
 
 ### Added

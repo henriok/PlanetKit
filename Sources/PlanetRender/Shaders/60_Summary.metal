@@ -34,11 +34,10 @@ kernel void summaryMaps(constant PlanetParams &P [[buffer(0)]],
     if (P.proto == 1) {
         // Magma ocean, as in patchVertices at low detail: molten seas and
         // glowing cracks between dark crust rafts.
-        float3 warp = float3(fbm(d * 3.0 + s + 61.0, 3), fbm(d * 3.0 + s + 67.0, 3), fbm(d * 3.0 + s + 71.0, 3)) * 0.35;
-        float msea = fbm(d * 1.8 + s + 50.0 + warp, 5) - h * 0.15;
-        float melt = smoothstep(0.10, 0.22, msea);
-        float c1 = 1.0 - smoothstep(0.0, 0.05 + 0.05 * melt, abs(gnoise(d * 9.0 + s + warp * 3.0)));
-        float cracks = c1 * smoothstep(-0.35, 0.05, msea);
+        float3 warp;
+        float3 mo = magmaOcean(d, h, s, warp);
+        float melt = mo.x;
+        float cracks = mo.y * magmaCrackGate(mo.z);
         float magma = saturate(max(max(melt, cracks * 0.85), saturate(cb) * 0.8));
         float3 crust = P.rockColor * (0.7 + 0.5 * (fbm(d * 40.0 + s, 4) * 0.5 + 0.5));
         c = mix(crust, P.rockColor * float3(1.6, 0.9, 0.7), saturate(melt + cracks * 0.5));
@@ -58,6 +57,25 @@ kernel void summaryMaps(constant PlanetParams &P [[buffer(0)]],
     uint i = gid.y * size.x + gid.x;
     colorOut[i] = uchar4(uchar3(pow(saturate(c), 1.0 / 2.2) * 255.0), 255);
     emitOut[i] = uchar4(uchar3(pow(saturate(glow), 1.0 / 2.2) * 255.0), 255);
+}
+
+// Melt share 0…1 of a solid protoplanet (F:N) at given directions, as the
+// summary emission map computes it (6 octaves, fresh impacts glow): the
+// global layer's melt field (#105). Settled bodies get 0.
+kernel void meltAt(constant PlanetParams &P [[buffer(0)]],
+                   constant Plate *plates [[buffer(1)]],
+                   device const FieldCell *F [[buffer(6)]],
+                   device const float4 *dirs [[buffer(2)]],
+                   device float *out [[buffer(3)]],
+                   device const FeatureGPU *feats [[buffer(7)]],
+                   uint id [[thread_position_in_grid]]) {
+    if (P.proto != 1 || P.kind != 0) { out[id] = 0.0; return; }
+    float3 d = normalize(dirs[id].xyz);
+    float cb = 0, mare = 0;
+    float h = terrainHeightPairB(d, P, plates, F, 6, 6, cb, mare, feats).x;
+    float3 warp;
+    float3 mo = magmaOcean(d, h, P.seedOffset, warp);
+    out[id] = saturate(max(max(mo.x, mo.y * magmaCrackGate(mo.z) * 0.85), saturate(cb) * 0.8));
 }
 
 // Radial ring density 0…1 from inner to outer edge.

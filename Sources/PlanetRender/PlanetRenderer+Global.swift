@@ -23,6 +23,12 @@ public struct GlobalFields: Sendable {
     public let wetness: [Float]
     /// Civilisation: rural density, cities and roads (empty without population).
     public let settlements: Settlements
+    /// Magma ocean of a solid protoplanet (F:N, #105): melt share per cell,
+    /// 0 = cooled crust, 1 = open melt, from the same pattern the shaders draw
+    /// (and the summary emission map shows). Empty for every other body.
+    /// On such worlds `climate.temperature` is the melt temperature, rain is 0
+    /// and `biomes` are `.magma` / `.lavaCrust`.
+    public let melt: [Float]
     /// km per height unit (terrain relief scale used by the simulation).
     public var kmPerUnit: Float = 10
     public let seconds: Double
@@ -46,6 +52,8 @@ extension PlanetRenderer {
         let vegetation: Float
         let population: Float
         let seed: UInt64
+        /// Melt share per cell for a solid protoplanet (F:N); empty otherwise.
+        let melt: [Float]
         let t0: Date
     }
 
@@ -69,6 +77,15 @@ extension PlanetRenderer {
             raw += PlanetCompute.terrainHeights(at: Array(dirs[start..<min(start + batch, dirs.count)]), octaves: 0,
                                                 ctx: ctx, plates: plates, field: field, params: params)
         }
+        // Magma ocean (#105): the same pattern the shaders draw, per cell.
+        var melt: [Float] = []
+        if params.proto == 1 && spec.fab.kind == .solid {
+            melt.reserveCapacity(dirs.count)
+            for start in stride(from: 0, to: dirs.count, by: batch) {
+                melt += PlanetCompute.melt(at: Array(dirs[start..<min(start + batch, dirs.count)]),
+                                           ctx: ctx, plates: plates, field: field, params: params)
+            }
+        }
         let mountainScale = Self.mountainScale(spec)
         let hasOcean = waterLevel > -1
         var cp = Climate.Parameters()
@@ -84,7 +101,7 @@ extension PlanetRenderer {
                             atmosphere: spec.atmosphereDensity,
                             vegetation: spec.fab.kind == .solid ? spec.vegetation : 0,
                             population: spec.fab.kind == .solid && spec.atmosphereDensity > 0.05 ? spec.population : 0,
-                            seed: spec.seed, t0: t0)
+                            seed: spec.seed, melt: melt, t0: t0)
     }
 
     /// CPU part: erosion, drainage, climate, biomes. Pure, safe off the main actor.
@@ -102,7 +119,14 @@ extension PlanetRenderer {
             heights = Erosion.run(heights: raw, seaLevel: sea, grid: grid, neighbours: nb,
                                   rain: c0.rain.map { 0.2 + $0 }, parameters: ep).heights
         }
-        let climate = Climate.compute(grid: grid, heights: heights, seaLevel: oceanSea, neighbours: nb, parameters: cp)
+        var climate = Climate.compute(grid: grid, heights: heights, seaLevel: oceanSea, neighbours: nb, parameters: cp)
+        // Magma ocean (#105): formation heat sets the surface temperature, and
+        // no rain falls on rock at hundreds of degrees.
+        let molten = i.melt.count == grid.cellCount
+        if molten {
+            climate = Climate(temperature: i.melt.map(Biome.moltenTemperature(melt:)),
+                              rain: [Float](repeating: 0, count: grid.cellCount))
+        }
         // Routing surface: the smooth global height plus correlated roughness
         // a few cells across. Real terrain is rough at every scale, which is
         // what makes drainage dendritic; without it flow runs in parallel lines.
@@ -157,6 +181,7 @@ extension PlanetRenderer {
             }
         }
         let biomes = (0..<grid.cellCount).map { c in
+            molten ? Biome.classifyMolten(melt: i.melt[c]) :
             Biome.classify(ocean: hasOcean && heights[c] <= sea, temperature: climate.temperature[c],
                            rain: min(1, climate.rain[c] + wet[c]), km: max(0, (heights[c] - (cp.datum ?? sea)) * i.kmPerUnit),
                            vegetation: i.vegetation, hasWater: hasOcean)
@@ -170,7 +195,7 @@ extension PlanetRenderer {
                                               river: river, lake: lake, parameters: sp)
         return GlobalFields(grid: grid, rawHeights: raw, heights: heights, seaLevel: sea, hydrology: hy,
                             climate: climate, biomes: biomes, river: river, lake: lake, wetness: wet,
-                            settlements: settlements, kmPerUnit: i.kmPerUnit, seconds: Date().timeIntervalSince(i.t0))
+                            settlements: settlements, melt: i.melt, kmPerUnit: i.kmPerUnit, seconds: Date().timeIntervalSince(i.t0))
     }
 
     /// Urban share per cell, from the settlement simulation's terrain-aware
