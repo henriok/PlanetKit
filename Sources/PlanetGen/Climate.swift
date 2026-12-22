@@ -10,6 +10,10 @@ public struct Climate: Sendable {
     /// Precipitation, normalised 0...1 (≈ 0...3000 mm/yr).
     public let rain: [Float]
 
+    public init(temperature: [Float], rain: [Float]) {
+        self.temperature = temperature
+        self.rain = rain
+    }
     public struct Parameters: Sendable {
         /// Global mean temperature at sea level, °C (from star and atmosphere).
         public var meanTemperature: Float = 15

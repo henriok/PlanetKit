@@ -82,6 +82,8 @@ public extension DocumentFact {
             if s.hasRings { out.append(.init("Debris ring", String(format: "%.2f–%.2f radii", s.ringInnerRadii, s.ringOuterRadii))) }
         }
         out.append(.init("Atmosphere", String(format: "%.2f × Earth", s.atmosphereDensity)))
+        // Formation heat, not starlight, sets a magma ocean's surface (#105).
+        if s.fab.physical == "N" { out.append(.init("Surface", "Magma ocean, 300–1 250 °C")) }
         if !s.fab.isGiant { out.append(.init("Clouds", percent(s.cloudCoverage))) }
         if s.haze > 0 { out.append(.init("Haze", percent(s.haze))) }
         if s.aurora > 0 { out.append(.init("Aurora", percent(s.aurora))) }

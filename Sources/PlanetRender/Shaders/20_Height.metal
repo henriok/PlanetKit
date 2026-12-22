@@ -193,6 +193,23 @@ inline float terrainHeight(float3 p, constant PlanetParams &P, constant Plate *p
     return terrainHeightPair(p, P, plates, F, lodOctaves, lodOctaves, feats).x;
 }
 
+// Magma ocean of a solid protoplanet (F:N), at the scale seen from orbit:
+// molten seas where the crust has foundered (low ground), and glowing cracks
+// between crust rafts. One definition for patches, summaries and the global
+// melt field (#105). x = open melt 0…1, y = large-scale crack line 0…1 (not
+// yet gated by the crust), z = the broad "sea" value (crust-to-melt
+// distance). `warp` is returned for finer cracks.
+inline float3 magmaOcean(float3 d, float h, float3 s, thread float3 &warp) {
+    warp = float3(fbm(d * 3.0 + s + 61.0, 3), fbm(d * 3.0 + s + 67.0, 3), fbm(d * 3.0 + s + 71.0, 3)) * 0.35;
+    float sea = fbm(d * 1.8 + s + 50.0 + warp, 5) - h * 0.15;
+    float melt = smoothstep(0.10, 0.22, sea);
+    float c1 = 1.0 - smoothstep(0.0, 0.05 + 0.05 * melt, abs(gnoise(d * 9.0 + s + warp * 3.0)));
+    return float3(melt, c1, sea);
+}
+
+// Where cracks can glow: through thin crust near the seas.
+inline float magmaCrackGate(float sea) { return smoothstep(-0.35, 0.05, sea); }
+
 inline float cloudDensity(float3 dir, constant PlanetParams &P, int octaves = 7) {
     float3 s = P.seedOffset;
     float lat = dir.y;

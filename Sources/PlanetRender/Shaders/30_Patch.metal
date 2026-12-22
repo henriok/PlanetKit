@@ -570,16 +570,15 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
     if (P.proto == 1) {
         float3 s = P.seedOffset;
         int oct = clamp(4 + I.depth / 2, 4, 9);
-        float3 warp = float3(fbm(up * 3.0 + s + 61.0, 3), fbm(up * 3.0 + s + 67.0, 3), fbm(up * 3.0 + s + 71.0, 3)) * 0.35;
-        // Molten seas: where the crust has foundered, broad and low-lying.
-        float sea = fbm(up * 1.8 + s + 50.0 + warp, 5) - h * 0.15;
-        float melt = smoothstep(0.10, 0.22, sea);
+        float3 warp;
+        float3 mo = magmaOcean(up, h, s, warp);
+        float sea = mo.z, melt = mo.x;
         // Crust rafts: polygonal cracks at two scales, wider near the seas.
-        float c1 = 1.0 - smoothstep(0.0, 0.05 + 0.05 * melt, abs(gnoise(up * 9.0 + s + warp * 3.0)));
+        float c1 = mo.y;
         float c2 = 1.0 - smoothstep(0.0, 0.04, abs(fbm(up * 34.0 + s + 13.0 + warp * 6.0, max(oct - 3, 2))));
         // Fine fissures for close views (fade in with patch depth).
         float c3 = (1.0 - smoothstep(0.0, 0.05, abs(fbm(up * 260.0 + s + 29.0, 3)))) * smoothstep(5.0, 9.0, float(I.depth));
-        float cracks = max(max(c1, c2 * 0.7), c3 * 0.6) * smoothstep(-0.35, 0.05, sea);
+        float cracks = max(max(c1, c2 * 0.7), c3 * 0.6) * magmaCrackGate(sea);
         // Fresh impacts: craters still glow at the floor.
         float cb = scratch[g * g + y * g + x].z;
         float impact = saturate(cb) * 0.8;
