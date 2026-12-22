@@ -10,6 +10,17 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-22
+
+### Changed
+
+- Trunk roads use a distance level of detail (#100). When a pixel covers more
+  than about 0.6 km, the road network is drawn from the per-vertex distance as
+  soft lines, as before 0.16, and the exact per-pixel road search is skipped.
+  Below about 0.3 km the exact road is drawn, with a blend between the two.
+  Earth-like planets seen from orbit render about 10 % faster on an M1
+  (32 → 29 ms at 2560×1600). Close-up views are unchanged.
+
 ## [0.18.1] - 2026-12-22
 
 ### Fixed
@@ -608,7 +619,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.18.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.18.2...main
+[0.18.2]: https://github.com/henriok/PlanetKit/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/henriok/PlanetKit/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/henriok/PlanetKit/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/henriok/PlanetKit/compare/v0.16.0...v0.17.0
