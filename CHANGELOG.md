@@ -10,6 +10,16 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- Quick Look support for hosts: `PlanetFileContent` reads a `.planet` or a
+  `.planetsystem` file and tells which it is, and `DocumentSnapshot` renders
+  either one to a `CGImage` without a view. A planet is framed whole, a system
+  from above at an angle with all orbits in view, and a black-hole system shows
+  the lensed hole. `purpose: .thumbnail` trades detail for speed.
+  `DocumentFact` gives preview fact rows for both kinds and a per-body list
+  for systems. See `docs/INTEGRATION.md`.
+
 ## [0.18.2] - 2026-12-22
 
 ### Changed

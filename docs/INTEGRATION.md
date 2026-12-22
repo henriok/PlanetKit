@@ -79,6 +79,41 @@ Data helpers in `PlanetCore`: `PlanetSystem.habitableZone`,
 Use the shared stellar model instead of deriving star values in the host;
 the adoption steps are in [STARS.md](STARS.md#adopting-the-stellar-model-planetgen-galaxy-simulator).
 
+## Quick Look (previews and thumbnails)
+
+The extensions themselves live in the host app (Quick Look extensions must
+be embedded in an app); PlanetKit provides everything they draw:
+
+- `PlanetFileContent.read(from:)` reads a `.planet` or a `.planetsystem`
+  file (any version) and tells which it is.
+- `DocumentSnapshot.render(_:width:height:purpose:)` returns a `CGImage`.
+  A planet is framed whole (rings included); a system is seen from above at
+  an angle with all orbits and belts in view and, in previews, a soft
+  habitable zone; a system with `blackHole` shows the lensed hole and its
+  companion. Fixed exposure, so a file always gives the same image.
+- `purpose: .thumbnail` uses coarser planet maps and a faster black-hole
+  march. Release build on an M1: a planet takes ~0.1 s as a 256 px
+  thumbnail and ~0.8 s as a 1200×800 preview; systems take ~0.2 s and
+  black holes well under 0.1 s.
+- `content.facts` gives label/value rows (class, radius, seed, star, …
+  for a planet; star, planets, moons, pairs, belts, habitable zone, black
+  hole for a system), and `DocumentFact.bodyList(for:)` one row per body
+  with moons indented.
+
+```swift
+// QLThumbnailProvider
+let content = try PlanetFileContent.read(from: request.fileURL)
+let image = try await MainActor.run {
+    try DocumentSnapshot.render(content, width: w, height: h, purpose: .thumbnail)
+}
+// QLPreviewingController: render with .preview and list content.facts beside it.
+```
+
+The thumbnail and preview extensions must declare both UTIs in
+`QLSupportedContentTypes`: `PlanetDocument.typeIdentifier`
+(`se.wannheden.planetgen.planet`) and `PlanetSystemDocument.typeIdentifier`
+(`se.wannheden.planetgen.system`).
+
 ## Suggested host work
 
 **Galaxy Simulator**
