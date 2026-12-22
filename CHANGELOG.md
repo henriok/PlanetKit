@@ -10,6 +10,18 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-22
+
+### Added
+
+- Quick Look support for hosts: `PlanetFileContent` reads a `.planet` or a
+  `.planetsystem` file and tells which it is, and `DocumentSnapshot` renders
+  either one to a `CGImage` without a view. A planet is framed whole, a system
+  from above at an angle with all orbits in view, and a black-hole system shows
+  the lensed hole. `purpose: .thumbnail` trades detail for speed.
+  `DocumentFact` gives preview fact rows for both kinds and a per-body list
+  for systems. See `docs/INTEGRATION.md`.
+
 ## [0.18.2] - 2026-12-22
 
 ### Changed
@@ -619,7 +631,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.18.2...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.19.0...main
+[0.19.0]: https://github.com/henriok/PlanetKit/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/henriok/PlanetKit/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/henriok/PlanetKit/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/henriok/PlanetKit/compare/v0.17.0...v0.18.0
