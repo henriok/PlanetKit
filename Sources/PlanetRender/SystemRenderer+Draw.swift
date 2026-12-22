@@ -181,11 +181,12 @@ extension SystemRenderer {
         // Orbits, then the star, rings and halos (all depth-tested, no depth writes).
         enc.setDepthStencilState(pso.depthRead)
         enc.setCullMode(.none)
-        if showOrbits, let ob = orbitBuffer {
+        if showOrbits, let ob = orbitBuffer, let strips = orbitCache?.ids {
             enc.setRenderPipelineState(pso.orbit)
             enc.setVertexBuffer(ob, offset: 0, index: 0)
-            for i in 0..<n {
-                var c = SIMD4<Float>(0.45, 0.55, 0.75, 1) * (focus == i ? 0.6 : 0.28)
+            for (i, id) in strips.enumerated() {
+                let focused = i < n ? focus == i : focusedBarycentre == id
+                var c = SIMD4<Float>(0.45, 0.55, 0.75, 1) * (focused ? 0.6 : 0.28)
                 enc.setVertexBytes(&c, length: 16, index: 3)
                 enc.drawPrimitives(type: .lineStrip, vertexStart: i * (orbitSegments + 1), vertexCount: orbitSegments + 1)
             }

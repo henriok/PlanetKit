@@ -16,6 +16,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
   each frame in systems with moons or pairs (#101). Orbit shapes are cached
   per system; child orbits are only moved to their parent's current position.
   Sol in PlanetGen's System view drops from ~94 % to ~15 % CPU on an M1.
+- Barycentres orbiting the star (Pluto–Charon) now get their own orbit ring;
+  only bodies had one. `SystemLayout.orbitPath(ofId:)` returns the path for
+  top-level barycentres too, and the ring highlights when the pair is focused.
 
 ## [0.18.0] - 2026-12-21
 
