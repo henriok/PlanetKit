@@ -10,6 +10,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `SystemRenderer` no longer rebuilds every orbit line from the hierarchy on
+  each frame in systems with moons or pairs (#101). Orbit shapes are cached
+  per system; child orbits are only moved to their parent's current position.
+  Sol in PlanetGen's System view drops from ~94 % to ~15 % CPU on an M1.
+
 ## [0.18.0] - 2026-12-21
 
 ### Added

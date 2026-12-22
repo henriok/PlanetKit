@@ -8,6 +8,38 @@ import simd
 
 /// #26 in the renderer: subsystem members sit around their barycentre.
 @Suite @MainActor struct HierarchyRenderTests {
+    /// #101: cached orbit lines match a full per-frame rebuild at any time.
+    /// Child paths may start at another point on the same closed curve, so
+    /// each cached point must lie on the rebuilt polyline (within one segment).
+    @Test func cachedOrbitsMatchFullRebuild() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let r = try SystemRenderer(device: device, system: .plutoCharon, mapWidth: 64)
+        let n = r.orbitSegments + 1
+        for t in [0.0, 0.004, 0.37, 12.5] {
+            r.years = t
+            r.buildOrbits()
+            let ob = try #require(r.orbitBuffer)
+            #expect(ob.length == r.system.bodies.count * n * 12)
+            let got = ob.contents().assumingMemoryBound(to: Float.self)
+            for (i, b) in r.system.bodies.enumerated() {
+                let ref = SystemLayout.orbitPath(ofId: b.id, in: r.system, years: t, segments: r.orbitSegments).map { SIMD3<Float>($0) }
+                let step = zip(ref, ref.dropFirst()).map { simd_distance($0, $1) }.max() ?? 0
+                var worst: Float = 0
+                for k in 0..<n {
+                    let j = i * n + k
+                    let q = SIMD3<Float>(got[3 * j], got[3 * j + 1], got[3 * j + 2])
+                    worst = max(worst, ref.map { simd_distance($0, q) }.min() ?? .infinity)
+                }
+                #expect(worst <= step * 0.51 + 1e-4, "\(b.id) at \(t): \(worst) > half step \(step)")
+                if b.parentId == nil {
+                    // Top-level ellipses are fixed: identical point for point.
+                    let q = SIMD3<Float>(got[3 * i * n], got[3 * i * n + 1], got[3 * i * n + 2])
+                    #expect(simd_distance(q, ref[0]) < 1e-4)
+                }
+            }
+        }
+    }
+
     @Test func plutoCharonRendersAroundItsBarycentre() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { return }
         let r = try SystemRenderer(device: device, system: .plutoCharon, mapWidth: 64)
