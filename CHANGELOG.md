@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-22
+
 ### Added
 
 - `SystemRenderer.showsSmallBodyMarkers` (default on) turns off the faint
@@ -664,7 +666,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.20.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.21.0...main
+[0.21.0]: https://github.com/henriok/PlanetKit/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/henriok/PlanetKit/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/henriok/PlanetKit/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/henriok/PlanetKit/compare/v0.18.1...v0.18.2
