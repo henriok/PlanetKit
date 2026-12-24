@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-24
+
 ### Added
 
 - Fast rotators (#112, first part): `StarSurface.rotationFraction` (share
@@ -697,7 +699,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.21.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.22.0...main
+[0.22.0]: https://github.com/henriok/PlanetKit/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/henriok/PlanetKit/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/henriok/PlanetKit/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/henriok/PlanetKit/compare/v0.19.0...v0.20.0
