@@ -17,22 +17,29 @@ public struct StarSurface: Codable, Sendable, Equatable {
     public var differentialRotation: Double
     /// Convective envelope, so granulation and sunspots (cool stars, ≲ 7000 K).
     public var convective: Bool
-    /// Granulation cell size relative to the solar value (larger in giants).
+    /// Granulation cell size relative to the solar value (larger in giants,
+    /// up to `maxGranulationScale`).
     public var granulationScale: Double
     /// Flares per display minute.
     public var flareRate: Double
     /// Pattern seed (spot and prominence placement).
     public var seed: UInt64
+    /// Spin as a share of break-up angular velocity, 0 … 0.95 (#112). Fast
+    /// rotators (Vega ≈ 0.9, Altair ≈ 0.9, Regulus ≈ 0.96 → 0.95) are
+    /// flattened (Roche model) and gravity-darkened: hot, bright poles and a
+    /// cooler, darker equator. 0 = round (default, older files).
+    public var rotationFraction: Double = 0
 
     public init(activity: Double = 0.5, cyclePhase: Double = 0.35, rotationPeriodSeconds: Double = 60,
                 differentialRotation: Double = 0.2, convective: Bool = true, granulationScale: Double = 1,
-                flareRate: Double = 0.5, seed: UInt64 = 1) {
+                flareRate: Double = 0.5, seed: UInt64 = 1, rotationFraction: Double = 0) {
+        self.rotationFraction = min(max(rotationFraction, 0), Self.maxRotationFraction)
         self.activity = min(max(activity, 0), 1)
         self.cyclePhase = cyclePhase - cyclePhase.rounded(.down)
         self.rotationPeriodSeconds = max(rotationPeriodSeconds, 1)
         self.differentialRotation = min(max(differentialRotation, 0), 0.6)
         self.convective = convective
-        self.granulationScale = min(max(granulationScale, 0.2), 8)
+        self.granulationScale = min(max(granulationScale, 0.2), Self.maxGranulationScale)
         self.flareRate = max(flareRate, 0)
         self.seed = seed
     }
@@ -44,8 +51,30 @@ public struct StarSurface: Codable, Sendable, Equatable {
     /// - A and hotter (> 7000 K): radiative envelope, no granulation or spots;
     ///   fast rotation, weak corona.
     public static func typical(temperatureK t: Float, radiusSolar: Double = 1, seed: UInt64 = 1) -> StarSurface {
-        let giant = radiusSolar > 5
-        let scale = giant ? min(radiusSolar / 2, 8) : 1
+        var s = mainSequence(temperatureK: t, scale: giantGranulationScale(radiusSolar: radiusSolar), seed: seed)
+        // Giants (#112): slow, quiet envelopes; few spots, no flares.
+        if radiusSolar > 5 {
+            s.activity *= 0.4
+            s.flareRate = 0
+            s.rotationPeriodSeconds *= 3
+            s.differentialRotation = min(s.differentialRotation, 0.1)
+        }
+        return s
+    }
+
+    /// Largest granulation scale: red supergiants show only a handful of
+    /// convection cells across the disc (Betelgeuse, Chiavassa et al. 2010).
+    public static let maxGranulationScale = 30.0
+
+    /// Cell size relative to the Sun for a star of `radiusSolar`: 1 up to
+    /// 5 R☉, then growing with the radius (cells scale with the pressure
+    /// scale height, ∝ R²/M), so Arcturus (25 R☉) gets about 11 and stars
+    /// above ~66 R☉ the maximum of 30.
+    public static func giantGranulationScale(radiusSolar r: Double) -> Double {
+        r > 5 ? min(max(1, r / 2.2), maxGranulationScale) : 1
+    }
+
+    static func mainSequence(temperatureK t: Float, scale: Double, seed: UInt64) -> StarSurface {
         switch t {
         case ..<3900:
             return StarSurface(activity: 0.85, cyclePhase: 0.5, rotationPeriodSeconds: 40, differentialRotation: 0.05,

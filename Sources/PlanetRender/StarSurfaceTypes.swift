@@ -26,6 +26,9 @@ struct StarGPUParams {
     var compPos = SIMD3<Float>()     // companion centre, primary radii (16 B, like Metal float3)
     var compColor = SIMD3<Float>()
     var exposure: Float = 1
+    var oblate: Float = 1            // equatorial / polar radius (#112), 1 = round
+    var omega2: Float = 0            // Ω² Rp³ / GM, 0 = no gravity darkening
+    var gdMean: Float = 1            // disc-mean gravity darkening (brightness reference)
 }
 
 /// Look of `StarSurfaceRenderer`.
