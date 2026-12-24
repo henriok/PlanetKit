@@ -123,15 +123,19 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
     float4 w = P.invViewProj * float4(in.ndc, 0.5, 1.0);
     float3 rd = normalize(w.xyz / w.w - P.camPos);
     float3 ro = P.camPos;
-    // Ray–sphere (radius 1).
-    float b = dot(ro, rd), c = dot(ro, ro) - 1.0;
+    // Ray–spheroid (#112): equatorial radius 1, polar 1 / oblate. Scaling y
+    // by `oblate` maps it to the unit sphere; t is the same in both spaces.
+    float3 sc = float3(1.0, P.oblate, 1.0);
+    float3 ros = ro * sc, rds = rd * sc;
+    float qa = dot(rds, rds);
+    float b = dot(ros, rds) / qa, c = (dot(ros, ros) - 1.0) / qa;
     float disc = b * b - c;
     float dCam = length(ro);
     // Screen-plane coordinates around the star for limb features: project
     // the ray's closest approach onto the plane facing the camera.
     float tc = -b;
     float3 closest = ro + rd * tc;
-    float rimR = length(closest);
+    float rimR = length(ros + rds * tc);
     float3 vz = -ro / dCam;
     float3 vx = normalize(cross(abs(vz.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0), vz));
     float3 vy = cross(vz, vx);
@@ -187,8 +191,10 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
     float3 hAlpha = mix(float3(1.0, 0.22, 0.14), fireHue(P.color), 0.55);
     if (tComp < tPrim) return float4(compCol + hAlpha * promGlow * 3.0, 1.0);
     if (disc > 0.0 && tc > 0.0) {
-        float3 p = normalize(ro + rd * (tc - sqrt(disc)));
-        float mu = saturate(dot(p, -rd));
+        float3 hit = ro + rd * (tc - sqrt(disc));
+        float3 p = normalize(hit * sc);                       // pattern point on the unit sphere
+        float mu = saturate(dot(normalize(hit * sc * sc), -rd)); // true spheroid normal
+        float3 gshade = gravityShade(atan2(hit.y, length(hit.xz)), P);
         // Limb darkening (Eddington-like, plus a stronger blue loss).
         float3 limb = float3(0.42, 0.36, 0.28) + float3(0.58, 0.64, 0.72) * pow(mu, float3(0.6, 0.7, 0.85));
         float3 base = P.color * limb * 0.9;
@@ -198,6 +204,9 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
             float a = P.rotation;
             float3 pr = float3(p.x * cos(a) + p.z * sin(a), p.y, -p.x * sin(a) + p.z * cos(a));
             float g = granulation(pr, P.granScale, P.time);
+            // Giants (#112): few, huge cells with far stronger contrast than
+            // solar granulation (Betelgeuse's surface is blotchy).
+            g = 0.97 + (g - 0.97) * (1.0 + 0.6 * log2(max(P.granScale, 1.0)));
             // Supergranulation / large-scale brightness noise.
             g *= 0.96 + 0.08 * fbm(pr * 6.0 + P.seed);
             base *= mix(1.0, g, detail * (0.4 + 0.6 * mu));
@@ -218,8 +227,8 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         // Seen against the disc a prominence is a filament: cooler gas that
         // absorbs the light below it, dark with a faint red edge.
         base = mix(base, base * 0.22 + hAlpha * 0.05, promAbsorb * 0.9);
-        col = base;
-        if (P.cinematic == 1.0) col = cinematicDisc(p, mu, P, promAbsorb, promGlow);
+        col = base * gshade;
+        if (P.cinematic == 1.0) col = cinematicDisc(p, mu, P, promAbsorb, promGlow) * gshade;
     } else {
         // Outside the limb: chromosphere rim, prominences, corona.
         float h = rimR - 1.0;

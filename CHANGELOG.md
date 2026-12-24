@@ -10,6 +10,27 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-24
+
+### Added
+
+- Fast rotators (#112, first part): `StarSurface.rotationFraction` (share
+  of break-up spin, 0…0.95) flattens the star to its Roche shape
+  (`oblateness`, 1.5 at break-up) and gravity-darkens it after von Zeipel
+  (`gravityDarkening(latitude:)`): hot, bright, bluer poles and a cooler,
+  dimmer equator. The close-up ray-casts the spheroid in every style.
+  Presets `StarSurface.vega`, `.altair` and `.regulus`. Round stars write no
+  new key, and older files load as round.
+
+### Changed
+
+- Giants (#112): granulation scales with the radius up to
+  `StarSurface.maxGranulationScale` (30, a handful of cells across a red
+  supergiant), with stronger contrast for large cells, and typical giant
+  surfaces are quieter (less activity, no flares, slower spin). Surface
+  detail stays visible from further out for large cells. Main-sequence
+  stars are unchanged.
+
 ## [0.21.1] - 2026-12-22
 
 ### Fixed
@@ -678,7 +699,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.21.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.22.0...main
+[0.22.0]: https://github.com/henriok/PlanetKit/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/henriok/PlanetKit/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/henriok/PlanetKit/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/henriok/PlanetKit/compare/v0.19.0...v0.20.0

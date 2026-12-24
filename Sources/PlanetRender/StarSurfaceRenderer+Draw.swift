@@ -67,13 +67,20 @@ extension StarSurfaceRenderer {
         p.coronaGain = surface.convective ? Float(0.6 + 0.8 * surface.activity) : 0.3
         // Granulation fades out when the cells get smaller than a pixel: at
         // ~40 star radii a 1000-px view shows only spots and limb darkening.
-        p.detail = Float(min(max((40 - camera.distanceRadii) / 30, 0), 1))
+        p.detail = Float(min(max((40 * max(1, surface.granulationScale / 4) - camera.distanceRadii) / 30, 0), 1))
         switch style {
         case .realistic: p.cinematic = 0
         case .cinematic: p.cinematic = 1
         case .system: p.cinematic = 2
         }
         p.exposure = presentation.exposureScale
+        // Fast rotator (#112): flattened outline and gravity darkening.
+        let w = surface.rotationFraction
+        if w > 0 {
+            p.oblate = Float(surface.oblateness)
+            p.omega2 = Float(8.0 / 27.0 * w * w)
+            p.gdMean = Float(surface.meanGravityDarkening)
+        }
         return p
     }
 

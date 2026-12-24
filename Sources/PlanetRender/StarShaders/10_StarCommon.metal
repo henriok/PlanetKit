@@ -29,7 +29,28 @@ struct StarParams {
     float3 compPos;         // companion centre (primary radii)
     float3 compColor;       // companion radiance (already scaled)
     float exposure;         // presentation exposure scale (system style keeps its colour)
+    float oblate;           // equatorial / polar radius (#112), 1 = round
+    float omega2;           // Ω² Rp³ / GM of the Roche model, 0 = none
+    float gdMean;           // disc-mean gravity darkening
 };
+
+// Fast rotator (#112): von Zeipel gravity darkening T/T_pole at latitude
+// `lat`, mirroring `StarSurface.gravityDarkening(latitude:)`.
+inline float gravityDark(float lat, constant StarParams &P) {
+    if (P.omega2 <= 0.0) return 1.0;
+    float re = P.oblate, c = cos(lat), s = sin(lat);
+    float r = 1.0 / sqrt(c * c / (re * re) + s * s);
+    float gr = -1.0 / (r * r) + P.omega2 * r * c * c;
+    float gt = P.omega2 * r * s * c;
+    return pow(sqrt(gr * gr + gt * gt), 0.25);
+}
+
+// Colour and brightness of a gravity-darkened point: hotter poles read
+// brighter and bluer, the cooler equator dimmer and warmer.
+inline float3 gravityShade(float lat, constant StarParams &P) {
+    float rel = gravityDark(lat, P) / P.gdMean;
+    return pow(rel, 2.8) * pow(float3(rel), float3(-0.6, 0.0, 0.9));
+}
 
 struct StarOut { float4 position [[position]]; float2 ndc; };
 

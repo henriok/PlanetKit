@@ -110,12 +110,15 @@ if ProcessInfo.processInfo.environment["SURFACE"] != nil {
 if ProcessInfo.processInfo.environment["STARSURFACE"] != nil {
     try MainActor.assumeIsolated {
         @MainActor func shot(_ file: String, kelvin: Float, distance: Double, activity: Double? = nil,
-                             style: StarRenderStyle = .cinematic) throws {
+                             style: StarRenderStyle = .cinematic, radiusSolar: Double = 1,
+                             rotationFraction: Double = 0, pitch: Double? = nil) throws {
             let s = try StarSurfaceRenderer(device: device)
             s.style = style
             s.temperatureK = kelvin
-            s.surface = .typical(temperatureK: kelvin, seed: 7)
+            s.surface = .typical(temperatureK: kelvin, radiusSolar: radiusSolar, seed: 7)
+            s.surface.rotationFraction = rotationFraction
             if let activity { s.surface.activity = activity }
+            if let pitch { s.camera.pitch = pitch }
             s.camera.distanceRadii = distance
             s.time = 12
             try s.capturePNG(to: outDir.appendingPathComponent(file), width: width, height: height)
@@ -126,6 +129,16 @@ if ProcessInfo.processInfo.environment["STARSURFACE"] != nil {
         try shot("star-m-dwarf.png", kelvin: 3200, distance: 4.5)
         try shot("star-a-type.png", kelvin: 9500, distance: 4.5)
         try shot("star-sun-realistic.png", kelvin: 5772, distance: 4.5, activity: 1, style: .realistic)
+        // #112: fast rotators (equator-on) and giants.
+        for style in [StarRenderStyle.realistic, .cinematic] {
+            let tag = style == .realistic ? "realistic" : "cinematic"
+            try shot("star-altair-\(tag).png", kelvin: 7700, distance: 4.5, style: style, radiusSolar: 1.8,
+                     rotationFraction: 0.92, pitch: 0.05)
+            try shot("star-regulus-\(tag).png", kelvin: 12_000, distance: 4.5, style: style, radiusSolar: 3.1,
+                     rotationFraction: 0.95, pitch: 0.05)
+            try shot("star-arcturus-\(tag).png", kelvin: 4286, distance: 4.5, style: style, radiusSolar: 25.4)
+            try shot("star-red-giant-\(tag).png", kelvin: 3600, distance: 4.5, style: style, radiusSolar: 120)
+        }
     }
     exit(0)
 }
