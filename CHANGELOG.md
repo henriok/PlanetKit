@@ -30,6 +30,12 @@ Depend on PlanetKit with `from: "0.5.0"`.
   city-light texture octaves that the pixel cannot resolve are skipped. On an
   M1 at 2560 × 1600: orbit 26.8 → 25.6 ms, low flight 56.6 → 54.2 ms, city
   48.3 → 46.0 ms, coast 41.1 → 40.3 ms. All are pixel-identical to 0.28.0.
+- Sun glint on oceans (#64) follows the Cox–Munk wave-slope distribution
+  instead of a fixed highlight. Wind roughness comes from latitude bands
+  (trade winds, calm horse latitudes, stormy westerlies) with regional
+  variation. Calm seas give a tight, bright glint and windy seas a broad,
+  softer one. Airless worlds have a mirror-calm surface. Planet goldens are
+  re-recorded.
 ## [0.28.0] - 2026-12-25
 
 ### Added

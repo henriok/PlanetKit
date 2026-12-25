@@ -179,6 +179,9 @@ inline float3 cityZones(float2 g, float core, float urban, float trunk, float co
 // no fabric at all (`cityFabric` fades each grid in from 2 px per block).
 constant float kMaxArterialKm = 1.4;
 
+// Sun-glint gain over the physical Cox–Munk radiance (#64).
+constant float kGlintGain = 6.0;
+
 // City fabric: blocks separated by streets at two scales (arterials and
 // local streets), each block a roof tone. Character from `CityContext`:
 //  - downtown: tight blocks, pale concrete and glass, almost no green, one
@@ -441,9 +444,30 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         col += em * mix(0.6, 1.0, mu) * (P.giantClass == 5 ? 1.0 - smoothstep(-0.1, 0.3, dot(up, l)) * 0.7 : 1.0);
     }
     if (in.spec > 0.5) {
+        // Sun glint (#64): Cox–Munk wave slopes. Wind roughens the sea, so the
+        // glint is tight and bright over calm water (doldrums, horse latitudes)
+        // and broad and dimmer under the trades and westerlies. Slope variance
+        // σ² = 0.003 + 0.00512 W (W in m/s, Cox & Munk 1954); radiance
+        // F p / (4 cosθv cos⁴β) of the sun, with Fresnel at the facet. The
+        // renderer's diffuse term has no 1/π, hence π; `kGlintGain` lifts the
+        // HDR glint to read as in photographs from orbit.
         float3 h = normalize(l + vdir);
+        float nh = saturate(dot(n, h));
+        float cosV = max(dot(n, vdir), 0.05);
+        float lat = abs(ldN.y);
+        float wind = 3.0 + 4.0 * exp(-pow((lat - 0.30) / 0.14, 2.0))     // trades ~17°
+                   - 1.5 * exp(-pow((lat - 0.50) / 0.07, 2.0))           // horse latitudes ~30°
+                   + 7.0 * exp(-pow((lat - 0.78) / 0.16, 2.0));          // westerlies ~50°
+        wind *= 0.65 + 0.7 * saturate(gnoise(ldN * 3.0 + P.seedOffset * 2.7) * 0.5 + 0.5);
+        wind = mix(1.0, wind, saturate(P.atmoDensity));
+        float s2 = 0.003 + 0.00512 * wind;
+        float c2 = max(nh * nh, 1e-4);
+        float tan2 = (1.0 - c2) / c2;
+        float pSlope = exp(-tan2 / s2) / (3.14159 * s2);
+        float fv = 0.02 + 0.98 * pow(1.0 - saturate(dot(vdir, h)), 5.0);
+        float glint = fv * pSlope / (4.0 * cosV * c2 * c2) * 3.14159 * kGlintGain;
+        col += P.sunColor * trans * glint * smoothstep(0.0, 0.08, dot(n, l));
         float fres = 0.02 + 0.98 * pow(1 - saturate(dot(n, vdir)), 5.0);
-        col += P.sunColor * trans * pow(saturate(dot(n, h)), 180.0) * 3.0 * ndl;
         col = mix(col, P.atmoColor * sky * 2.0, fres * 0.6);
     }
     // Night lights: settlements glow where the sun has set, fading in through
