@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.27.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.28.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -46,6 +46,16 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
   `BlackHoleRenderer`.
 - System view: the central point flashes with `pulseIntensity` on
   `variabilityTime`. QuickLook shows a lone neutron star as the close-up.
+
+## Comets (#115)
+
+- `PlanetSystem.comets` (`[Comet]`: perihelion, eccentricity, angles,
+  phase, nucleus size, activity). Version 4 when non-empty.
+- `Comet.positionAU(years:)`, `activity(au:luminositySolar:)`,
+  `tailLength(au:)` for host UIs; presets `Comet.halley`, `.haleBopp`,
+  `.sungrazer`, `PlanetSystem.solWithComets`.
+- Drawn by `SystemRenderer` with the belts; `showOrbits` also shows
+  comet orbits.
 
 ## Young stars (#114)
 

@@ -56,6 +56,19 @@ vertex BeltOut sysBeltVertex(device const BeltParticle *parts [[buffer(0)]],
     return o;
 }
 
+// Comets (#115): CPU-built points in display space, two float4 per point
+// (position + size, colour + brightness). Same round additive sprite.
+vertex BeltOut sysCometVertex(device const float4 *pts [[buffer(0)]],
+                              constant SysFrame &Fr [[buffer(1)]],
+                              uint vid [[vertex_id]]) {
+    float4 a = pts[vid * 2], c = pts[vid * 2 + 1];
+    BeltOut o;
+    o.position = Fr.viewProj * float4(a.xyz, 1);
+    o.pointSize = clamp(a.w * 2.0, 1.0, 14.0);
+    o.color = c.rgb * c.w * mix(float3(1.0), Fr.starColor, 0.3);
+    return o;
+}
+
 fragment float4 sysBeltFragment(BeltOut in [[stage_in]], float2 pc [[point_coord]],
                                 constant SysFrame &Fr [[buffer(1)]]) {
     float r = length(pc - 0.5) * 2.0;
