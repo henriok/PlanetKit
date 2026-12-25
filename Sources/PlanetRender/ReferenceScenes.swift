@@ -29,7 +29,8 @@ public struct ReferenceScene: Sendable, Identifiable {
 
     static var planets: [ReferenceScene] {
         func planet(_ id: String, _ title: String, fab: String, body: String? = nil, altitude: Double = 1.3,
-                    yaw: Double = 0.9, pitch: Double = 0.2, rings: Bool = false) -> ReferenceScene {
+                    yaw: Double = 0.9, pitch: Double = 0.2, rings: Bool = false, weatherDays: Double? = nil,
+                    detail: SurfaceDetail = .full) -> ReferenceScene {
             ReferenceScene(id: id, title: title, group: .planets) { device, w, h in
                 var spec = body.flatMap { Catalogue.entry(named: $0)?.spec() } ?? PlanetSpec.preset(FABCode(fab)!, seed: 0x5EED)
                 if rings { spec.hasRings = true; spec.axialTiltDeg = 18 }
@@ -37,6 +38,8 @@ public struct ReferenceScene: Sendable, Identifiable {
                 r.presentation = .off
                 r.spinSpeed = 0
                 r.adaptiveDetail = false
+                r.weatherDays = weatherDays
+                r.surfaceDetail = detail
                 try r.prepareOffscreen()
                 r.camera.altitude = altitude; r.camera.yaw = yaw; r.camera.pitch = pitch
                 return try r.captureImage(width: w, height: h, maxFrames: 120)
@@ -45,6 +48,9 @@ public struct ReferenceScene: Sendable, Identifiable {
         return [
             planet("planet-earthlike", "Earth-like (FAC)", fab: "FAC"),
             planet("planet-earthlike-night", "Earth-like at night (FAC)", fab: "FAC", yaw: 3.6, pitch: 0.25),
+            planet("planet-earthlike-weather", "Earth-like, weather after 5 days (FAC)", fab: "FAC", weatherDays: 5),
+            planet("planet-earthlike-night-low", "Earth-like at night, low detail (FAC)", fab: "FAC", yaw: 3.6,
+                   pitch: 0.25, detail: .low),
             planet("planet-airless", "Airless rock (ACA)", fab: "ACA", yaw: 1.2),
             planet("planet-jupiter", "Jupiter-like (TFA)", fab: "TFA", altitude: 1.4, pitch: 0.1),
             planet("planet-saturn", "Ringed giant (SFA)", fab: "SFA", altitude: 3.5, pitch: 0.35, rings: true),
@@ -119,6 +125,7 @@ public struct ReferenceScene: Sendable, Identifiable {
             })
         }
         for (b, id, title) in [(CloseBinary.wUMa, "binary-w-uma", "W UMa contact binary"),
+                               (.awUMa, "binary-aw-uma", "AW UMa, extreme mass ratio"),
                                (.betaLyrae, "binary-beta-lyrae", "β Lyrae mass transfer")] {
             out.append(ReferenceScene(id: id, title: title, group: .exotic) { device, w, h in
                 let r = try CloseBinaryRenderer(device: device)
@@ -134,6 +141,12 @@ public struct ReferenceScene: Sendable, Identifiable {
                 return try r.capture(width: w, height: h)
             })
         }
+        out.append(ReferenceScene(id: "nebula-ring-fast", title: "Ring Nebula, fast quality", group: .exotic) { device, w, h in
+            let r = try NebulaRenderer(device: device)
+            r.nebula = .ring
+            r.quality = .fast
+            return try r.capture(width: w, height: h)
+        })
         for d in ProtoplanetaryDisk.allPresets {
             out.append(ReferenceScene(id: "disk-\(SystemBody.slug(d.name))", title: d.name, group: .exotic) { device, w, h in
                 let r = try ProtoplanetaryDiskRenderer(device: device)

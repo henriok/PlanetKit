@@ -205,7 +205,7 @@ extension PlanetRenderer {
             let reach = 1.6 / Double(1 << key.depth) + Double(mountainScale) * 0.02
             let nearest = max(simd_length(rotD * entry.centre - camPos) - reach, 0)
             let pso = spec.population > 0.001 && nearest * pixelAngle * spec.radiusKm > 0.8
-                ? pipelines.surfaceFar : pipelines.surface
+                ? (surfaceDetail == .low ? pipelines.surfaceLow : pipelines.surfaceFar) : pipelines.surface
             if pso !== bound { enc.setRenderPipelineState(pso); bound = pso }
             // Patch centre rotated and offset in doubles, then rounded once to float.
             var d = GPUDrawPatch(centreRel: SIMD3<Float>(rotD * entry.centre - camPos),

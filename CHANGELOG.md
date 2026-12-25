@@ -44,6 +44,14 @@ Depend on PlanetKit with `from: "0.5.0"`.
   Close cloud patches (`liveWeatherNear`) keep their cached clouds, so
   moving weather costs about +1.5 ms from orbit and +2 ms in low flight at
   2560 × 1600 on M1. Ground cloud shadows are still cached with the patch.
+- `PlanetRenderer.surfaceDetail = .low` (#100): far patches also skip the
+  per-pixel road line and per-pixel city lights. Orbit 27.3 → 24.2 ms and
+  night 23.1 → 21.2 ms at 2560 × 1600 on M1, which brings Earth-like
+  planets from orbit back below 0.15. The look barely changes: the night
+  view is pixel-identical and the day view differs in 0.2 % of pixels
+  (faint road lines). Close views are unchanged. `.full` stays the default.
+- New reference views: weather after 5 days, night with low detail, AW UMa
+  and the Ring Nebula at fast quality (45 in all).
 - `NebulaRenderer.quality` (#123): `.full` (default), `.balanced`, `.fast`
   (half-resolution march, 72 steps, upsampled), like `BlackHoleQuality`.
   `.fast` renders the Ring Nebula at 960 × 600 in 12.7 ms instead of 49.8 ms
