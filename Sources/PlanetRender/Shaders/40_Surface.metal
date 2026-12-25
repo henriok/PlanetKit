@@ -9,7 +9,7 @@ struct DrawPatch {
     int depth;
     float lodDetail;    // selector split threshold; 0 disables geomorphing
     float grazingFloor; // selector foreshortening floor
-    float pad;
+    float pad;          // cloud patches: live-weather distance (#62)
 };
 
 // Geomorph factor matching the quadtree selector: a patch at depth d exists for

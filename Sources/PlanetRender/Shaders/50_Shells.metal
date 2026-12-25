@@ -195,9 +195,16 @@ vertex ShellOut cloudPatchVertex(device const SurfaceVertex *verts [[buffer(0)]]
     ShellOut o;
     o.position = P.viewProj * float4(camRel, 1);
     o.pointSize = 1;
-    int oct = clamp(5 + D.depth, 6, 13);
-    (void)oct;
+    // Moving weather (#62): beyond D.pad (planet radii) density comes from
+    // the weather clock every frame; close vertices keep the value cached at
+    // generation time, which dense low-flight patches could not afford per
+    // frame. Per vertex, so neighbouring patches agree on shared edges.
     float d = verts[vid].cloud;
+    float liveShare = smoothstep(D.pad, D.pad * 2.0, length(camRel));
+    if (P.weatherDays != 0.0 && liveShare > 0.0) {
+        float live = cloudDensity(local, P, clamp(5 + D.depth, 6, 13));
+        d = mix(d, live, liveShare);
+    }
     float mu = dot(dir, P.sunDir);
     float3 view = normalize(camRel);
     // Thickness from density: thin veils (cirrus-like) are translucent and

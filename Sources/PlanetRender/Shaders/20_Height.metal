@@ -214,14 +214,41 @@ inline float cloudDensity(float3 dir, constant PlanetParams &P, int octaves = 7)
     float3 s = P.seedOffset;
     float lat = dir.y;
     // Cyclones: swirl the lookup around a few seeded centres.
+    // Moving weather (#62): `wt` is planet days. Each cyclone lives `kLife`
+    // days, drifts west in the tropics and east and polewards beyond, then
+    // fades and respawns elsewhere. At wt = 0 this is the static layout.
+    float wt = P.weatherDays;
     float3 q = dir;
     for (int i = 0; i < 4; i++) {
-        float3 c = normalize(hashVec(int3(i, 17, int(P.seedOffset.x * 7.0))));
+        const float kLife = 12.0;
+        float ph = 0.3 + 0.1 * float(i);             // life phase at wt = 0
+        float u = wt / kLife + ph;
+        float gen = floor(u), f = u - gen;
+        float3 c = normalize(hashVec(int3(i, 17 + int(gen) * 31, int(P.seedOffset.x * 7.0))));
+        float env = 1.0;
+        if (wt != 0.0) {
+            env = smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.85, 1.0, f));
+            float age = (f - ph) * kLife;
+            float clat = asin(clamp(c.y, -1.0, 1.0));
+            float clon = safeLon(c.z, c.x);
+            float hemi = sign(c.y + 0.0001);
+            float tropic = 1.0 - smoothstep(0.35, 0.6, abs(clat));
+            clon += age * mix(0.06, -0.08, tropic);
+            clat = clamp(clat + hemi * 0.025 * age, -1.4, 1.4);
+            c = float3(cos(clat) * cos(clon), sin(clat), cos(clat) * sin(clon));
+        }
         float d = length(dir - c);
-        float a = 3.5 * exp(-d * d * 30.0) * sign(c.y + 0.0001);
+        float a = 3.5 * env * exp(-d * d * 30.0) * sign(c.y + 0.0001);
         float ca = cos(a), sa = sin(a);
         float3 r = q - c * dot(q, c);
         q = c * dot(q, c) + r * ca + cross(c, r) * sa;
+    }
+    if (wt != 0.0) {
+        // Slow eastward drift of the whole pattern over the ground, and a
+        // drift through noise space so systems grow and decay.
+        float za = wt * 0.05, cz = cos(za), sz = sin(za);
+        q = float3(q.x * cz + q.z * sz, q.y, q.z * cz - q.x * sz);
+        s += float3(0.0, wt * 0.04, wt * 0.11);
     }
     float3 w = q * 3.0 + 0.4 * float3(fbm(q * 2.0 + s, 4), fbm(q * 2.0 + s + 5.2, 4), 0);
     // Streaky in the trade wind belts, puffy elsewhere.
