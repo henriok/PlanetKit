@@ -172,6 +172,10 @@ extension SystemRenderer {
             let i = Int(x) % curve.count, f = x - x.rounded(.down)
             frame.starFlux = Float(curve[i] * (1 - f) + curve[(i + 1) % curve.count] * f)
         }
+        if let d = system.protoplanetaryDisk {
+            // #114: T Tauri accretion flicker.
+            frame.starFlux *= Float(d.flickerFactor(seconds: variabilityTime))
+        }
         if let w = system.starWind, w.outburstRate > 0 {
             // #112: luminous blue variable outbursts brighten the star.
             frame.starFlux *= Float(w.fluxFactor(seconds: variabilityTime))

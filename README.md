@@ -34,6 +34,8 @@ Galaxy Simulator.
   magnetar, a millisecond binary and PSR B1257+12 with its planets.
 - **Close binaries** on Roche equipotentials: contact pairs (W UMa),
   mass transfer with streams and disks (Algol, β Lyrae).
+- **Young stars**: protoplanetary disks with rings, gaps and jets (HL Tauri,
+  TW Hydrae).
 - **Massive stars**: supergiants (Betelgeuse, Antares, Rigel), Wolf-Rayet
   stars in their winds (WR 124, the WR 104 pinwheel) and Eta Carinae.
 - **Nebulae**: planetary nebulae (Ring, Helix, Cat's Eye, Butterfly) and
@@ -49,7 +51,7 @@ object and effect with images.
 | `PlanetCore` | FAB classification, `PlanetSpec`, the `.planet` and `.planetsystem` formats, the catalogue, `PlanetSystem` with orbits, belts, habitable zone and variability, the stellar model, black hole systems and the shared render contract | Foundation |
 | `PlanetForge` | Deterministic planet systems for any star and the FAB classifier for real exoplanets | `PlanetCore` |
 | `PlanetGen` | Global layer on the CPU: erosion, rivers, climate, biomes, settlements | `PlanetCore` |
-| `PlanetRender` | `SystemRenderer`, `PlanetRenderer`, `StarSurfaceRenderer`, `BlackHoleRenderer`, `NeutronStarRenderer`, `CloseBinaryRenderer`, `NebulaRenderer`, `PlanetSummary`, maps and offscreen capture | Metal |
+| `PlanetRender` | `SystemRenderer`, `PlanetRenderer`, `StarSurfaceRenderer`, `BlackHoleRenderer`, `NeutronStarRenderer`, `CloseBinaryRenderer`, `NebulaRenderer`, `ProtoplanetaryDiskRenderer`, `PlanetSummary`, maps and offscreen capture | Metal |
 
 Requires macOS 15 or later on Apple Silicon (Metal 3.2) and Swift 6.
 
@@ -57,7 +59,7 @@ Requires macOS 15 or later on Apple Silicon (Metal 3.2) and Swift 6.
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.26.0")
+.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.27.0")
 ```
 
 ```swift
