@@ -31,6 +31,8 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     /// Neutron star or pulsar at the centre (#75); the star fields then
     /// describe it for orbits (mass) and light (luminosity, usually tiny).
     public var neutronStar: NeutronStarSystem?
+    /// Close binary with Roche-distorted stars at the centre (#113).
+    public var closeBinary: CloseBinary?
     /// Asteroid belts, Kuiper belts and debris disks (#46). Additive: readers
     /// before 0.12 ignore the key and show the planets without belts.
     public var belts: [AsteroidBelt] = []
@@ -60,7 +62,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, neutronStar, belts, variability
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, neutronStar, closeBinary, belts, variability
         case id, starName, starNorthPole, extensions
     }
 
@@ -81,6 +83,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         barycentres = try c.decodeIfPresent([Barycentre].self, forKey: .barycentres) ?? []
         blackHole = try c.decodeIfPresent(BlackHoleSystem.self, forKey: .blackHole)
         neutronStar = try c.decodeIfPresent(NeutronStarSystem.self, forKey: .neutronStar)
+        closeBinary = try c.decodeIfPresent(CloseBinary.self, forKey: .closeBinary)
         belts = try c.decodeIfPresent([AsteroidBelt].self, forKey: .belts) ?? []
         // A kind from a newer PlanetKit reads as a steady star rather than failing.
         variability = (try? c.decodeIfPresent(StarVariability.self, forKey: .variability)) ?? nil
@@ -105,6 +108,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         if !barycentres.isEmpty { try c.encode(barycentres, forKey: .barycentres) }
         try c.encodeIfPresent(blackHole, forKey: .blackHole)
         try c.encodeIfPresent(neutronStar, forKey: .neutronStar)
+        try c.encodeIfPresent(closeBinary, forKey: .closeBinary)
         if !belts.isEmpty { try c.encode(belts, forKey: .belts) }
         try c.encodeIfPresent(variability, forKey: .variability)
         try c.encodeIfPresent(id, forKey: .id)

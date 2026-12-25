@@ -1,0 +1,143 @@
+import Foundation
+import simd
+
+/// Surfaces of a `CloseBinary`, precomputed for fast inside tests. The
+/// centrifugal term makes Ω rise again far from the stars, so points are
+/// only inside between L3 and L2 along the axis and near the orbit axis.
+public struct RocheShape: Sendable {
+    public let binary: CloseBinary
+    public let primary: Double
+    public let secondary: Double
+    public let l1: Double
+    public let xMin: Double
+    public let xMax: Double
+
+    public func contains(_ p: SIMD3<Double>) -> Bool {
+        guard p.x > xMin, p.x < xMax, p.y * p.y + p.z * p.z < 0.64 else { return false }
+        return binary.potential(p) >= (p.x < l1 ? primary : secondary)
+    }
+}
+
+public extension CloseBinary {
+    /// Polar radius (along +z from the star's centre) of the surface with
+    /// potential `omega`, in units of a. `secondary` picks the star.
+    func polarRadius(potential omega: Double, secondary: Bool) -> Double {
+        let c = secondary ? SIMD3<Double>(1, 0, 0) : .zero
+        var lo = 1e-4, hi = 1.0
+        for _ in 0..<60 {
+            let m = (lo + hi) / 2
+            if potential(c + SIMD3(0, 0, m)) > omega { lo = m } else { hi = m }
+        }
+        return (lo + hi) / 2
+    }
+
+    /// Surface potential of each star (larger = smaller star). Contact pairs
+    /// share one value between Ω(L1) and Ω(L2); the others take the
+    /// potential at `fill` × the critical lobe's polar radius.
+    var surfacePotentials: (primary: Double, secondary: Double) {
+        let l1 = potentialL1
+        if kind == .contact {
+            let o = l1 - contactFill * (l1 - potentialL2)
+            return (o, o)
+        }
+        func omega(_ fill: Double, _ sec: Bool) -> Double {
+            guard fill < 0.9999 else { return l1 }
+            let rp = polarRadius(potential: l1, secondary: sec) * fill
+            return potential((sec ? SIMD3(1, 0, 0) : .zero) + SIMD3(0, 0, rp))
+        }
+        let pf = kind == .semiDetached ? min(primaryFill, 0.98) : primaryFill
+        return (omega(pf, false), omega(kind == .semiDetached ? 1 : secondaryFill, true))
+    }
+
+    /// Whether `p` lies inside a star (closest-centre star's potential).
+    func inside(_ p: SIMD3<Double>) -> Bool { shape.contains(p) }
+
+    /// Precomputed surface potentials and bounds (cheap repeated tests).
+    var shape: RocheShape {
+        let s = surfacePotentials
+        return RocheShape(binary: self, primary: s.primary, secondary: s.secondary,
+                          l1: lagrangeX(1), xMin: lagrangeX(3), xMax: lagrangeX(2))
+    }
+
+    /// Phase 0 … 1 at `seconds` (one orbit per `displayCycleSeconds`).
+    func phase(seconds: Double) -> Double {
+        let x = seconds / displayCycleSeconds
+        return x - x.rounded(.down)
+    }
+
+    /// Unit vector from the system towards the observer, in the co-rotating
+    /// frame, at orbital `phase`. Phase 0: the secondary is in front of the
+    /// primary (primary eclipse).
+    func observerDirection(phase: Double) -> SIMD3<Double> {
+        let i = inclinationDeg * .pi / 180, a = 2 * .pi * phase
+        // At phase 0 the observer is on +x (secondary in front); in the
+        // co-rotating frame it turns opposite to the orbit.
+        return SIMD3(cos(a) * sin(i), -sin(a) * sin(i), cos(i))
+    }
+
+    /// Relative flux seen at orbital `phase` (#113): the projected stars
+    /// summed on a `grid`² raster, surface brightness ∝ g (von Zeipel,
+    /// T⁴ ∝ g for radiative envelopes) × T⁴ × linear limb darkening. Gives
+    /// the ellipsoidal swing and both eclipses. Not normalised; see `lightCurve`.
+    func rawFlux(phase: Double, grid: Int = 48) -> Double {
+        let v = observerDirection(phase: phase)
+        let ref: SIMD3<Double> = abs(v.z) < 0.9 ? SIMD3(0, 0, 1) : SIMD3(1, 0, 0)
+        let u = simd_normalize(simd_cross(ref, v)), w = simd_cross(v, u)
+        let shape = self.shape
+        let s = (primary: shape.primary, secondary: shape.secondary), lx = shape.l1
+        let g1 = simd_length(potentialGradient(SIMD3(0, 0, polarRadius(potential: s.primary, secondary: false))))
+        let g2 = simd_length(potentialGradient(SIMD3(1, 0, polarRadius(potential: s.secondary, secondary: true))))
+        let t1 = pow(primaryTemperatureK / 5772, 4), t2 = pow(secondaryTemperatureK / 5772, 4)
+        // One raster per star, sized to it, so a small hot star is not
+        // aliased by a coarse grid; a contact envelope is one raster.
+        var regions: [(centre: SIMD3<Double>, half: Double, star: Int)] = []
+        if kind == .contact {
+            regions = [(SIMD3((shape.xMin + shape.xMax) / 2, 0, 0), (shape.xMax - shape.xMin) / 2, -1)]
+        } else {
+            let r1 = polarRadius(potential: s.primary, secondary: false) * 1.55
+            let r2 = polarRadius(potential: s.secondary, secondary: true) * 1.55
+            regions = [(.zero, min(r1, lx), 0), (SIMD3(1, 0, 0), min(r2, 1 - lx + 0.02), 1)]
+        }
+        var sum = 0.0
+        let n = max(grid, 8)
+        for region in regions {
+            let half = region.half, step = 2 * half / Double(n)
+            let dt = max(half / 40, 0.002)
+            for j in 0..<n {
+                for k in 0..<n {
+                    let o = region.centre + u * (-half + (Double(j) + 0.5) * step)
+                        + w * (-half + (Double(k) + 0.5) * step) + v * 2
+                    // March from the observer side towards the stars.
+                    var t = 0.0, hit: SIMD3<Double>?
+                    while t < 4 {
+                        if shape.contains(o - v * t) {
+                            var a = max(t - dt, 0), b = t
+                            for _ in 0..<12 { let m = (a + b) / 2; if shape.contains(o - v * m) { b = m } else { a = m } }
+                            hit = o - v * b
+                            break
+                        }
+                        t += dt
+                    }
+                    guard let p = hit else { continue }
+                    let primary = p.x < lx
+                    // Each raster counts only its own star (the other may be in front).
+                    if region.star == 0 && !primary || region.star == 1 && primary { continue }
+                    let grad = potentialGradient(p)
+                    let g = simd_length(grad)
+                    let normal = -grad / max(g, 1e-12)   // Ω falls outward
+                    let mu = max(simd_dot(normal, v), 0)
+                    sum += (primary ? t1 * g / g1 : t2 * g / g2) * (1 - 0.6 * (1 - mu)) * step * step
+                }
+            }
+        }
+        return sum
+    }
+
+    /// Light curve over one orbit, normalised to its maximum.
+    func lightCurve(samples: Int = 64, grid: Int = 40) -> [Double] {
+        let n = max(samples, 4)
+        let raw = (0..<n).map { rawFlux(phase: Double($0) / Double(n), grid: grid) }
+        let peak = max(raw.max() ?? 1, 1e-12)
+        return raw.map { $0 / peak }
+    }
+}
