@@ -11,7 +11,7 @@ import Foundation
 /// writer showed, without re-running the generator.
 public struct PlanetSystemDocument: Codable, Sendable, Equatable {
     public static let formatIdentifier = "planetgen.system"
-    public static let currentVersion = 3
+    public static let currentVersion = 4
     public static let fileExtension = "planetsystem"
     /// Uniform type identifier apps declare for the extension (conforms to public.json).
     public static let typeIdentifier = "se.wannheden.planetgen.system"
@@ -23,11 +23,12 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
     /// Each file is written with the lowest version that holds it, so older
     /// readers keep opening what they can show: flat systems as version 1
     /// (byte-compatible with 0.7), moons or pairs (#26) as version 2, and
-    /// systems with a black hole (#39) as version 3. Older readers reject
-    /// version 3 instead of silently showing the companion as a lone star.
+    /// systems with a black hole (#39) as version 3, and systems around a
+    /// neutron star (#75) as version 4. Older readers reject newer versions
+    /// instead of silently showing the companion or pulsar as a lone star.
     public init(system: PlanetSystem) {
         format = Self.formatIdentifier
-        version = system.blackHole != nil ? 3 : (system.isHierarchical ? 2 : 1)
+        version = system.neutronStar != nil ? 4 : system.blackHole != nil ? 3 : (system.isHierarchical ? 2 : 1)
         self.system = system
     }
 
@@ -50,6 +51,9 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
             }
             if doc.system.blackHole != nil && version < 3 {
                 throw PlanetDocument.LoadError.invalid("blackHole needs version 3")
+            }
+            if doc.system.neutronStar != nil && version < 4 {
+                throw PlanetDocument.LoadError.invalid("neutronStar needs version 4")
             }
             return PlanetSystemDocument(system: doc.system)
         } catch let error as DecodingError {
