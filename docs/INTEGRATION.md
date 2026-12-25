@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.23.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.24.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -46,6 +46,15 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
   `BlackHoleRenderer`.
 - System view: the central point flashes with `pulseIntensity` on
   `variabilityTime`. QuickLook shows a lone neutron star as the close-up.
+
+## Close binaries (#113)
+
+- `PlanetSystem.closeBinary` (`CloseBinary`: kind, mass ratio, fill
+  factors, temperatures, inclination, stream and disk). Version 4 files.
+- Presets: `PlanetSystem.wUrsaeMajoris`, `.algolRoche`, `.betaLyrae`,
+  `.spica`; `CloseBinary.awUMa` for an extreme contact pair.
+- `CloseBinary.lightCurve()` is computed from the shapes; the system view
+  uses it on `variabilityTime`. Close-up: `CloseBinaryRenderer`.
 
 ## Black holes
 

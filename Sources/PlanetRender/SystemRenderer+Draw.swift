@@ -164,6 +164,14 @@ extension SystemRenderer {
             }
         }
         if system.isHierarchical { buildOrbits() }
+        if let cb = system.closeBinary {
+            // #113: the star's point follows the binary's light curve.
+            let curve = binaryCurve ?? cb.lightCurve(samples: 48, grid: 24)
+            binaryCurve = curve
+            let x = cb.phase(seconds: variabilityTime) * Double(curve.count)
+            let i = Int(x) % curve.count, f = x - x.rounded(.down)
+            frame.starFlux = Float(curve[i] * (1 - f) + curve[(i + 1) % curve.count] * f)
+        }
         if let ns = system.neutronStar {
             // #75: the central point flashes with the pulse; a faint steady
             // glow remains between pulses. Planets keep steady light.

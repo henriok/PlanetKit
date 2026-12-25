@@ -10,6 +10,21 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-25
+
+### Added
+
+- Close binaries (#113): pairs so close the stars change each other's
+  shape, both drawn as surfaces of the Roche potential with gravity and
+  limb darkening. Contact binaries share one peanut-shaped envelope;
+  semi-detached pairs have one star filling its drop-shaped Roche lobe and
+  feeding a gas stream, optionally into a disk round the other. The light
+  curve follows the geometry (ellipsoidal swing and eclipses) and drives
+  the star's brightness in the system view; QuickLook shows the close-up.
+  Presets: W Ursae Majoris, an extreme-mass-ratio contact pair, Algol,
+  β Lyrae and Spica. Files with a close binary are `.planetsystem`
+  version 4.
+
 ## [0.23.0] - 2026-12-25
 
 ### Added
@@ -721,7 +736,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.23.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.24.0...main
+[0.24.0]: https://github.com/henriok/PlanetKit/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/henriok/PlanetKit/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/henriok/PlanetKit/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/henriok/PlanetKit/compare/v0.21.0...v0.21.1

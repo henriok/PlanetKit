@@ -32,6 +32,8 @@ Galaxy Simulator.
 - **Neutron stars and pulsars**: a lensed hot surface (more than half of it
   in view), polar hot spots, sweeping beams and magnetar flares; Vela, a
   magnetar, a millisecond binary and PSR B1257+12 with its planets.
+- **Close binaries** on Roche equipotentials: contact pairs (W UMa),
+  mass transfer with streams and disks (Algol, β Lyrae).
 
 See **[What PlanetKit renders](docs/ASTRONOMY.md)** for a tour of every
 object and effect with images.
@@ -43,7 +45,7 @@ object and effect with images.
 | `PlanetCore` | FAB classification, `PlanetSpec`, the `.planet` and `.planetsystem` formats, the catalogue, `PlanetSystem` with orbits, belts, habitable zone and variability, the stellar model, black hole systems and the shared render contract | Foundation |
 | `PlanetForge` | Deterministic planet systems for any star and the FAB classifier for real exoplanets | `PlanetCore` |
 | `PlanetGen` | Global layer on the CPU: erosion, rivers, climate, biomes, settlements | `PlanetCore` |
-| `PlanetRender` | `SystemRenderer`, `PlanetRenderer`, `StarSurfaceRenderer`, `BlackHoleRenderer`, `NeutronStarRenderer`, `PlanetSummary`, maps and offscreen capture | Metal |
+| `PlanetRender` | `SystemRenderer`, `PlanetRenderer`, `StarSurfaceRenderer`, `BlackHoleRenderer`, `NeutronStarRenderer`, `CloseBinaryRenderer`, `PlanetSummary`, maps and offscreen capture | Metal |
 
 Requires macOS 15 or later on Apple Silicon (Metal 3.2) and Swift 6.
 
@@ -51,7 +53,7 @@ Requires macOS 15 or later on Apple Silicon (Metal 3.2) and Swift 6.
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.23.0")
+.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.24.0")
 ```
 
 ```swift
