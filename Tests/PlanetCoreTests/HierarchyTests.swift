@@ -135,8 +135,8 @@ import simd
         let json = try PlanetSystemDocument(system: bad).encoded()
         #expect(throws: PlanetDocument.LoadError.self) { try PlanetSystemDocument.decode(json) }
         // Future versions are rejected.
-        let future = String(decoding: try doc.encoded(), as: UTF8.self).replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 4")
-        #expect(throws: PlanetDocument.LoadError.unsupportedVersion(4)) { try PlanetSystemDocument.decode(Data(future.utf8)) }
+        let future = String(decoding: try doc.encoded(), as: UTF8.self).replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 9")
+        #expect(throws: PlanetDocument.LoadError.unsupportedVersion(9)) { try PlanetSystemDocument.decode(Data(future.utf8)) }
     }
 
     /// Published values: barycentre ~2 110 km from Pluto's centre (outside its

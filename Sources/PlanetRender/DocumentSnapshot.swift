@@ -69,12 +69,16 @@ public enum DocumentSnapshot {
         return try r.captureImage(width: width, height: height, maxFrames: purpose == .thumbnail ? 40 : 120)
     }
 
-    /// A star system: black holes through the lensing renderer, everything
-    /// else from above at an angle with orbits, belts and the habitable zone.
+    /// A star system: black holes and lone neutron stars through their
+    /// close-up renderers, everything else from above at an angle with
+    /// orbits, belts and the habitable zone (pulsar planets included).
     public static func render(system: PlanetSystem, width: Int, height: Int,
                               purpose: Purpose = .preview, device: MTLDevice? = nil) throws -> CGImage {
         let device = try device ?? defaultDevice()
         if let hole = system.blackHole { return try render(blackHole: hole, width: width, height: height, purpose: purpose, device: device) }
+        if let ns = system.neutronStar, system.bodies.isEmpty {
+            return try render(neutronStar: ns, width: width, height: height, purpose: purpose, device: device)
+        }
         let r = try SystemRenderer(device: device, system: system, mapWidth: purpose == .thumbnail ? 128 : 512)
         r.presentation = .off
         r.yearsPerSecond = 0
@@ -106,6 +110,19 @@ public enum DocumentSnapshot {
         p.bloomEnabled = purpose == .preview
         r.presentation = p
         return try r.capture(width: width, height: height).image
+    }
+
+    /// A neutron star or pulsar close-up (#75), beams frozen mid-sweep.
+    public static func render(neutronStar: NeutronStarSystem, width: Int, height: Int,
+                              purpose: Purpose = .preview, device: MTLDevice? = nil) throws -> CGImage {
+        let r = try NeutronStarRenderer(device: try device ?? defaultDevice())
+        r.star = neutronStar
+        r.camera.pitch = 0.25
+        r.maxSteps = purpose == .thumbnail ? 160 : 400
+        var p = r.presentation
+        p.bloomEnabled = purpose == .preview
+        r.presentation = p
+        return try r.capture(width: width, height: height)
     }
 
     private static func defaultDevice() throws -> MTLDevice {

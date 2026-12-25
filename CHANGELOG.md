@@ -10,6 +10,28 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-25
+
+### Added
+
+- Neutron stars and pulsars (#75). A system can have a neutron star at its
+  centre: pulsar, magnetar or millisecond pulsar, with mass, radius, spin,
+  magnetic tilt, temperature and an optional companion. The pulse profile
+  follows the beam geometry (one pulse, two, or none when the beams miss),
+  and magnetars have giant flares. Presets: the Vela pulsar, magnetar
+  SGR 1806−20, a millisecond pulsar with a white-dwarf companion, and
+  PSR B1257+12 with Draugr, Poltergeist and Phobetor.
+- A neutron star close-up, ray-traced through curved space: light bending
+  shows about 70 % of the hot surface, with polar hot spots, two beams
+  sweeping like a lighthouse, a magnetosphere glow and flares. In the
+  system view the central point flashes with the pulse; QuickLook shows a
+  lone neutron star as the close-up.
+
+### Changed
+
+- `.planetsystem` files with a neutron star are written as version 4.
+  Other files keep their version, so older apps still open them.
+
 ## [0.22.0] - 2026-12-24
 
 ### Added
@@ -699,7 +721,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.22.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.23.0...main
+[0.23.0]: https://github.com/henriok/PlanetKit/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/henriok/PlanetKit/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/henriok/PlanetKit/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/henriok/PlanetKit/compare/v0.20.0...v0.21.0
