@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.24.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.25.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -46,6 +46,17 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
   `BlackHoleRenderer`.
 - System view: the central point flashes with `pulseIntensity` on
   `variabilityTime`. QuickLook shows a lone neutron star as the close-up.
+
+## Nebulae (#73, #111)
+
+- `PlanetSystem.nebula` (`Nebula`: shape, centre, radius, thickness, axis,
+  line strengths, turbulence, expansion, age). Version 4 files.
+- Presets: `PlanetSystem.ringNebula`, `.helixNebula`, `.catsEyeNebula`,
+  `.butterflyNebula`, `.cassiopeiaA`, `.veilNebula`, `.crabNebula` (with
+  the Crab pulsar in `neutronStar`); `Nebula.allPresets`.
+- Close-up: `NebulaRenderer` (`nebula`, `yaw`, `pitch`, `distance`,
+  `steps`). The gas is light years across, so the system view draws only
+  the central star; open the nebula renderer for the gas.
 
 ## Close binaries (#113)
 
