@@ -9,7 +9,7 @@ import simd
 public enum SurfaceDetail: String, Sendable, CaseIterable {
     /// Per-pixel roads and city lights at every distance (the default).
     case full
-    /// Far patches without per-pixel roads and city lights: about 15 % faster from orbit.
+    /// Far patches without per-pixel roads and city lights: about 11 % faster from orbit.
     case low
 }
 
