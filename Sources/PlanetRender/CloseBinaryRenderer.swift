@@ -28,7 +28,10 @@ struct CBGPUParams {
     var diskInner: Float = 0
     var streamCount: Int32 = 0
     var streamWidth: Float = 0.02
-    var pad0: Float = 0
+    var crossRadius2: Float = 0.64
+    var orbitAngle: Float = 0
+    var hotSpot = SIMD3<Float>(0, 0, 0)
+    var pad1: Float = 0
 }
 
 /// Close-up of a close binary (#113): Roche-shaped stars, contact
@@ -81,6 +84,7 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
         p.q = Float(b.massRatio)
         p.omega1 = Float(shape.primary); p.omega2 = Float(shape.secondary)
         p.l1 = Float(shape.l1); p.xMin = Float(shape.xMin); p.xMax = Float(shape.xMax)
+        p.crossRadius2 = Float(shape.crossRadius * shape.crossRadius)
         let rp1 = b.polarRadius(potential: shape.primary, secondary: false)
         let rp2 = b.polarRadius(potential: shape.secondary, secondary: true)
         p.g1 = Float(simd_length(b.potentialGradient(SIMD3(0, 0, rp1))))
@@ -103,6 +107,7 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
         }
         p.streamCount = Int32(stream.count)
         p.streamWidth = Float(0.012 + 0.02 * b.massRatio)
+        if let end = path.last, p.diskOuter > 0 { p.hotSpot = SIMD3<Float>(Float(end.x), Float(end.y), 0) }
         cache = (p, stream)
         return (p, stream)
     }
@@ -121,6 +126,7 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
         let view = lookAt(eye: SIMD3<Float>(eye), target: SIMD3<Float>(centre), up: SIMD3<Float>(up))
         p.invViewProj = (proj * view).inverse
         p.camPos = SIMD3<Float>(eye)
+        p.orbitAngle = Float(a)
         p.time = Float(time.truncatingRemainder(dividingBy: 10_000))
         p.exposure = presentation.exposureScale
         return (p, stream)

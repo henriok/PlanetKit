@@ -26,7 +26,10 @@ struct CBParams {
     float diskInner;
     int streamCount;
     float streamWidth;
-    float pad0;
+    float crossRadius2;     // squared bound on distance from the x axis (#123)
+    float orbitAngle;       // co-rotating → inertial: rotate by +angle about z
+    float3 hotSpot;         // stream impact on the disk rim (w unused)
+    float pad1;
 };
 
 struct CBStreamPoint { float4 p; };   // xyz, w = 0 at L1 … 1 at the end
@@ -54,7 +57,7 @@ inline float3 cbGradient(float3 p, float q) {
 
 // Signed "inside" measure: > 0 inside a star.
 inline float cbInside(float3 p, constant CBParams &P) {
-    if (p.x < P.xMin || p.x > P.xMax || p.y * p.y + p.z * p.z > 0.64) return -1.0;
+    if (p.x < P.xMin || p.x > P.xMax || p.y * p.y + p.z * p.z > P.crossRadius2) return -1.0;
     return cbPotential(p, P.q) - (p.x < P.l1 ? P.omega1 : P.omega2);
 }
 
@@ -103,6 +106,21 @@ fragment float4 cbFragment(CBOut in [[stage_in]], constant CBParams &P [[buffer(
             float3 p = ro + rd * t;
             if (P.streamCount > 1 && abs(p.z) < 0.15) {
                 acc += trans * cbStream(p, stream, P.streamCount, P.streamWidth) * dt * 6.0;
+                // Hot spot where the stream strikes the disk rim (#123).
+                if (P.diskOuter > 0.0) {
+                    float hs = length_squared(p - P.hotSpot);
+                    float hw = P.streamWidth * 2.5;
+                    acc += trans * float3(1.0, 0.92, 0.8) * exp(-hs / (hw * hw)) * dt * 30.0;
+                }
+            }
+            // Thick disk rim: a glowing torus so the stream visibly meets it.
+            if (P.diskOuter > 0.0) {
+                float rr = length(p.xy);
+                float rimH = 0.03 + 0.25 * P.streamWidth;
+                float dr = (rr - P.diskOuter * 0.93) / (P.diskOuter * 0.1);
+                float rim = exp(-dr * dr - (p.z * p.z) / (rimH * rimH));
+                acc += trans * float3(1.0, 0.8, 0.6) * rim * dt * 4.0;
+                trans *= exp(-rim * dt * 6.0);
             }
             float tn = t + dt;
             float3 pn = ro + rd * tn;
@@ -148,6 +166,9 @@ fragment float4 cbFragment(CBOut in [[stage_in]], constant CBParams &P [[buffer(
             t = tn;
         }
     }
-    acc += trans * cbStarfield(rd, P.time);
+    // The sky stays fixed: look the star field up in the inertial frame.
+    float ca = cos(P.orbitAngle), sa = sin(P.orbitAngle);
+    float3 rdI = float3(ca * rd.x - sa * rd.y, sa * rd.x + ca * rd.y, rd.z);
+    acc += trans * cbStarfield(rdI, P.time);
     return float4(acc * P.exposure, 1.0);
 }

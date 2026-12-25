@@ -55,4 +55,30 @@ import Testing
         }
         #expect(DocumentFact.rows(for: .wUrsaeMajoris).contains { $0.label == "Close binary" && $0.value.hasPrefix("Contact") })
     }
+
+    /// #123: far off the axis Ω rises again (centrifugal term); AW UMa had
+    /// spurious "inside" points between its envelope (r ≈ 0.64) and r = 0.8.
+    @Test func offAxisPointsAreNotInside() {
+        let aw = CloseBinary.awUMa, s = aw.shape
+        #expect(s.crossRadius > 0.63 && s.crossRadius < 0.72, "AW UMa cross radius \(s.crossRadius)")
+        var spurious = 0
+        for i in 0..<60 {
+            let x = s.xMin + (s.xMax - s.xMin) * Double(i) / 59
+            for r in stride(from: 0.7, through: 0.8, by: 0.01) where aw.inside(SIMD3(x, 0, r)) || aw.inside(SIMD3(x, r, 0)) {
+                spurious += 1
+            }
+        }
+        #expect(spurious == 0)
+        // The envelope itself is untouched: the neck and the stars' centres.
+        #expect(aw.inside(SIMD3(aw.lagrangeX(1), 0, 0)) && aw.inside(SIMD3(0, 0, 0.3)))
+    }
+
+    @Test func lightCurveIsCached() {
+        var b = CloseBinary.spica
+        b.inclinationDeg = 61.5          // a key no other test uses
+        #expect(!b.hasCachedLightCurve(samples: 12, grid: 12))
+        let a = b.lightCurve(samples: 12, grid: 12)
+        #expect(b.hasCachedLightCurve(samples: 12, grid: 12))
+        #expect(b.lightCurve(samples: 12, grid: 12) == a)
+    }
 }

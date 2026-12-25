@@ -11,9 +11,14 @@ public struct RocheShape: Sendable {
     public let l1: Double
     public let xMin: Double
     public let xMax: Double
+    /// Bound on the distance from the x axis: a little beyond the widest
+    /// cross-section of the stars. The centrifugal term lifts Ω above the
+    /// surface value again far off the axis (AW UMa from r ≈ 0.8), so points
+    /// out there are not inside although their potential says so (#123).
+    public let crossRadius: Double
 
     public func contains(_ p: SIMD3<Double>) -> Bool {
-        guard p.x > xMin, p.x < xMax, p.y * p.y + p.z * p.z < 0.64 else { return false }
+        guard p.x > xMin, p.x < xMax, p.y * p.y + p.z * p.z < crossRadius * crossRadius else { return false }
         return binary.potential(p) >= (p.x < l1 ? primary : secondary)
     }
 }
@@ -55,8 +60,34 @@ public extension CloseBinary {
     /// Precomputed surface potentials and bounds (cheap repeated tests).
     var shape: RocheShape {
         let s = surfacePotentials
-        return RocheShape(binary: self, primary: s.primary, secondary: s.secondary,
-                          l1: lagrangeX(1), xMin: lagrangeX(3), xMax: lagrangeX(2))
+        let l1 = lagrangeX(1), xMin = lagrangeX(3), xMax = lagrangeX(2)
+        return RocheShape(binary: self, primary: s.primary, secondary: s.secondary, l1: l1, xMin: xMin, xMax: xMax,
+                          crossRadius: min(1.05 * envelopeCrossRadius(s, l1: l1, xMin: xMin, xMax: xMax) + 0.01, 0.8))
+    }
+
+    /// Widest distance from the x axis of the connected star surfaces:
+    /// marched outward from the axis, so the far-off-axis region where Ω
+    /// rises again is never reached.
+    private func envelopeCrossRadius(_ s: (primary: Double, secondary: Double), l1: Double,
+                                     xMin: Double, xMax: Double) -> Double {
+        var widest = 0.0
+        let n = 48
+        for i in 0..<n {
+            let x = xMin + (xMax - xMin) * (Double(i) + 0.5) / Double(n)
+            let omega = x < l1 ? s.primary : s.secondary
+            guard potential(SIMD3(x, 0, 0)) >= omega else { continue }
+            for k in 0...4 {
+                let a = Double(k) * .pi / 8, dir = SIMD3(0, cos(a), sin(a))
+                var lo = 0.0, hi = 0.005
+                while hi < 0.8 && potential(SIMD3(x, 0, 0) + dir * hi) >= omega { lo = hi; hi += 0.005 }
+                for _ in 0..<12 {
+                    let m = (lo + hi) / 2
+                    if potential(SIMD3(x, 0, 0) + dir * m) >= omega { lo = m } else { hi = m }
+                }
+                widest = max(widest, lo)
+            }
+        }
+        return widest
     }
 
     /// Phase 0 … 1 at `seconds` (one orbit per `displayCycleSeconds`).
@@ -133,11 +164,43 @@ public extension CloseBinary {
         return sum
     }
 
-    /// Light curve over one orbit, normalised to its maximum.
+    /// Light curve over one orbit, normalised to its maximum. Results are
+    /// cached per binary and settings for the process (#123): the raster
+    /// costs 0.05 s in release and seconds in debug builds.
     func lightCurve(samples: Int = 64, grid: Int = 40) -> [Double] {
-        let n = max(samples, 4)
+        let key = LightCurveCache.Key(binary: self, samples: max(samples, 4), grid: grid)
+        if let hit = LightCurveCache.shared.get(key) { return hit }
+        let n = key.samples
         let raw = (0..<n).map { rawFlux(phase: Double($0) / Double(n), grid: grid) }
         let peak = max(raw.max() ?? 1, 1e-12)
-        return raw.map { $0 / peak }
+        let curve = raw.map { $0 / peak }
+        LightCurveCache.shared.put(key, curve)
+        return curve
+    }
+
+    /// Whether `lightCurve(samples:grid:)` is already cached (hosts can
+    /// compute it off the main thread first, for example in a `Task.detached`).
+    func hasCachedLightCurve(samples: Int = 64, grid: Int = 40) -> Bool {
+        LightCurveCache.shared.get(.init(binary: self, samples: max(samples, 4), grid: grid)) != nil
+    }
+}
+
+/// Process-wide light-curve memo (small: a handful of binaries per session).
+final class LightCurveCache: @unchecked Sendable {
+    struct Key: Hashable {
+        let binary: CloseBinary
+        let samples: Int
+        let grid: Int
+    }
+    static let shared = LightCurveCache()
+    private let lock = NSLock()
+    private var curves: [Key: [Double]] = [:]
+
+    func get(_ key: Key) -> [Double]? { lock.lock(); defer { lock.unlock() }; return curves[key] }
+
+    func put(_ key: Key, _ curve: [Double]) {
+        lock.lock(); defer { lock.unlock() }
+        if curves.count >= 64 { curves.removeAll() }
+        curves[key] = curve
     }
 }

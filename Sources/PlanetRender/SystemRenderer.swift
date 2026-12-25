@@ -64,10 +64,24 @@ struct SysBody {
 @MainActor
 public final class SystemRenderer: NSObject, MTKViewDelegate {
     public private(set) var system: PlanetSystem {
-        didSet { orbitCache = nil; binaryCurve = nil }
+        didSet { orbitCache = nil; binaryCurve = nil; warmBinaryCurve() }
     }
     /// Close-binary light curve (#113), computed once per system.
     var binaryCurve: [Double]?
+    static let binaryCurveSamples = 48, binaryCurveGrid = 24
+
+    /// Builds the close-binary light curve off the main thread (#123); the
+    /// star's point stays steady until it is ready.
+    func warmBinaryCurve() {
+        guard let cb = system.closeBinary else { return }
+        let n = Self.binaryCurveSamples, g = Self.binaryCurveGrid
+        if cb.hasCachedLightCurve(samples: n, grid: g) { binaryCurve = cb.lightCurve(samples: n, grid: g); return }
+        Task { @MainActor [weak self] in
+            let curve = await Task.detached(priority: .userInitiated) { cb.lightCurve(samples: n, grid: g) }.value
+            guard let self, self.system.closeBinary == cb else { return }
+            self.binaryCurve = curve
+        }
+    }
     public private(set) var summaries: [PlanetSummary] = []
     public var camera = SystemCamera()
     /// Simulated time in years; advanced by `yearsPerSecond` each frame.

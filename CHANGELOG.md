@@ -44,6 +44,27 @@ Depend on PlanetKit with `from: "0.5.0"`.
   Close cloud patches (`liveWeatherNear`) keep their cached clouds, so
   moving weather costs about +1.5 ms from orbit and +2 ms in low flight at
   2560 × 1600 on M1. Ground cloud shadows are still cached with the patch.
+- `NebulaRenderer.quality` (#123): `.full` (default), `.balanced`, `.fast`
+  (half-resolution march, 72 steps, upsampled), like `BlackHoleQuality`.
+  `.fast` renders the Ring Nebula at 960 × 600 in 12.7 ms instead of 49.8 ms
+  with a mean ΔE of 0.4.
+- `CloseBinary.lightCurve` is cached per binary and settings for the
+  process, and `hasCachedLightCurve` tells whether it is ready (#123).
+  `SystemRenderer` builds the curve in the background when a system with a
+  close binary is loaded instead of on the main thread in the first frame.
+
+### Fixed
+
+- Close binaries (#123), as reported by PlanetGen:
+  - The star field no longer turns with the orbit; it is looked up in the
+    inertial frame while the pair turns.
+  - AW UMa lost its floating arcs of circles. Far off the axis the
+    centrifugal term lifts the Roche potential above the surface value
+    again; inside tests are now clipped to just beyond the real envelope
+    (`RocheShape.crossRadius`, 0.68 for AW UMa) instead of a fixed 0.8.
+  - β Lyrae: the stream ends in a hot spot on a thickened, glowing disk
+    rim, so it visibly joins the disk.
+
 ## [0.28.0] - 2026-12-25
 
 ### Added

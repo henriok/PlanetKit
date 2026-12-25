@@ -9,7 +9,7 @@ import simd
 ///
 /// Frame: separation a = 1, primary (mass 1) at the origin, secondary
 /// (mass q) at +x, orbit in the x–y plane, rotation about +z.
-public struct CloseBinary: Codable, Sendable, Equatable {
+public struct CloseBinary: Codable, Sendable, Hashable {
     public enum Kind: String, Codable, Sendable, CaseIterable { case detached, semiDetached, contact }
 
     public var kind: Kind

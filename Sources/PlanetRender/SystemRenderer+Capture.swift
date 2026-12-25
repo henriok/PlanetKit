@@ -8,6 +8,10 @@ extension SystemRenderer {
     /// Renders one frame offscreen and returns it with the average GPU time
     /// of `frames` frames in ms (tests, screenshots, self-test).
     public func capture(width: Int, height: Int, frames: Int = 1) throws -> (image: CGImage, gpuMs: Double) {
+        // Offscreen frames are deterministic: no waiting for the background curve.
+        if binaryCurve == nil, let cb = system.closeBinary {
+            binaryCurve = cb.lightCurve(samples: Self.binaryCurveSamples, grid: Self.binaryCurveGrid)
+        }
         if offscreenPSO == nil {
             offscreenPSO = try SystemPipelines(device: device, library: library, color: hdrSceneFormat, depth: .depth32Float,
                                                samples: Self.sceneSamples)

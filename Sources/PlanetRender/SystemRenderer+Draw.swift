@@ -166,11 +166,15 @@ extension SystemRenderer {
         if system.isHierarchical { buildOrbits() }
         if let cb = system.closeBinary {
             // #113: the star's point follows the binary's light curve.
-            let curve = binaryCurve ?? cb.lightCurve(samples: 48, grid: 24)
-            binaryCurve = curve
-            let x = cb.phase(seconds: variabilityTime) * Double(curve.count)
-            let i = Int(x) % curve.count, f = x - x.rounded(.down)
-            frame.starFlux = Float(curve[i] * (1 - f) + curve[(i + 1) % curve.count] * f)
+            // Built in the background (`warmBinaryCurve`); steady until then.
+            if binaryCurve == nil, cb.hasCachedLightCurve(samples: Self.binaryCurveSamples, grid: Self.binaryCurveGrid) {
+                binaryCurve = cb.lightCurve(samples: Self.binaryCurveSamples, grid: Self.binaryCurveGrid)
+            }
+            if let curve = binaryCurve, !curve.isEmpty {
+                let x = cb.phase(seconds: variabilityTime) * Double(curve.count)
+                let i = Int(x) % curve.count, f = x - x.rounded(.down)
+                frame.starFlux = Float(curve[i] * (1 - f) + curve[(i + 1) % curve.count] * f)
+            }
         }
         if let d = system.protoplanetaryDisk {
             // #114: T Tauri accretion flicker.
