@@ -20,6 +20,16 @@ Depend on PlanetKit with `from: "0.5.0"`.
   one pixel of slack at sharp edges). Re-record with `RECORD_GOLDEN=1`.
   `GALLERY=1 planet-shots <dir>` writes a browsable gallery that marks the
   scenes that changed.
+
+### Changed
+
+- Faster Earth-like planets from afar (#100), with identical images. Patches
+  far enough away that every pixel is wider than ~0.8 km are drawn with a
+  surface shader that has the city fabric and the exact road search compiled
+  out (a function constant). City zones come from a cheap path there, and
+  city-light texture octaves that the pixel cannot resolve are skipped. On an
+  M1 at 2560 × 1600: orbit 26.8 → 25.6 ms, low flight 56.6 → 54.2 ms, city
+  48.3 → 46.0 ms, coast 41.1 → 40.3 ms. All are pixel-identical to 0.28.0.
 ## [0.28.0] - 2026-12-25
 
 ### Added
