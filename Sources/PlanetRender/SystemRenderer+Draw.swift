@@ -222,6 +222,7 @@ extension SystemRenderer {
             }
         }
         encodeBelts(enc, pso: pso)
+        encodeComets(enc, pso: pso)
         encodeHabitableMarkers(enc, pso: pso, size: size)
         // Tiny bodies: a faint screen-space ring keeps them findable without
         // inflating their sphere (#36).

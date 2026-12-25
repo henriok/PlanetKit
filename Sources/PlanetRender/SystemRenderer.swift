@@ -360,7 +360,9 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public func frameSystem() {
         focusedBarycentre = nil
         let outer = (system.bodies.map { SystemLayout.orbitRadius(au: system.heliocentricAU(of: $0)) }
-                     + system.belts.map { SystemLayout.orbitRadius(au: $0.outerAU) }).max() ?? 10
+                     + system.belts.map { SystemLayout.orbitRadius(au: $0.outerAU) }
+                     // Comets (#115): their active inner arc, not the far aphelion.
+                     + system.comets.map { SystemLayout.orbitRadius(au: min(max($0.perihelionAU * 4, 3), 30)) }).max() ?? 10
         camera.distance = outer * 2.1
         focus = nil
     }

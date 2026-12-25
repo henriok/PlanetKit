@@ -10,6 +10,20 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-25
+
+### Added
+
+- Comets (#115): `Comet` on eccentric, inclined orbits
+  (`PlanetSystem.comets`). In the system view each comet has a coma, a
+  straight blue ion tail pointing directly away from the star and a curved
+  yellowish dust tail lagging along the orbit. Both tails grow towards
+  perihelion and fade far out. Activity switches on later around a dimmer
+  star. Faint orbit lines are drawn, and framing covers the active inner
+  arc. Presets: 1P/Halley, Hale–Bopp, a Kreutz sungrazer
+  (`PlanetSystem.solWithComets`). Files with comets are `.planetsystem`
+  version 4; systems without keep their earlier version.
+
 ## [0.27.0] - 2026-12-25
 
 ### Added
@@ -777,7 +791,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.27.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.28.0...main
+[0.28.0]: https://github.com/henriok/PlanetKit/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/henriok/PlanetKit/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/henriok/PlanetKit/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/henriok/PlanetKit/compare/v0.24.0...v0.25.0

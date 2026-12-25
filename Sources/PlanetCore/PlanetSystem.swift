@@ -39,6 +39,8 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var starWind: StarWind?
     /// Young star's protoplanetary disk (#114).
     public var protoplanetaryDisk: ProtoplanetaryDisk?
+    /// Comets on eccentric orbits (#115).
+    public var comets: [Comet] = []
     /// Asteroid belts, Kuiper belts and debris disks (#46). Additive: readers
     /// before 0.12 ignore the key and show the planets without belts.
     public var belts: [AsteroidBelt] = []
@@ -68,7 +70,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, neutronStar, closeBinary, nebula, starWind, protoplanetaryDisk, belts, variability
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, neutronStar, closeBinary, nebula, starWind, protoplanetaryDisk, comets, belts, variability
         case id, starName, starNorthPole, extensions
     }
 
@@ -94,6 +96,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         starWind = try c.decodeIfPresent(StarWind.self, forKey: .starWind)
         protoplanetaryDisk = try c.decodeIfPresent(ProtoplanetaryDisk.self, forKey: .protoplanetaryDisk)
         belts = try c.decodeIfPresent([AsteroidBelt].self, forKey: .belts) ?? []
+        comets = try c.decodeIfPresent([Comet].self, forKey: .comets) ?? []
         // A kind from a newer PlanetKit reads as a steady star rather than failing.
         variability = (try? c.decodeIfPresent(StarVariability.self, forKey: .variability)) ?? nil
         id = try c.decodeIfPresent(String.self, forKey: .id)
@@ -122,6 +125,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         try c.encodeIfPresent(starWind, forKey: .starWind)
         try c.encodeIfPresent(protoplanetaryDisk, forKey: .protoplanetaryDisk)
         if !belts.isEmpty { try c.encode(belts, forKey: .belts) }
+        if !comets.isEmpty { try c.encode(comets, forKey: .comets) }
         try c.encodeIfPresent(variability, forKey: .variability)
         try c.encodeIfPresent(id, forKey: .id)
         try c.encodeIfPresent(starName, forKey: .starName)
