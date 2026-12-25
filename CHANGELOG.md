@@ -10,6 +10,19 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-25
+
+### Added
+
+- Young stars with protoplanetary disks (#114): `ProtoplanetaryDisk`
+  (`PlanetSystem.protoplanetaryDisk`) and a new disk close-up. The disk is
+  flared and dusty, lit by its star, with a dark midplane, rings and gaps
+  cut by forming planets, a warm inner rim and bipolar jets with moving
+  knots. T Tauri stars flicker irregularly in both views. Presets: HL
+  Tauri (five gaps), TW Hydrae (face-on) and a transition disk with one
+  wide gap. QuickLook shows the disk; the files are `.planetsystem`
+  version 4.
+
 ## [0.26.0] - 2026-12-25
 
 ### Added
@@ -764,7 +777,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.26.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.27.0...main
+[0.27.0]: https://github.com/henriok/PlanetKit/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/henriok/PlanetKit/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/henriok/PlanetKit/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/henriok/PlanetKit/compare/v0.23.0...v0.24.0

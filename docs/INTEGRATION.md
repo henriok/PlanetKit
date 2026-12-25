@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.26.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.27.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -46,6 +46,14 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
   `BlackHoleRenderer`.
 - System view: the central point flashes with `pulseIntensity` on
   `variabilityTime`. QuickLook shows a lone neutron star as the close-up.
+
+## Young stars (#114)
+
+- `PlanetSystem.protoplanetaryDisk` (`ProtoplanetaryDisk`: radii, H/R,
+  flaring, gaps, inclination, dust colour, jets, flicker). Version 4.
+- Presets: `PlanetSystem.hlTauri`, `.twHydrae`, `.transitionDisk`.
+- Close-up: `ProtoplanetaryDiskRenderer` (`apply(_:)`, `yaw`, `pitch`,
+  `distance`, `steps`). The system view shows the flicker on the star.
 
 ## Massive stars (#112)
 

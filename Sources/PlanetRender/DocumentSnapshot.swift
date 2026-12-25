@@ -76,6 +76,15 @@ public enum DocumentSnapshot {
                               purpose: Purpose = .preview, device: MTLDevice? = nil) throws -> CGImage {
         let device = try device ?? defaultDevice()
         if let hole = system.blackHole { return try render(blackHole: hole, width: width, height: height, purpose: purpose, device: device) }
+        if system.protoplanetaryDisk != nil, system.bodies.isEmpty {
+            let r = try ProtoplanetaryDiskRenderer(device: device)
+            r.apply(system)
+            r.steps = purpose == .thumbnail ? 80 : 200
+            var p = r.presentation
+            p.bloomEnabled = purpose == .preview
+            r.presentation = p
+            return try r.capture(width: width, height: height)
+        }
         if let n = system.nebula, system.bodies.isEmpty {
             let r = try NebulaRenderer(device: device)
             r.nebula = n
