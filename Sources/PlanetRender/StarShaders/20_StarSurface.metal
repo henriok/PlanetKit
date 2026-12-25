@@ -232,6 +232,15 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
     } else {
         // Outside the limb: chromosphere rim, prominences, corona.
         float h = rimR - 1.0;
+        // Supergiant (#112): an uneven, lumpy limb from a few huge cells.
+        if (P.lumpy > 0.0) {
+            float ang = atan2(q.y, q.x);
+            float bump = P.lumpy * 0.09 * fbm(float3(cos(ang) * 2.5, sin(ang) * 2.5, P.seed + P.time * 0.01));
+            if (h < bump) {
+                float f = 1.0 - h / max(bump, 1e-4);
+                return float4(P.color * (0.18 + 0.25 * f) * (1.0 + 1.5 * P.outburst), 1.0);
+            }
+        }
         if (h > 0.0) {
             // Chromosphere: a thin rim (H-alpha-tinted), ~0.01 R.
             col += hAlpha * exp(-h / 0.012) * 1.6 * (0.4 + P.activity);
@@ -245,5 +254,19 @@ fragment float4 starSurfaceFragment(StarOut in [[stage_in]], constant StarParams
         col += hAlpha * promGlow * 3.0;
         if (P.cinematic == 1.0) col = cinematicHalo(q, rimR, normalize(closest), P, promGlow);
     }
+    // Winds (#112): an optically thick wind veils the disc (Wolf-Rayet stars
+    // show a soft glow, no sharp edge) and glows round it; dust outside.
+    if (P.windDensity > 0.0) {
+        float3 hue = mix(P.color, float3(0.75, 0.85, 1.0), 0.35);
+        bool onDisc = disc > 0.0 && tc > 0.0;
+        if (onDisc) {
+            float veil = 1.0 - exp(-P.windDensity * (1.0 + 0.6 * rimR * rimR));
+            col = mix(col, hue * 0.9 * (0.85 + 0.15 * (1.0 - rimR * rimR)), veil);
+        } else {
+            col += windGlow(rimR, q, P);
+        }
+    }
+    if (!(disc > 0.0 && tc > 0.0)) col += dustGlow(rimR, q, P) + pinwheelGlow(q, P);
+    col *= 1.0 + 1.5 * P.outburst;
     return float4(col, 1.0);
 }

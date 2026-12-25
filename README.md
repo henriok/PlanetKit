@@ -34,6 +34,8 @@ Galaxy Simulator.
   magnetar, a millisecond binary and PSR B1257+12 with its planets.
 - **Close binaries** on Roche equipotentials: contact pairs (W UMa),
   mass transfer with streams and disks (Algol, β Lyrae).
+- **Massive stars**: supergiants (Betelgeuse, Antares, Rigel), Wolf-Rayet
+  stars in their winds (WR 124, the WR 104 pinwheel) and Eta Carinae.
 - **Nebulae**: planetary nebulae (Ring, Helix, Cat's Eye, Butterfly) and
   supernova remnants (Cassiopeia A, Veil, Crab) in layered emission light.
 
@@ -55,7 +57,7 @@ Requires macOS 15 or later on Apple Silicon (Metal 3.2) and Swift 6.
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.25.0")
+.package(url: "https://github.com/henriok/PlanetKit.git", from: "0.26.0")
 ```
 
 ```swift

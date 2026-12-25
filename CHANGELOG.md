@@ -10,6 +10,20 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-25
+
+### Added
+
+- Massive stars (#112): a `supergiant` stellar stage and star winds
+  (`PlanetSystem.starWind`). Red supergiants get an uneven, lumpy limb and a
+  patchy dust envelope. Hot supergiants get a glowing wind. Wolf-Rayet
+  stars hide their core in an optically thick wind (a soft glow with no
+  sharp edge), and WR 104 winds a turning dust pinwheel. Luminous blue
+  variables flare in irregular outbursts in both views. Presets:
+  Betelgeuse, Antares, Rigel, WR 124 inside the M1-67 shell, WR 104, and
+  Eta Carinae inside the Homunculus (nebula presets `m167`, `homunculus`).
+  Files with a star wind are `.planetsystem` version 4.
+
 ## [0.25.0] - 2026-12-25
 
 ### Added
@@ -750,7 +764,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.25.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.26.0...main
+[0.26.0]: https://github.com/henriok/PlanetKit/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/henriok/PlanetKit/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/henriok/PlanetKit/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/henriok/PlanetKit/compare/v0.22.0...v0.23.0

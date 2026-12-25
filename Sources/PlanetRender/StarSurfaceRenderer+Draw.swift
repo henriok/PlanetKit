@@ -81,6 +81,16 @@ extension StarSurfaceRenderer {
             p.omega2 = Float(8.0 / 27.0 * w * w)
             p.gdMean = Float(surface.meanGravityDarkening)
         }
+        if let w = wind {
+            p.windDensity = Float(w.density)
+            p.windExtent = Float(w.extentRadii)
+            p.windSpeed = Float(min(max(w.terminalVelocityKmS / 2000, 0.05), 1.5))
+            p.dust = Float(w.dust)
+            p.pinwheel = w.pinwheel ? 1 : 0
+            p.pinwheelPeriod = Float(w.pinwheelPeriodSeconds)
+            p.lumpy = w.kind == .redSupergiant ? 1 : 0
+            p.outburst = Float(w.outburst(seconds: time))
+        }
         return p
     }
 

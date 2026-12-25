@@ -32,6 +32,14 @@ struct StarParams {
     float oblate;           // equatorial / polar radius (#112), 1 = round
     float omega2;           // Ω² Rp³ / GM of the Roche model, 0 = none
     float gdMean;           // disc-mean gravity darkening
+    float windDensity;      // wind optical depth (#112), 0 = none
+    float windExtent;       // visible wind / dust extent, star radii
+    float windSpeed;        // flow speed of the wind streaks
+    float dust;             // dust envelope or pinwheel strength
+    float pinwheel;         // 1 = WR 104 dust spiral
+    float pinwheelPeriod;   // display seconds per turn
+    float lumpy;            // uneven supergiant limb, 0 … 1
+    float outburst;         // LBV outburst brightness now, 0 … 1
 };
 
 // Fast rotator (#112): von Zeipel gravity darkening T/T_pole at latitude

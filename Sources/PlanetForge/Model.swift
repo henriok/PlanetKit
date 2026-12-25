@@ -26,7 +26,7 @@ public struct StarInput: Sendable, Equatable {
     public init(id: String, resolved s: ResolvedStar, spectralClass: String? = nil) {
         let stage: Stage = switch s.stage {
         case .mainSequence: .mainSequence
-        case .giant: .giant
+        case .giant, .supergiant: .giant
         case .whiteDwarf: .whiteDwarf
         }
         self.init(id: id, teffK: s.temperatureK, luminositySolar: s.luminositySolar, massSolar: s.massSolar,

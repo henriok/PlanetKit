@@ -19,6 +19,8 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     /// Variable star (#51): radius, temperature and surface brightness follow
     /// its cycle on `time` (one cycle per `displayCycleSeconds`). nil = steady.
     public var variability: StarVariability?
+    /// Supergiant dust, Wolf-Rayet and LBV wind (#112). nil = none.
+    public var wind: StarWind?
     /// Current state, nil for a steady star.
     public var starState: StarVariability.State? {
         variability.map { $0.state(phase: $0.displayPhase(seconds: time)) }
@@ -57,6 +59,9 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     public func apply(_ system: PlanetSystem, surface: StarSurface? = nil) {
         temperatureK = system.starTemperatureK
         variability = system.variability
+        wind = system.starWind
+        // Winds and dust reach well past the star: frame them.
+        if let w = system.starWind { camera.distanceRadii = max(camera.distanceRadii, min(w.extentRadii * 2.2, 40)) }
         // An eclipsing pair needs the camera outside the companion's orbit.
         if let v = system.variability, v.hasCompanion {
             camera.distanceRadii = max(camera.distanceRadii, v.separationRadii * 3)

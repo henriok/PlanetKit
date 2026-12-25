@@ -29,6 +29,14 @@ struct StarGPUParams {
     var oblate: Float = 1            // equatorial / polar radius (#112), 1 = round
     var omega2: Float = 0            // Ω² Rp³ / GM, 0 = no gravity darkening
     var gdMean: Float = 1            // disc-mean gravity darkening (brightness reference)
+    var windDensity: Float = 0       // #112 winds, see StarParams
+    var windExtent: Float = 3
+    var windSpeed: Float = 0.3
+    var dust: Float = 0
+    var pinwheel: Float = 0
+    var pinwheelPeriod: Float = 20
+    var lumpy: Float = 0
+    var outburst: Float = 0
 }
 
 /// Look of `StarSurfaceRenderer`.

@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.25.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.26.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -46,6 +46,17 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
   `BlackHoleRenderer`.
 - System view: the central point flashes with `pulseIntensity` on
   `variabilityTime`. QuickLook shows a lone neutron star as the close-up.
+
+## Massive stars (#112)
+
+- `StellarStage.supergiant` (catalogue values only, like giants; the
+  forge treats it as a giant). Compare stages with `==`; more may come.
+- `PlanetSystem.starWind` (`StarWind`: kind, density, extent, terminal
+  velocity, dust, pinwheel, outburst rate). Version 4 files.
+  `StarSurfaceRenderer.apply(_:)` picks it up and frames the wind.
+- Presets: `PlanetSystem.betelgeuseSupergiant`, `.antares`, `.rigel`,
+  `.wr124` (with `Nebula.m167`), `.wr104`, `.etaCarinae` (with
+  `Nebula.homunculus`); `PlanetSystem.massiveStarPresets`.
 
 ## Nebulae (#73, #111)
 

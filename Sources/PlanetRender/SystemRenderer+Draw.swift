@@ -172,6 +172,10 @@ extension SystemRenderer {
             let i = Int(x) % curve.count, f = x - x.rounded(.down)
             frame.starFlux = Float(curve[i] * (1 - f) + curve[(i + 1) % curve.count] * f)
         }
+        if let w = system.starWind, w.outburstRate > 0 {
+            // #112: luminous blue variable outbursts brighten the star.
+            frame.starFlux *= Float(w.fluxFactor(seconds: variabilityTime))
+        }
         if let ns = system.neutronStar {
             // #75: the central point flashes with the pulse; a faint steady
             // glow remains between pulses. Planets keep steady light.
