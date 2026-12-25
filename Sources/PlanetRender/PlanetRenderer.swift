@@ -5,6 +5,14 @@ import simd
 
 /// Renders one planet in view 2. Thread model: patch selection on the render
 /// thread, patch generation on a separate GPU queue, drawing on the main queue.
+/// Surface detail level for patches seen from afar (#100, #90).
+public enum SurfaceDetail: String, Sendable, CaseIterable {
+    /// Per-pixel roads and city lights at every distance (the default).
+    case full
+    /// Far patches without per-pixel roads and city lights: about 15 % faster from orbit.
+    case low
+}
+
 @MainActor
 public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var spec: PlanetSpec { didSet { specChanged(old: oldValue) } }
@@ -17,6 +25,11 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     /// Cloud patches closer than this (planet radii) keep their cached clouds;
     /// moving weather fades in out to twice the distance (#62).
     public var liveWeatherNear: Double = 0.05
+    /// Surface detail from afar (#100). `.low` also drops the per-pixel road
+    /// line and per-pixel city lights on patches whose pixels are wider than
+    /// ~0.8 km: faster, but roads then show only as night light strings and
+    /// cities as a smooth glow. Close patches always get full detail.
+    public var surfaceDetail = SurfaceDetail.full
     /// Geometry density: target on-screen size of one grid cell in pixels.
     public var pixelsPerCell: Double = 3.0
     /// Adaptive multiplier on pixelsPerCell (1 = full detail) driven by GPU time.

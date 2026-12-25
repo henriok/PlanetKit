@@ -6,6 +6,8 @@ struct Pipelines {
     let surface: MTLRenderPipelineState
     /// The surface without street-level detail (#100), for patches seen from afar.
     let surfaceFar: MTLRenderPipelineState
+    /// `surfaceFar` without per-pixel roads and city lights (`SurfaceDetail.low`).
+    let surfaceLow: MTLRenderPipelineState
     let cloud: MTLRenderPipelineState
     let atmosphere: MTLRenderPipelineState
     let ring: MTLRenderPipelineState
@@ -52,14 +54,16 @@ struct Pipelines {
             return try device.makeRenderPipelineState(descriptor: d)
         }
         // The surface is specialised (#100): street detail on near, off far away.
-        func streetDetail(_ on: Bool) -> MTLFunctionConstantValues {
+        func streetDetail(_ on: Bool, low: Bool = false) -> MTLFunctionConstantValues {
             let c = MTLFunctionConstantValues()
-            var v = on
+            var v = on, l = low
             c.setConstantValue(&v, type: .bool, index: 0)
+            c.setConstantValue(&l, type: .bool, index: 1)
             return c
         }
         surface = try make("surfaceVertex", "surfaceFragment", blend: .opaque, constants: streetDetail(true))
         surfaceFar = try make("surfaceVertex", "surfaceFragment", blend: .opaque, constants: streetDetail(false))
+        surfaceLow = try make("surfaceVertex", "surfaceFragment", blend: .opaque, constants: streetDetail(false, low: true))
         cloud = try make("cloudPatchVertex", "shellFragment", blend: .premultiplied)
         atmosphere = try make("atmoVertex", "atmoFragment", blend: .additive)
         ring = try make("ringVertex", "ringFragment", blend: .premultiplied)

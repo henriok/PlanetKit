@@ -163,6 +163,11 @@ inline CityContext cityContext(float3 ld, float urban, float trunk, float down, 
 // compiling them out there frees registers for the rest of the shader.
 constant bool kStreetDetailFC [[function_constant(0)]];
 constant bool kStreetDetail = is_function_constant_defined(kStreetDetailFC) ? kStreetDetailFC : true;
+// Low surface detail (#100, #90 quality ladder): far patches also drop the
+// per-pixel road line and per-pixel city lights. Roads then show only as
+// the per-vertex light strings at night, cities as a smooth glow.
+constant bool kLowDetailFC [[function_constant(1)]];
+constant bool kLowDetail = is_function_constant_defined(kLowDetailFC) ? kLowDetailFC : false;
 
 // Zones from the city context alone (downtown, industry, suburb). Industry
 // gathers along trunk roads and at ports, away from the centre; suburbs
@@ -401,14 +406,14 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
                 float3 city = base * cf.rgb;
                 city = mix(city, float3(0.09, 0.09, 0.095), cf.w * 0.8);   // asphalt streets
                 albedo = mix(albedo, city, u);
-            } else {
+            } else if (!kLowDetail) {
                 zones = cityZones(faceCoords(ld) * P.radiusKm, in.downtown, in.urban, in.trunk, in.port, sd);
             }
             g *= 1.0 - u; cav *= 1.0 - u;
         }
         // Trunk roads: dark asphalt with pale verges outside cities; flat
         // (no relief under the carriageway); bridges a lighter concrete deck.
-        if (P.population > 0.001) {
+        if (!kLowDetail && P.population > 0.001) {
             float2 rc = roadCover(ld, in.road, footprint, in.spacing, F, P.fieldN, P.radiusKm, sd);
             roadCov = rc.x;
             if (rc.x > 0.0) {
@@ -497,7 +502,7 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
         // pixel footprint, so edges stay crisp from orbit without shimmer.
         float pop = 0.4 + 0.6 * P.population;
         float urbanPx = in.urban;
-        if (in.urban > 0.002 && in.urban < 0.998 && P.fieldN > 0) {
+        if (!kLowDetail && in.urban > 0.002 && in.urban < 0.998 && P.fieldN > 0) {
             float cellRad = 2.0 / float(P.fieldN);
             float3 q = ldN / cellRad * 1.8 + P.seedOffset + 21.0;
             float fine = 0.0, amp = 0.5, lambda = cellRad / 1.8;
@@ -512,7 +517,11 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
             // Slope of smoothstep(0.15, 0.6, x) at the edge, times the sprawl weight.
             urbanPx = saturate(in.urban + fine * 0.25 * 3.3 * (1.0 - abs(in.urban * 2.0 - 1.0)));
         }
-        float city = cityLights(ldN, urbanPx, in.trunk, zones, fabVis, fabStreet, footN, P.radiusKm, P.seedOffset * 3.1);
+        // Low detail: the built-up share alone, as cityLights gives it without
+        // zones and light pools.
+        float city = kLowDetail
+            ? smoothstep(0.02, 0.5, urbanPx) * urbanPx * (0.4 + 0.8 * urbanPx) * mix(1.0, 1.6, smoothstep(0.25, 0.7, in.downtown))
+            : cityLights(ldN, urbanPx, in.trunk, zones, fabVis, fabStreet, footN, P.radiusKm, P.seedOffset * 3.1);
         col += lc * (max(in.lights, 0.0) + city * pop) * night * 0.9;
     }
     // Water mirrors the lit shore and city rivers: a soft reflection of the
