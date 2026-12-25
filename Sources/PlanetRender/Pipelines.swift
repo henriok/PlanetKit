@@ -4,6 +4,8 @@ import MetalKit
 /// Render and compute pipeline states.
 struct Pipelines {
     let surface: MTLRenderPipelineState
+    /// The surface without street-level detail (#100), for patches seen from afar.
+    let surfaceFar: MTLRenderPipelineState
     let cloud: MTLRenderPipelineState
     let atmosphere: MTLRenderPipelineState
     let ring: MTLRenderPipelineState
@@ -23,10 +25,11 @@ struct Pipelines {
     }
 
     init(device: MTLDevice, library: MTLLibrary, colorFormat: MTLPixelFormat, depthFormat: MTLPixelFormat, sampleCount: Int) throws {
-        func make(_ v: String, _ f: String, blend: Blend) throws -> MTLRenderPipelineState {
+        func make(_ v: String, _ f: String, blend: Blend, constants: MTLFunctionConstantValues? = nil) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
             d.vertexFunction = library.makeFunction(name: v)
-            d.fragmentFunction = library.makeFunction(name: f)
+            d.fragmentFunction = try constants.map { try library.makeFunction(name: f, constantValues: $0) }
+                ?? library.makeFunction(name: f)
             d.colorAttachments[0].pixelFormat = colorFormat
             d.depthAttachmentPixelFormat = depthFormat
             d.rasterSampleCount = sampleCount
@@ -48,7 +51,15 @@ struct Pipelines {
             }
             return try device.makeRenderPipelineState(descriptor: d)
         }
-        surface = try make("surfaceVertex", "surfaceFragment", blend: .opaque)
+        // The surface is specialised (#100): street detail on near, off far away.
+        func streetDetail(_ on: Bool) -> MTLFunctionConstantValues {
+            let c = MTLFunctionConstantValues()
+            var v = on
+            c.setConstantValue(&v, type: .bool, index: 0)
+            return c
+        }
+        surface = try make("surfaceVertex", "surfaceFragment", blend: .opaque, constants: streetDetail(true))
+        surfaceFar = try make("surfaceVertex", "surfaceFragment", blend: .opaque, constants: streetDetail(false))
         cloud = try make("cloudPatchVertex", "shellFragment", blend: .premultiplied)
         atmosphere = try make("atmoVertex", "atmoFragment", blend: .additive)
         ring = try make("ringVertex", "ringFragment", blend: .premultiplied)

@@ -194,7 +194,18 @@ extension PlanetRenderer {
         enc.setFragmentBuffer(fieldBuffer, offset: 0, index: 2)
         // Front to back (finest, nearest patches first), so early depth testing skips
         // the expensive surface shading of everything hidden behind them.
+        // Street detail (#100): a patch whose nearest point is so far that every
+        // pixel is wider than ~0.8 km uses the pipeline without city fabric and
+        // the exact road search; both are invisible at that size. Conservative:
+        // the shader's footprint is never smaller than distance × pixel angle.
+        let pixelAngle = 2 * tan(halfFov) / Double(max(size.height, 1))
+        var bound = pipelines.surface
         for (key, entry) in drawn.sorted(by: { $0.0.depth > $1.0.depth }) {
+            let reach = 1.6 / Double(1 << key.depth) + Double(mountainScale) * 0.02
+            let nearest = max(simd_length(rotD * entry.centre - camPos) - reach, 0)
+            let pso = spec.population > 0.001 && nearest * pixelAngle * spec.radiusKm > 0.8
+                ? pipelines.surfaceFar : pipelines.surface
+            if pso !== bound { enc.setRenderPipelineState(pso); bound = pso }
             // Patch centre rotated and offset in doubles, then rounded once to float.
             var d = GPUDrawPatch(centreRel: SIMD3<Float>(rotD * entry.centre - camPos),
                                  centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth),

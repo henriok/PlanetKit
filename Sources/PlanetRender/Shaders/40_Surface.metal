@@ -157,6 +157,28 @@ inline CityContext cityContext(float3 ld, float urban, float trunk, float down, 
     c.cold = smoothstep(4.0, -4.0, s.temperature);
     return c;
 }
+// Street-level detail (#100): city fabric and the exact road search. The
+// renderer builds a second surface pipeline with this off for patches whose
+// pixels are all wider than ~0.8 km, where both contribute exactly nothing;
+// compiling them out there frees registers for the rest of the shader.
+constant bool kStreetDetailFC [[function_constant(0)]];
+constant bool kStreetDetail = is_function_constant_defined(kStreetDetailFC) ? kStreetDetailFC : true;
+
+// Zones from the city context alone (downtown, industry, suburb). Industry
+// gathers along trunk roads and at ports, away from the centre; suburbs
+// where the built-up share thins out. `g` is km in the face plane.
+inline float3 cityZones(float2 g, float core, float urban, float trunk, float coast, float3 sd) {
+    float down = smoothstep(0.25, 0.7, core);
+    float indNoise = smoothstep(0.15, 0.45, gnoise(float3(g / 3.0, sd.x + 3.0)) * 0.6 + trunk * 0.3 + coast * 0.45);
+    float industrial = indNoise * (1.0 - down) * smoothstep(0.12, 0.35, urban);
+    float suburb = (1.0 - smoothstep(0.2, 0.55, urban)) * (1.0 - industrial) * (1.0 - down);
+    return float3(down, industrial, suburb);
+}
+
+// Widest street grid (arterials, km). A pixel wider than half of it shows
+// no fabric at all (`cityFabric` fades each grid in from 2 px per block).
+constant float kMaxArterialKm = 1.4;
+
 // City fabric: blocks separated by streets at two scales (arterials and
 // local streets), each block a roof tone. Character from `CityContext`:
 //  - downtown: tight blocks, pale concrete and glass, almost no green, one
@@ -185,15 +207,11 @@ inline float4 cityFabric(float3 ld, CityContext cx, float footprint, float radiu
         warp = float2(gnoise(float3(g * 0.8, sd.z)), gnoise(float3(g * 0.8 + 11.0, sd.z))) * cx.steep * 0.4;
     float ca = cos(ang), sa = sin(ang);
     float2 p = float2(g.x * ca - g.y * sa, g.x * sa + g.y * ca) + warp;
-    // Zones. Industry gathers along trunk roads and at ports, away from the
-    // centre; suburbs where the built-up share thins out.
-    float indNoise = smoothstep(0.15, 0.45, gnoise(float3(g / 3.0, sd.x + 3.0)) * 0.6 + cx.trunk * 0.3 + cx.coast * 0.45);
-    float industrial = indNoise * (1.0 - down) * smoothstep(0.12, 0.35, cx.urban);
-    float suburb = (1.0 - smoothstep(0.2, 0.55, cx.urban)) * (1.0 - industrial) * (1.0 - down);
-    zones = float3(down, industrial, suburb);
+    zones = cityZones(g, cx.core, cx.urban, cx.trunk, cx.coast, sd);
+    float industrial = zones.y, suburb = zones.z;
     // Block sizes: downtown 110 m, inner 220 m, suburb 300 m, industry 550 m.
     float blockKm = mix(mix(mix(0.22, 0.30, suburb), 0.55, industrial), 0.11, down);
-    float arterialKm = mix(1.4, 0.9, down);
+    float arterialKm = mix(kMaxArterialKm, 0.9, down);
     // Green share per block: forest towns are leafy, deserts bare.
     float green = mix(mix(0.22, 0.65, suburb), 0.04, down) * (1.0 - industrial * 0.8);
     green = saturate(green * mix(1.0, 1.6, cx.green) * mix(1.0, 0.15, cx.arid));
@@ -265,14 +283,14 @@ inline float2 roadCover(float3 ld, float vertexDist, float footprint, float spac
     // Distance LOD (#100): from afar (pixels wider than ~0.6 km) the
     // interpolated vertex distance draws the network as soft lines, as before
     // 0.16, and skips the exact search; it fades to the exact road below that.
-    float exactW = 1.0 - smoothstep(0.3, 0.6, pxKm);
+    float exactW = kStreetDetail ? 1.0 - smoothstep(0.3, 0.6, pxKm) : 0.0;
     float d = exactW > 0.0 ? mix(vertexDist, roadDistance(ld, F, n, sd), exactW) : vertexDist;
     float cov = 1.0 - smoothstep(halfU - aa, halfU + aa, d);
     // Sub-pixel roads fade with width / pixel, but keep a faint floor so the
     // network still reads as thin lines from afar (cuts, verges, traffic).
     cov *= saturate(halfKm * 2.0 / pxKm * 1.5 + 0.4);
     float bridge = 0.0;
-    if (cov > 0.01) {
+    if (kStreetDetail && cov > 0.01) {
         FieldSample s = sampleField(ld, F, n);
         bridge = smoothstep(0.35, 0.6, s.river);
     }
@@ -297,6 +315,7 @@ inline float cityLights(float3 ld, float urban, float trunk, float3 zones, float
     for (int o = 0; o < 2; o++) {
         float km = o == 0 ? 2.5 : 0.6;
         float vis = smoothstep(1.0, 3.0, km / max(px, 1e-6));
+        if (vis <= 0.0) continue;   // unresolved from afar: skip the noise (#100)
         t += vis * gnoise(float3(g / km, sd.y + float(o) * 7.3)) * (o == 0 ? 1.0 : 0.7);
         wsum += vis;
     }
@@ -363,19 +382,25 @@ fragment float4 surfaceFragment(VOut in [[stage_in]], constant PlanetParams &P [
             g = m.xyz * k; cav = m.w * a;
         }
         // Built-up ground: flat, crisp city fabric instead of canopy relief.
+        // From afar (pixel wider than half the widest block, #100) the fabric
+        // is invisible, so skip its context lookup and grids altogether.
         if (in.urban > 0.01) {
-            float fv;
-            CityContext cx = cityContext(ld, in.urban, in.trunk, in.downtown, in.port, 1.0 - dot(n, up), F, P.fieldN);
-            float4 cf = cityFabric(ld, cx, footprint, P.radiusKm, sd, fv, zones);
             float u = smoothstep(0.0, 0.6, in.urban);
-            fabVis = fv * u; fabStreet = cf.w;
-            // Blocks carry their own colour once resolved (neutral base, so
-            // parks read green and roofs keep their tone); from afar the
-            // vertex colour (built-up grey) stays.
-            float3 base = mix(albedo, float3(0.27, 0.26, 0.24), fv * 0.75);
-            float3 city = base * cf.rgb;
-            city = mix(city, float3(0.09, 0.09, 0.095), cf.w * 0.8);   // asphalt streets
-            albedo = mix(albedo, city, u);
+            if (kStreetDetail && footprint * P.radiusKm < kMaxArterialKm * 0.5) {
+                float fv;
+                CityContext cx = cityContext(ld, in.urban, in.trunk, in.downtown, in.port, 1.0 - dot(n, up), F, P.fieldN);
+                float4 cf = cityFabric(ld, cx, footprint, P.radiusKm, sd, fv, zones);
+                fabVis = fv * u; fabStreet = cf.w;
+                // Blocks carry their own colour once resolved (neutral base, so
+                // parks read green and roofs keep their tone); from afar the
+                // vertex colour (built-up grey) stays.
+                float3 base = mix(albedo, float3(0.27, 0.26, 0.24), fv * 0.75);
+                float3 city = base * cf.rgb;
+                city = mix(city, float3(0.09, 0.09, 0.095), cf.w * 0.8);   // asphalt streets
+                albedo = mix(albedo, city, u);
+            } else {
+                zones = cityZones(faceCoords(ld) * P.radiusKm, in.downtown, in.urban, in.trunk, in.port, sd);
+            }
             g *= 1.0 - u; cav *= 1.0 - u;
         }
         // Trunk roads: dark asphalt with pale verges outside cities; flat
