@@ -111,6 +111,15 @@ public extension DocumentFact {
                 out.append(.init("Companion", String(format: "%.2f M☉, %d K", c.massSolar, Int(c.temperatureK))))
             }
         }
+        if let ns = s.neutronStar {
+            let kind = ["pulsar": "Pulsar", "magnetar": "Magnetar", "millisecond": "Millisecond pulsar"][ns.kind.rawValue] ?? "Neutron star"
+            let period = ns.spinPeriodSeconds < 1 ? String(format: "%.1f ms", ns.spinPeriodSeconds * 1000)
+                                                  : String(format: "%.2f s", ns.spinPeriodSeconds)
+            out.append(.init(kind, String(format: "%.2f M☉, %.0f km, ", ns.massSolar, ns.radiusKm) + period))
+            if let c = ns.companion, c.enabled {
+                out.append(.init("Companion", String(format: "%.2f M☉, %d K", c.massSolar, Int(c.temperatureK))))
+            }
+        }
         let top = s.bodies.filter { body in
             body.parentId == nil || s.barycentres.contains { $0.id == body.parentId && $0.parentId == nil }
         }

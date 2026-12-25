@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.22.0"`. The rendering basics (renderers, host mode,
+Depend on `from: "0.23.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
@@ -32,6 +32,20 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
   continents, ranges, regions, storms and rings.
 - Review a converted file: `FEATURE_MAPS=<file> swift run planet-shots
   builds/feature-maps` writes one albedo map per body.
+
+## Neutron stars and pulsars (#75)
+
+- `PlanetSystem.neutronStar` (`NeutronStarSystem`: kind, mass, radius,
+  spin, magnetic tilt, temperature, beam width, optional companion). Files
+  with one are `.planetsystem` version 4; other files keep their version.
+- Presets: `PlanetSystem.velaPulsar`, `.magnetarSGR1806`,
+  `.millisecondBinary`, `.psrB1257` (three planets); build your own with
+  `PlanetSystem.neutronStar(_:name:)`.
+- Close-up: `NeutronStarRenderer` (`star = system.neutronStar`, `camera`,
+  `spinTimeScale`, `receivedPulse`), same view, host and capture API as
+  `BlackHoleRenderer`.
+- System view: the central point flashes with `pulseIntensity` on
+  `variabilityTime`. QuickLook shows a lone neutron star as the close-up.
 
 ## Black holes
 

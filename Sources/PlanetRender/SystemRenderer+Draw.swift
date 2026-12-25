@@ -164,6 +164,13 @@ extension SystemRenderer {
             }
         }
         if system.isHierarchical { buildOrbits() }
+        if let ns = system.neutronStar {
+            // #75: the central point flashes with the pulse; a faint steady
+            // glow remains between pulses. Planets keep steady light.
+            let pulse = ns.pulseIntensity(phase: ns.spinPhase(seconds: variabilityTime))
+            let light = Float(0.25 + 1.6 * pulse + 2 * ns.flareIntensity(seconds: variabilityTime))
+            frame.starFlux = light
+        }
         let bodies = bodyUniforms(size: size)
         let n = bodies.count
         bodies.withUnsafeBytes { raw in
