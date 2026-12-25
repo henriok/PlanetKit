@@ -28,7 +28,7 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
     /// instead of silently showing the companion or pulsar as a lone star.
     public init(system: PlanetSystem) {
         format = Self.formatIdentifier
-        version = system.neutronStar != nil || system.closeBinary != nil || system.nebula != nil ? 4 : system.blackHole != nil ? 3 : (system.isHierarchical ? 2 : 1)
+        version = system.neutronStar != nil || system.closeBinary != nil || system.nebula != nil || system.starWind != nil ? 4 : system.blackHole != nil ? 3 : (system.isHierarchical ? 2 : 1)
         self.system = system
     }
 
@@ -57,6 +57,9 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
             }
             if doc.system.closeBinary != nil && version < 4 {
                 throw PlanetDocument.LoadError.invalid("closeBinary needs version 4")
+            }
+            if doc.system.starWind != nil && version < 4 {
+                throw PlanetDocument.LoadError.invalid("starWind needs version 4")
             }
             if doc.system.nebula != nil && version < 4 {
                 throw PlanetDocument.LoadError.invalid("nebula needs version 4")

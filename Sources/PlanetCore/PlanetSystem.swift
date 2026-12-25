@@ -35,6 +35,8 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var closeBinary: CloseBinary?
     /// Planetary nebula or supernova remnant round the centre (#73, #111).
     public var nebula: Nebula?
+    /// Supergiant dust, Wolf-Rayet and LBV winds (#112).
+    public var starWind: StarWind?
     /// Asteroid belts, Kuiper belts and debris disks (#46). Additive: readers
     /// before 0.12 ignore the key and show the planets without belts.
     public var belts: [AsteroidBelt] = []
@@ -64,7 +66,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, neutronStar, closeBinary, nebula, belts, variability
+        case name, starId, starTemperatureK, starRadiusSolar, starLuminositySolar, starMassSolar, spectralClass, starProvenance, bodies, barycentres, blackHole, neutronStar, closeBinary, nebula, starWind, belts, variability
         case id, starName, starNorthPole, extensions
     }
 
@@ -87,6 +89,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         neutronStar = try c.decodeIfPresent(NeutronStarSystem.self, forKey: .neutronStar)
         closeBinary = try c.decodeIfPresent(CloseBinary.self, forKey: .closeBinary)
         nebula = try c.decodeIfPresent(Nebula.self, forKey: .nebula)
+        starWind = try c.decodeIfPresent(StarWind.self, forKey: .starWind)
         belts = try c.decodeIfPresent([AsteroidBelt].self, forKey: .belts) ?? []
         // A kind from a newer PlanetKit reads as a steady star rather than failing.
         variability = (try? c.decodeIfPresent(StarVariability.self, forKey: .variability)) ?? nil
@@ -113,6 +116,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
         try c.encodeIfPresent(neutronStar, forKey: .neutronStar)
         try c.encodeIfPresent(closeBinary, forKey: .closeBinary)
         try c.encodeIfPresent(nebula, forKey: .nebula)
+        try c.encodeIfPresent(starWind, forKey: .starWind)
         if !belts.isEmpty { try c.encode(belts, forKey: .belts) }
         try c.encodeIfPresent(variability, forKey: .variability)
         try c.encodeIfPresent(id, forKey: .id)

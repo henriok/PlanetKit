@@ -125,6 +125,12 @@ public extension DocumentFact {
             out.append(.init("Close binary", String(format: "%@, q = %.2f, %.3g d", kind, cb.massRatio, cb.periodDays)))
             out.append(.init("Companion", String(format: "%d K", Int(cb.secondaryTemperatureK))))
         }
+        if let w = s.starWind {
+            let kind = ["redSupergiant": "Red supergiant", "blueSupergiant": "Blue supergiant",
+                        "wolfRayet": "Wolf-Rayet", "luminousBlueVariable": "Luminous blue variable"][w.kind.rawValue] ?? "Wind"
+            out.append(.init("Wind", "\(kind), \(Int(w.terminalVelocityKmS).formatted()) km/s"
+                             + (w.pinwheel ? ", dust pinwheel" : "")))
+        }
         if let n = s.nebula {
             let shape = ["shell": "Shell", "ring": "Ring", "bipolar": "Bipolar", "filaments": "Filaments",
                          "windNebula": "Pulsar wind nebula"][n.shape.rawValue] ?? "Nebula"

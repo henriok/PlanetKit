@@ -3,6 +3,8 @@ import Foundation
 /// Evolutionary stage, chosen explicitly by the user or host (#27).
 public enum StellarStage: String, Codable, Sendable, CaseIterable {
     case mainSequence, giant, whiteDwarf
+    /// Supergiants and Wolf-Rayet stars (#112): like giants, catalogue values only.
+    case supergiant
 }
 
 /// Independent inputs of a modelled star. Which case is used decides which
