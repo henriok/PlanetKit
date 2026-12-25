@@ -10,16 +10,40 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-25
+
 ### Added
 
 - Golden-image regression suite and gallery (#91). `ReferenceScene.all`
-  is a fixed set of 41 views with a frozen clock and camera: planets, stars,
+  is a fixed set of 45 views with a frozen clock and camera: planets, stars,
   black holes, neutron stars, close binaries, nebulae, disks and systems.
   `GoldenImageTests` compares each one with a committed 240 × 150 golden
   using `ImageDiff`, a perceptual difference in Lab colour (CIE76 ΔE, with
   one pixel of slack at sharp edges). Re-record with `RECORD_GOLDEN=1`.
   `GALLERY=1 planet-shots <dir>` writes a browsable gallery that marks the
   scenes that changed.
+- Moving weather (#62): cyclones live about 12 planet days, drift west in
+  the tropics and east and polewards beyond, then fade and respawn
+  elsewhere, while the whole cloud pattern evolves. The weather clock
+  follows the spin (one day per turn) or `PlanetRenderer.weatherDays`; a
+  paused planet keeps a still sky, so snapshots and goldens are unchanged.
+  Close cloud patches (`liveWeatherNear`) keep their cached clouds, so
+  moving weather costs about +1.5 ms from orbit and +2 ms in low flight at
+  2560 × 1600 on M1. Ground cloud shadows are still cached with the patch.
+- `PlanetRenderer.surfaceDetail = .low` (#100): far patches also skip the
+  per-pixel road line and per-pixel city lights. Orbit 27.3 → 24.2 ms and
+  night 23.1 → 21.2 ms at 2560 × 1600 on M1, which brings Earth-like
+  planets from orbit back below 0.15. The look barely changes: the night
+  view is pixel-identical and the day view differs in 0.2 % of pixels
+  (faint road lines). Close views are unchanged. `.full` stays the default.
+- `NebulaRenderer.quality` (#123): `.full` (default), `.balanced`, `.fast`
+  (half-resolution march, 72 steps, upsampled), like `BlackHoleQuality`.
+  `.fast` renders the Ring Nebula at 960 × 600 in 12.7 ms instead of 49.8 ms
+  with a mean ΔE of 0.4.
+- `CloseBinary.lightCurve` is cached per binary and settings for the
+  process, and `hasCachedLightCurve` tells whether it is ready (#123).
+  `SystemRenderer` builds the curve in the background when a system with a
+  close binary is loaded instead of on the main thread in the first frame.
 
 ### Changed
 
@@ -36,30 +60,6 @@ Depend on PlanetKit with `from: "0.5.0"`.
   variation. Calm seas give a tight, bright glint and windy seas a broad,
   softer one. Airless worlds have a mirror-calm surface. Planet goldens are
   re-recorded.
-- Moving weather (#62): cyclones live about 12 planet days, drift west in
-  the tropics and east and polewards beyond, then fade and respawn
-  elsewhere, while the whole cloud pattern evolves. The weather clock
-  follows the spin (one day per turn) or `PlanetRenderer.weatherDays`; a
-  paused planet keeps a still sky, so snapshots and goldens are unchanged.
-  Close cloud patches (`liveWeatherNear`) keep their cached clouds, so
-  moving weather costs about +1.5 ms from orbit and +2 ms in low flight at
-  2560 × 1600 on M1. Ground cloud shadows are still cached with the patch.
-- `PlanetRenderer.surfaceDetail = .low` (#100): far patches also skip the
-  per-pixel road line and per-pixel city lights. Orbit 27.3 → 24.2 ms and
-  night 23.1 → 21.2 ms at 2560 × 1600 on M1, which brings Earth-like
-  planets from orbit back below 0.15. The look barely changes: the night
-  view is pixel-identical and the day view differs in 0.2 % of pixels
-  (faint road lines). Close views are unchanged. `.full` stays the default.
-- New reference views: weather after 5 days, night with low detail, AW UMa
-  and the Ring Nebula at fast quality (45 in all).
-- `NebulaRenderer.quality` (#123): `.full` (default), `.balanced`, `.fast`
-  (half-resolution march, 72 steps, upsampled), like `BlackHoleQuality`.
-  `.fast` renders the Ring Nebula at 960 × 600 in 12.7 ms instead of 49.8 ms
-  with a mean ΔE of 0.4.
-- `CloseBinary.lightCurve` is cached per binary and settings for the
-  process, and `hasCachedLightCurve` tells whether it is ready (#123).
-  `SystemRenderer` builds the curve in the background when a system with a
-  close binary is loaded instead of on the main thread in the first frame.
 
 ### Fixed
 
@@ -72,6 +72,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
     (`RocheShape.crossRadius`, 0.68 for AW UMa) instead of a fixed 0.8.
   - β Lyrae: the stream ends in a hot spot on a thickened, glowing disk
     rim, so it visibly joins the disk.
+
+The system-view summary cache version is unchanged (4): summaries use a
+still sky, so they look as in 0.28.0.
 
 ## [0.28.0] - 2026-12-25
 
@@ -854,7 +857,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.28.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.29.0...main
+[0.29.0]: https://github.com/henriok/PlanetKit/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/henriok/PlanetKit/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/henriok/PlanetKit/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/henriok/PlanetKit/compare/v0.25.0...v0.26.0
