@@ -125,6 +125,12 @@ public extension DocumentFact {
             out.append(.init("Close binary", String(format: "%@, q = %.2f, %.3g d", kind, cb.massRatio, cb.periodDays)))
             out.append(.init("Companion", String(format: "%d K", Int(cb.secondaryTemperatureK))))
         }
+        if let n = s.nebula {
+            let shape = ["shell": "Shell", "ring": "Ring", "bipolar": "Bipolar", "filaments": "Filaments",
+                         "windNebula": "Pulsar wind nebula"][n.shape.rawValue] ?? "Nebula"
+            out.append(.init("Nebula", String(format: "%@, %.2g ly, %@ yr", shape, n.radiusLy * 2,
+                                               Int(n.ageYears).formatted())))
+        }
         let top = s.bodies.filter { body in
             body.parentId == nil || s.barycentres.contains { $0.id == body.parentId && $0.parentId == nil }
         }

@@ -10,6 +10,20 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-25
+
+### Added
+
+- Nebulae (#73, #111): planetary nebulae and supernova remnants as
+  selectable states, with a new nebula close-up. The gas is ray-marched as
+  thin glowing layers: [O III] teal inside, Hα and [N II] red towards the
+  edge, and a blue-white synchrotron glow in remnants. Shapes: shell,
+  ring, bipolar lobes, torn filaments and a pulsar wind nebula. The gas
+  swells slowly over display time, and the central white dwarf or neutron
+  star shows as a hot point. Presets: the Ring, Helix, Cat's Eye and
+  Butterfly nebulae, Cassiopeia A, the Veil, and the Crab with its pulsar.
+  QuickLook shows the nebula; files with one are `.planetsystem` version 4.
+
 ## [0.24.0] - 2026-12-25
 
 ### Added
@@ -736,7 +750,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.24.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.25.0...main
+[0.25.0]: https://github.com/henriok/PlanetKit/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/henriok/PlanetKit/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/henriok/PlanetKit/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/henriok/PlanetKit/compare/v0.21.1...v0.22.0
