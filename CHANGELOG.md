@@ -10,6 +10,16 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- Golden-image regression suite and gallery (#91). `ReferenceScene.all`
+  is a fixed set of 41 views with a frozen clock and camera: planets, stars,
+  black holes, neutron stars, close binaries, nebulae, disks and systems.
+  `GoldenImageTests` compares each one with a committed 240 × 150 golden
+  using `ImageDiff`, a perceptual difference in Lab colour (CIE76 ΔE, with
+  one pixel of slack at sharp edges). Re-record with `RECORD_GOLDEN=1`.
+  `GALLERY=1 planet-shots <dir>` writes a browsable gallery that marks the
+  scenes that changed.
 ## [0.28.0] - 2026-12-25
 
 ### Added

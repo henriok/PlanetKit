@@ -85,6 +85,15 @@ if let file = ProcessInfo.processInfo.environment["FEATURE_MAPS"] {
     }
     exit(0)
 }
+// Gallery (#91): GALLERY=1 renders every reference scene to <dir>/index.html.
+if ProcessInfo.processInfo.environment["GALLERY"] != nil {
+    try MainActor.assumeIsolated {
+        let golden = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Tests/PlanetRenderTests/Golden").standardizedFileURL
+        try Gallery.run(device: device, outDir: outDir, width: width, height: height, goldenDir: golden)
+    }
+    exit(0)
+}
 // Phase 4 review: REVIEW=FAC,JDC,... [REVIEW_SEEDS=10] writes a contact sheet and stats.
 if let list = ProcessInfo.processInfo.environment["REVIEW"] {
     let n = Int(ProcessInfo.processInfo.environment["REVIEW_SEEDS"] ?? "10") ?? 10

@@ -1,6 +1,14 @@
 # Releasing PlanetKit
 
-1. Run `swift test` on `main`; all tests must pass.
+1. Run `swift test` on `main`; all tests must pass. `GoldenImageTests`
+   compares every reference scene (`ReferenceScene.all`) with its golden in
+   `Tests/PlanetRenderTests/Golden`. After an intended visual change, run
+   `RECORD_GOLDEN=1 swift test --filter GoldenImageTests`, look at the
+   changed PNGs in the diff and commit them with the change. Failures leave
+   expected, actual and a ΔE heat map in `builds/golden-diff/`.
+   For the release notes, `GALLERY=1 swift run -c release planet-shots
+   builds/gallery 640 400` renders every scene into `builds/gallery/index.html`
+   and flags the ones that differ from the goldens.
 2. **Summary cache version:** if anything changed how planets look in the
    system view (summary shaders in `Sources/PlanetRender/Shaders`, colour or
    preset values in `PlanetCore`, `PlanetCompute`, `SummaryBuilder`) or the
