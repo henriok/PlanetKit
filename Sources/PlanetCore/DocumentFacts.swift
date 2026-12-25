@@ -120,6 +120,11 @@ public extension DocumentFact {
                 out.append(.init("Companion", String(format: "%.2f M☉, %d K", c.massSolar, Int(c.temperatureK))))
             }
         }
+        if let cb = s.closeBinary {
+            let kind = ["detached": "Detached", "semiDetached": "Semi-detached", "contact": "Contact"][cb.kind.rawValue] ?? ""
+            out.append(.init("Close binary", String(format: "%@, q = %.2f, %.3g d", kind, cb.massRatio, cb.periodDays)))
+            out.append(.init("Companion", String(format: "%d K", Int(cb.secondaryTemperatureK))))
+        }
         let top = s.bodies.filter { body in
             body.parentId == nil || s.barycentres.contains { $0.id == body.parentId && $0.parentId == nil }
         }

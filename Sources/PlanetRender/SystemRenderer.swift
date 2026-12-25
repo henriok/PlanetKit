@@ -64,8 +64,10 @@ struct SysBody {
 @MainActor
 public final class SystemRenderer: NSObject, MTKViewDelegate {
     public private(set) var system: PlanetSystem {
-        didSet { orbitCache = nil }
+        didSet { orbitCache = nil; binaryCurve = nil }
     }
+    /// Close-binary light curve (#113), computed once per system.
+    var binaryCurve: [Double]?
     public private(set) var summaries: [PlanetSummary] = []
     public var camera = SystemCamera()
     /// Simulated time in years; advanced by `yearsPerSecond` each frame.
