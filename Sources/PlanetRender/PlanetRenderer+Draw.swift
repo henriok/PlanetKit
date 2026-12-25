@@ -112,6 +112,7 @@ extension PlanetRenderer {
     func encode(cmd: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, using pipelines: Pipelines) {
         var p = baseParams()
         p.time = Float(time)
+        p.weatherDays = Float((weatherDays ?? time * spinSpeed / (2 * .pi)).truncatingRemainder(dividingBy: 100_000))
         let f = frameSetup(size: size)
         let rotD = f.rotD, camPos = f.camPos, camLocal = f.camLocal, altitude = f.altitude
         let aspect = f.aspect, proj = f.proj, view = f.view, forward = f.forward
@@ -240,7 +241,8 @@ extension PlanetRenderer {
                 // Cloud-shell centre computed in doubles relative to the camera.
                 let c = rotD * entry.centre
                 var d = GPUDrawPatch(centreRel: SIMD3<Float>(c * (1 + cloudAlt) - camPos),
-                                     centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth))
+                                     centreLocal: SIMD3<Float>(entry.centre), depth: Int32(key.depth),
+                                     pad: Float(liveWeatherNear))
                 enc.setVertexBuffer(entry.buffer, offset: 0, index: 0)
                 enc.setVertexBytes(&d, length: MemoryLayout<GPUDrawPatch>.stride, index: 2)
                 enc.drawIndexedPrimitives(type: .triangle, indexCount: cache.gridIndexCount, indexType: .uint32,
@@ -327,3 +329,4 @@ extension PlanetRenderer {
         return h
     }
 }
+

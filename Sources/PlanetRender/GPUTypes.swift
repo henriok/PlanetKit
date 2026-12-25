@@ -58,6 +58,7 @@ struct GPUPlanetParams {
     var featureCount: Int32 = 0
     var iceLatitude: Float = 0
     var highland = SIMD4<Float>(0, 0, 0, 0)
+    var weatherDays: Float = 0
 }
 
 struct GPUPlate {

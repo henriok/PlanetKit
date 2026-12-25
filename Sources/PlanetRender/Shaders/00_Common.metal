@@ -54,6 +54,7 @@ struct PlanetParams {
     int featureCount;      // authored surface features in buffer(7)
     float iceLatitude;     // > 0: authored ice cap edge, |sin(lat)|
     float4 highland;       // rgb highland colour, w = 1 when authored
+    float weatherDays;     // weather clock in planet days (#62); 0 = static layout
 };
 
 // Integer hash (PCG-like), stable across GPUs.

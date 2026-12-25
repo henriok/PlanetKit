@@ -36,6 +36,14 @@ Depend on PlanetKit with `from: "0.5.0"`.
   variation. Calm seas give a tight, bright glint and windy seas a broad,
   softer one. Airless worlds have a mirror-calm surface. Planet goldens are
   re-recorded.
+- Moving weather (#62): cyclones live about 12 planet days, drift west in
+  the tropics and east and polewards beyond, then fade and respawn
+  elsewhere, while the whole cloud pattern evolves. The weather clock
+  follows the spin (one day per turn) or `PlanetRenderer.weatherDays`; a
+  paused planet keeps a still sky, so snapshots and goldens are unchanged.
+  Close cloud patches (`liveWeatherNear`) keep their cached clouds, so
+  moving weather costs about +1.5 ms from orbit and +2 ms in low flight at
+  2560 × 1600 on M1. Ground cloud shadows are still cached with the patch.
 ## [0.28.0] - 2026-12-25
 
 ### Added

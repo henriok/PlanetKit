@@ -11,6 +11,12 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var camera = OrbitCamera()
     public var time: Double = 0
     public var spinSpeed: Double = 0.01
+    /// Weather clock in planet days (#62). `nil` follows the spin: one day
+    /// per turn, so a paused or frozen planet keeps a still sky.
+    public var weatherDays: Double?
+    /// Cloud patches closer than this (planet radii) keep their cached clouds;
+    /// moving weather fades in out to twice the distance (#62).
+    public var liveWeatherNear: Double = 0.05
     /// Geometry density: target on-screen size of one grid cell in pixels.
     public var pixelsPerCell: Double = 3.0
     /// Adaptive multiplier on pixelsPerCell (1 = full detail) driven by GPU time.
