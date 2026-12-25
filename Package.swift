@@ -28,7 +28,8 @@ let package = Package(
         .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
         .testTarget(name: "PlanetForgeTests", dependencies: ["PlanetCore", "PlanetForge"], resources: [.copy("Fixtures")]),
         .testTarget(name: "PlanetGenTests", dependencies: ["PlanetCore", "PlanetGen"]),
-        .testTarget(name: "PlanetRenderTests", dependencies: ["PlanetCore", "PlanetGen", "PlanetRender"]),
+        // Golden images (#91) are read from the source tree, not bundled.
+        .testTarget(name: "PlanetRenderTests", dependencies: ["PlanetCore", "PlanetGen", "PlanetRender"], exclude: ["Golden"]),
         .executableTarget(name: "planet-shots", dependencies: ["PlanetCore", "PlanetForge", "PlanetRender"])
     ]
 )
