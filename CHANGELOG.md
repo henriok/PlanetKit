@@ -10,13 +10,14 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-26
+
 ### Added
 
 - `fps` on every renderer and in `PlanetKitRenderer` (with a default of 0
   for outside conformers): close binaries, nebulae and protoplanetary disks
   now count their own frames too, so hosts no longer wrap the view delegate
   to drive adaptive resolution (#130, PlanetGen's audit note).
-
 - PlanetGen's frozen sample files (`.planet` v1, `.planetsystem` v1–v4)
   are part of the format tests, so a change that breaks files written by
   PlanetGen fails in PlanetKit's own CI (#140).
@@ -955,7 +956,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.30.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.31.0...main
+[0.31.0]: https://github.com/henriok/PlanetKit/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/henriok/PlanetKit/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/henriok/PlanetKit/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/henriok/PlanetKit/compare/v0.27.0...v0.28.0
