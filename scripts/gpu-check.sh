@@ -1,36 +1,46 @@
 #!/bin/sh
-# Runs the test suite, golden images included, on a second Mac over SSH (#134).
+# Runs the test suite, golden images included, on this Mac and packs the
+# results for review on another (#134: golden images on a second GPU).
 #
-#   scripts/gpu-check.sh user@m2pro.local            # all tests
-#   scripts/gpu-check.sh user@m2pro.local --golden   # golden images only
+#   git clone https://github.com/henriok/PlanetKit.git && cd PlanetKit
+#   git checkout gpu-check            # or the branch you were asked to test
+#   scripts/gpu-check.sh              # all tests (about 10 minutes)
+#   scripts/gpu-check.sh --golden     # golden images only (a minute or two)
 #
-# Copies the committed HEAD (no uncommitted changes) to ~/PlanetKit-gpu-check
-# on the remote Mac, runs the tests there and fetches any golden diffs to
-# builds/gpu-check/<gpu>/. The remote Mac needs Remote Login and Xcode.
-set -eu
-
-host=${1:?usage: scripts/gpu-check.sh user@host [--golden]}
-filter=""
-[ "${2:-}" = "--golden" ] && filter="--filter GoldenImageTests"
+# Writes builds/gpu-check-<chip>-<commit>.zip with the test log, per-scene
+# ΔE metrics (golden.tsv), the diff images of failing scenes and the
+# machine's GPU details. Bring that one file back; nothing is uploaded.
+set -u
 
 root=$(git rev-parse --show-toplevel)
-sha=$(git -C "$root" rev-parse --short HEAD)
-remote='~/PlanetKit-gpu-check'
+cd "$root"
+sha=$(git rev-parse --short HEAD)
+chip=$(sysctl -n machdep.cpu.brand_string | sed 's/^Apple //' | tr ' ' '-' | tr -cd '[:alnum:]-')
+name="gpu-check-$chip-$sha"
+out="$root/builds/$name"
+rm -rf "$out" "$root/builds/golden-diff" && mkdir -p "$out"
 
-gpu=$(ssh "$host" "system_profiler SPDisplaysDataType | awk -F': ' '/Chipset Model/ {print \$2; exit}'")
-slug=$(echo "$gpu" | tr ' ' '-' | tr -cd '[:alnum:]-')
-out="$root/builds/gpu-check/$slug"
-rm -rf "$out" && mkdir -p "$out"
-echo "gpu-check: $sha on $host ($gpu)"
+filter=""
+[ "${1:-}" = "--golden" ] && filter="--filter GoldenImageTests"
 
-# Fresh source tree each run; the remote .build cache is kept between runs.
-ssh "$host" "mkdir -p $remote && cd $remote && find . -mindepth 1 -maxdepth 1 ! -name .build -exec rm -rf {} +"
-git -C "$root" archive HEAD | ssh "$host" "tar -x -C $remote"
+{
+  echo "commit: $(git rev-parse HEAD) ($(git rev-parse --abbrev-ref HEAD))"
+  echo "dirty: $(git status --porcelain | wc -l | tr -d ' ') changed files"
+  sw_vers
+  xcrun swift --version 2>&1 | head -1
+  system_profiler SPDisplaysDataType | grep -E "Chipset Model|Total Number of Cores|Metal"
+} >"$out/machine.txt" 2>&1
+cat "$out/machine.txt"
 
-status=0
-ssh "$host" "cd $remote && swift build --build-tests && swift test --skip-build $filter" >"$out/test.log" 2>&1 || status=1
-grep -E "Test run with|recorded an issue|error:|Golden mismatches|: ΔE" "$out/test.log" | tail -40 || true
+echo "gpu-check: building and testing $sha on $chip ..."
+status=success
+swift build --build-tests >"$out/test.log" 2>&1 &&
+  GOLDEN_REPORT="$out/golden.tsv" swift test --skip-build $filter >>"$out/test.log" 2>&1 || status=failure
+grep -E "Test run with|recorded an issue|error:" "$out/test.log" | tail -20
 
-scp -rq "$host:$remote/builds/golden-diff" "$out/" 2>/dev/null && echo "gpu-check: golden diffs in $out/golden-diff"
-echo "gpu-check: $([ $status = 0 ] && echo success || echo failure) (log: $out/test.log)"
-exit $status
+[ -d builds/golden-diff ] && cp -R builds/golden-diff "$out/"
+[ -f "$out/golden.tsv" ] && column -t -s "$(printf '\t')" "$out/golden.tsv"
+
+(cd builds && rm -f "$name.zip" && zip -qr "$name.zip" "$name")
+echo "gpu-check: $status"
+echo "gpu-check: send back builds/$name.zip"
