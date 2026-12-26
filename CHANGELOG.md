@@ -26,6 +26,11 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - An "API stability" section in `docs/INTEGRATION.md`: what 0.x minor and
   patch releases may change, SemVer from 1.0, the file-format promise, and
   how to depend (`.upToNextMinor(from:)` in 0.x) (#139).
+- `StartupTests` measure shader compile time (cold and warm) and time to
+  first frame per renderer, with budgets (#137). On M1 in Release, a cold
+  compile of all shaders takes about 1 s once after install, warm under
+  1 ms; ray-marched renderers draw their first frame in 7–25 ms. The source
+  path stays; a precompiled `.metallib` would only shorten the first launch.
 
 ### Changed
 
