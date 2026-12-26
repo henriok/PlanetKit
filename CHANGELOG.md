@@ -10,6 +10,12 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- PlanetGen's frozen sample files (`.planet` v1, `.planetsystem` v1–v4)
+  are part of the format tests, so a change that breaks files written by
+  PlanetGen fails in PlanetKit's own CI (#140).
+
 ### Changed
 
 - Protoplanetary disks and neutron stars also render at a lower resolution

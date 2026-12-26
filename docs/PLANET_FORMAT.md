@@ -302,6 +302,11 @@ From PlanetKit 1.0 the file formats are stable for the whole 1.x series
   in `Tests/PlanetCoreTests/Fixtures/Format`; `FormatFixtureTests` fails if
   any of them stops opening or loses its content. Fixtures are never
   re-recorded, only added.
+- Files written by PlanetGen are checked too (#140): copies of PlanetGen's
+  frozen `Tests/Fixtures` live in `Tests/PlanetCoreTests/Fixtures/PlanetGen`
+  and must open, keep the version in their name (`vN-…`) and read back the
+  same after a save. Add new PlanetGen fixtures there when PlanetGen adds
+  them.
 - 1.x may add optional fields and keys. Older 1.x readers ignore unknown
   fields, so a file with a new optional field still opens there.
 - Anything an older reader must not silently drop (a new kind of primary,

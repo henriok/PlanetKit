@@ -1,0 +1,27 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "name" : "WR 104",
+    "spectralClass" : "WC9d",
+    "starId" : "WR 104",
+    "starLuminositySolar" : 50000,
+    "starMassSolar" : 10,
+    "starRadiusSolar" : 4,
+    "starTemperatureK" : 45000,
+    "starWind" : {
+      "density" : 1.3,
+      "dust" : 1,
+      "extentRadii" : 14,
+      "kind" : "wolfRayet",
+      "outburstRate" : 0,
+      "pinwheel" : true,
+      "pinwheelPeriodSeconds" : 24,
+      "seed" : 104,
+      "terminalVelocityKmS" : 1200
+    }
+  },
+  "version" : 4
+}

@@ -82,4 +82,38 @@ import Testing
         json = json.replacingOccurrences(of: "\"version\" : 1", with: "\"version\" : \(PlanetSystemDocument.currentVersion + 1)")
         #expect(throws: PlanetDocument.LoadError.self) { _ = try PlanetSystemDocument.decode(Data(json.utf8)) }
     }
+
+    /// Files written by PlanetGen (#140), copied from its frozen
+    /// `Tests/Fixtures`. They must open in PlanetKit too, keep the version in
+    /// their name and survive a save, so a format break fails here first.
+    static let planetGenDir = dir.deletingLastPathComponent().appendingPathComponent("PlanetGen")
+
+    static var planetGenFiles: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: planetGenDir.path)) ?? []).sorted()
+    }
+
+    @Test func planetGenFixturesArePresent() {
+        #expect(Self.planetGenFiles.count >= 14)
+        let versions = Set(Self.planetGenFiles.compactMap { name in
+            name.hasSuffix(".planetsystem") ? Int(name.dropFirst().prefix { $0.isNumber }) : nil
+        })
+        #expect(versions == Set(1...PlanetSystemDocument.currentVersion))
+    }
+
+    @Test(arguments: planetGenFiles)
+    func planetGenFixtureOpens(_ file: String) throws {
+        let data = try Data(contentsOf: Self.planetGenDir.appendingPathComponent(file))
+        let version = try #require(Int(file.dropFirst().prefix { $0.isNumber }), "name must start with vN-")
+        if file.hasSuffix(".planet") {
+            let doc = try PlanetDocument.decode(data)
+            #expect(doc.version == version)
+            #expect(try PlanetDocument.decode(doc.encoded()) == doc)
+        } else {
+            let doc = try PlanetSystemDocument.decode(data)
+            #expect(doc.version == version, "\(file) must stay a version \(version) file")
+            let again = try PlanetSystemDocument.decode(doc.encoded())
+            #expect(again == doc)
+            #expect(again.version == version)
+        }
+    }
 }

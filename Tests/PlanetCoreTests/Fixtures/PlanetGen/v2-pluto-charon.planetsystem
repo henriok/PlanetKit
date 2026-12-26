@@ -1,0 +1,681 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "barycentres" : [
+      {
+        "argumentOfPeriapsisDeg" : 113.83,
+        "eccentricity" : 0.2488,
+        "id" : "pluto-charon",
+        "inclinationDeg" : 17.16,
+        "longitudeOfAscendingNodeDeg" : 110.3,
+        "name" : "Pluto–Charon",
+        "orbitAU" : 39.482,
+        "pairOrbit" : {
+          "argumentOfPeriapsisDeg" : 0,
+          "eccentricity" : 0.0002,
+          "inclinationDeg" : 112.9,
+          "longitudeOfAscendingNodeDeg" : 227.4,
+          "phase" : 0,
+          "separationKm" : 19596
+        },
+        "phase" : 0.25359634031477607
+      }
+    ],
+    "bodies" : [
+      {
+        "argumentOfPeriapsisDeg" : 0,
+        "component" : "primary",
+        "eccentricity" : 0,
+        "id" : "pluto",
+        "inclinationDeg" : 0,
+        "longitudeOfAscendingNodeDeg" : 0,
+        "massKg" : 1.3025e+22,
+        "parentId" : "pluto-charon",
+        "phase" : 0,
+        "spec" : {
+          "atmosphereColor" : [
+            0.45,
+            0.6,
+            0.95
+          ],
+          "atmosphereDensity" : 0,
+          "aurora" : 0,
+          "axialTiltDeg" : 23.4,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0.35,
+          "fab" : "DCA",
+          "features" : [
+            {
+              "biome" : "ice",
+              "color" : [
+                0.93,
+                0.92,
+                0.9
+              ],
+              "id" : "sputnik-planitia",
+              "kind" : "region",
+              "name" : "Sputnik Planitia",
+              "note" : "The western lobe of the heart: a smooth basin of slowly churning nitrogen ice.",
+              "shape" : {
+                "center" : [
+                  20,
+                  177
+                ],
+                "extentDeg" : 20
+              }
+            },
+            {
+              "biome" : "ice",
+              "color" : [
+                0.86,
+                0.82,
+                0.76
+              ],
+              "id" : "tombaugh-regio-east",
+              "kind" : "region",
+              "name" : "Tombaugh Regio (east)",
+              "note" : "The eastern lobe of the heart, bright methane frost over uplands.",
+              "shape" : {
+                "center" : [
+                  5,
+                  -150
+                ],
+                "extentDeg" : 16
+              }
+            },
+            {
+              "color" : [
+                0.1,
+                0.05,
+                0.03
+              ],
+              "id" : "cthulhu-macula",
+              "kind" : "region",
+              "name" : "Cthulhu Macula",
+              "note" : "A long dark red-brown belt along the equator, coloured by tholins.",
+              "shape" : {
+                "center" : [
+                  -5,
+                  100
+                ],
+                "extentDeg" : 26
+              }
+            },
+            {
+              "color" : [
+                0.11,
+                0.055,
+                0.035
+              ],
+              "id" : "cthulhu-macula-west",
+              "kind" : "region",
+              "name" : "Cthulhu Macula (west)",
+              "shape" : {
+                "center" : [
+                  -10,
+                  60
+                ],
+                "extentDeg" : 20
+              }
+            },
+            {
+              "color" : [
+                0.12,
+                0.06,
+                0.04
+              ],
+              "id" : "krun-macula",
+              "kind" : "region",
+              "name" : "Krun Macula",
+              "shape" : {
+                "center" : [
+                  -12,
+                  140
+                ],
+                "extentDeg" : 14
+              }
+            },
+            {
+              "height" : 0.6,
+              "id" : "tenzing-montes",
+              "kind" : "range",
+              "name" : "Tenzing Montes",
+              "note" : "Water-ice mountains up to six kilometres high on the heart's south-west edge.",
+              "shape" : {
+                "path" : [
+                  [
+                    -12,
+                    175
+                  ],
+                  [
+                    -8,
+                    165
+                  ],
+                  [
+                    -2,
+                    160
+                  ]
+                ]
+              },
+              "widthDeg" : 3
+            }
+          ],
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0.15,
+          "highlandColor" : [
+            0.9,
+            0.86,
+            0.8
+          ],
+          "iceCoverage" : 0.06,
+          "insolation" : 1,
+          "mountainHeightKm" : 4,
+          "name" : "Pluto",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 0,
+          "population" : 0,
+          "radiusKm" : 1188.3,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.78,
+            0.62,
+            0.5
+          ],
+          "seed" : 4639795446029153656,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 0,
+        "component" : "secondary",
+        "eccentricity" : 0,
+        "id" : "charon",
+        "inclinationDeg" : 0,
+        "longitudeOfAscendingNodeDeg" : 0,
+        "massKg" : 1.5897e+21,
+        "parentId" : "pluto-charon",
+        "phase" : 0,
+        "spec" : {
+          "atmosphereColor" : [
+            0.3,
+            0.55,
+            1
+          ],
+          "atmosphereDensity" : 0,
+          "aurora" : 0,
+          "axialTiltDeg" : 23.4,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0.7,
+          "fab" : "DCA",
+          "features" : [
+            {
+              "color" : [
+                0.16,
+                0.08,
+                0.06
+              ],
+              "id" : "mordor-macula",
+              "kind" : "region",
+              "name" : "Mordor Macula",
+              "note" : "Dark red polar cap, tholins made from methane that escaped from Pluto.",
+              "shape" : {
+                "center" : [
+                  90,
+                  0
+                ],
+                "extentDeg" : 24
+              }
+            }
+          ],
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "highlandColor" : [
+            0.46,
+            0.45,
+            0.44
+          ],
+          "iceCoverage" : 0,
+          "insolation" : 1,
+          "mountainHeightKm" : 4,
+          "name" : "Charon",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 0,
+          "population" : 0,
+          "radiusKm" : 606,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.36,
+            0.35,
+            0.34
+          ],
+          "seed" : 6558068303241400967,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
+        "id" : "styx",
+        "inclinationDeg" : 112.9,
+        "longitudeOfAscendingNodeDeg" : 227.4,
+        "orbitKm" : 42656,
+        "parentId" : "pluto-charon",
+        "phase" : 0,
+        "spec" : {
+          "atmosphereColor" : [
+            0.3,
+            0.55,
+            1
+          ],
+          "atmosphereDensity" : 0,
+          "aurora" : 0,
+          "axialTiltDeg" : 23.4,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0.9,
+          "fab" : "MCA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0.6,
+          "insolation" : 1,
+          "mountainHeightKm" : 1.2,
+          "name" : "Styx",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 0,
+          "population" : 0,
+          "radiusKm" : 8,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.62,
+            0.61,
+            0.6
+          ],
+          "seed" : 16590611569799278396,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
+        "id" : "nix",
+        "inclinationDeg" : 112.9,
+        "longitudeOfAscendingNodeDeg" : 227.4,
+        "orbitKm" : 48694,
+        "parentId" : "pluto-charon",
+        "phase" : 1.6580627893946132,
+        "spec" : {
+          "atmosphereColor" : [
+            0.3,
+            0.55,
+            1
+          ],
+          "atmosphereDensity" : 0,
+          "aurora" : 0,
+          "axialTiltDeg" : 23.4,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0.9,
+          "fab" : "MCA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0.6,
+          "insolation" : 1,
+          "mountainHeightKm" : 2.85,
+          "name" : "Nix",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 0,
+          "population" : 0,
+          "radiusKm" : 19,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.62,
+            0.61,
+            0.6
+          ],
+          "seed" : 13378500680451449381,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
+        "id" : "kerberos",
+        "inclinationDeg" : 112.9,
+        "longitudeOfAscendingNodeDeg" : 227.4,
+        "orbitKm" : 57783,
+        "parentId" : "pluto-charon",
+        "phase" : 3.490658503988659,
+        "spec" : {
+          "atmosphereColor" : [
+            0.3,
+            0.55,
+            1
+          ],
+          "atmosphereDensity" : 0,
+          "aurora" : 0,
+          "axialTiltDeg" : 23.4,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0.9,
+          "fab" : "MCA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0.6,
+          "insolation" : 1,
+          "mountainHeightKm" : 0.9,
+          "name" : "Kerberos",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 0,
+          "population" : 0,
+          "radiusKm" : 6,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.62,
+            0.61,
+            0.6
+          ],
+          "seed" : 2304515426169419963,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 0,
+        "eccentricity" : 0,
+        "id" : "hydra",
+        "inclinationDeg" : 112.9,
+        "longitudeOfAscendingNodeDeg" : 227.4,
+        "orbitKm" : 64738,
+        "parentId" : "pluto-charon",
+        "phase" : 5.061454830783555,
+        "spec" : {
+          "atmosphereColor" : [
+            0.3,
+            0.55,
+            1
+          ],
+          "atmosphereDensity" : 0,
+          "aurora" : 0,
+          "axialTiltDeg" : 23.4,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0.9,
+          "fab" : "MCA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0.6,
+          "insolation" : 1,
+          "mountainHeightKm" : 2.85,
+          "name" : "Hydra",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 0,
+          "population" : 0,
+          "radiusKm" : 19,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.62,
+            0.61,
+            0.6
+          ],
+          "seed" : 11424956524867700782,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      }
+    ],
+    "name" : "Pluto–Charon",
+    "spectralClass" : "G2V",
+    "starId" : "Sol",
+    "starLuminositySolar" : 1,
+    "starMassSolar" : 1,
+    "starRadiusSolar" : 1,
+    "starTemperatureK" : 5772
+  },
+  "version" : 2
+}
