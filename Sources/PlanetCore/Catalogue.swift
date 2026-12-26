@@ -3,16 +3,22 @@ import Foundation
 /// Named bodies with their FAB codes, from the FAB document's calibration
 /// table (Sol) and illustrative protoplanets. Used for tests and presets.
 public struct CatalogueEntry: Hashable, Sendable {
+    /// Body name.
     public let name: String
+    /// System the body belongs to ("Sol").
     public let system: String
+    /// Its FAB code from the calibration table.
     public let code: FABCode
     /// `*` in the document: lore too thin to lock A/B; F is reliable.
     public let uncertain: Bool
+    /// Free-text note from the table.
     public let note: String
     /// Overrides on top of the FAB preset (illustrative examples only).
     public var radiusKm: Double? = nil
+    /// Adds a debris ring (illustrative protoplanets).
     public var debrisRing: Bool = false
 
+    /// An entry; register extra ones with `Catalogue`.
     public init(name: String, system: String, code: FABCode, uncertain: Bool = false, note: String = "",
                 radiusKm: Double? = nil, debrisRing: Bool = false) {
         self.name = name; self.system = system; self.code = code
@@ -88,6 +94,7 @@ extension CatalogueEntry {
     ]
 }
 
+/// The named bodies PlanetKit knows, for presets and tests.
 public enum Catalogue {
     /// Built-in bodies (Sol and protoplanets) followed by any registered at runtime.
     public static var entries: [CatalogueEntry] { builtIn + registry.entries }
@@ -183,12 +190,14 @@ public enum Catalogue {
               note: "Massive accreting giant, about 3 RJ, bright formation heat. → U.", radiusKm: 210_000)
     ]
 
+    /// The entry called `name`, or nil.
     public static func entry(named name: String) -> CatalogueEntry? {
         // Registered bodies win over built-in ones with the same name.
         let all = entries
         return all.last { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
+    /// Names of all systems with entries.
     public static var systems: [String] {
         var seen = Set<String>()
         return entries.map(\.system).filter { seen.insert($0).inserted }

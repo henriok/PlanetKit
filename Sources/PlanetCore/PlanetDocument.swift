@@ -14,25 +14,36 @@ import Foundation
 ///   meaning, unit or is removed, and add a migration step.
 /// - Unknown fields are ignored.
 public struct PlanetDocument: Codable, Sendable, Equatable {
+    /// Value of the `format` key.
     public static let formatIdentifier = "planetgen.planet"
     /// Identifiers written by earlier releases (PlanGen3), still read.
     public static let legacyFormatIdentifiers: Set<String> = ["plangen3.planet"]
+    /// Version written by `encoded()`.
     public static let currentVersion = 1
+    /// File name extension, without the dot.
     public static let fileExtension = "planet"
 
+    /// Always `formatIdentifier`.
     public var format: String
+    /// Version the file was written as.
     public var version: Int
+    /// The planet.
     public var spec: PlanetSpec
 
+    /// A current-version document for `spec`.
     public init(spec: PlanetSpec) {
         format = Self.formatIdentifier
         version = Self.currentVersion
         self.spec = spec
     }
 
+    /// Why a `.planet` file could not be opened.
     public enum LoadError: Error, Equatable, CustomStringConvertible {
+        /// The data is not a planet file; the message says why.
         case notAPlanetFile(String)
+        /// Written by a newer PlanetKit.
         case unsupportedVersion(Int)
+        /// A required value is missing or wrong; the message names it.
         case invalid(String)
 
         public var description: String {
@@ -44,6 +55,8 @@ public struct PlanetDocument: Codable, Sendable, Equatable {
         }
     }
 
+    /// Reads a `.planet` file.
+    /// - Throws: `LoadError`.
     public static func decode(_ data: Data) throws -> PlanetDocument {
         struct Header: Decodable { let format: String?; let version: Int? }
         let header: Header
@@ -61,6 +74,7 @@ public struct PlanetDocument: Codable, Sendable, Equatable {
         }
     }
 
+    /// Pretty-printed JSON with sorted keys, as the current version.
     public func encoded() throws -> Data {
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]

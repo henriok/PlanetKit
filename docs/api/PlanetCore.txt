@@ -179,37 +179,24 @@ CloseBinary.betaLyrae  |  static let betaLyrae: CloseBinary
 CloseBinary.contactFill  |  var contactFill: Double
 CloseBinary.diskOuterRadius  |  var diskOuterRadius: Double { get }
 CloseBinary.displayCycleSeconds  |  var displayCycleSeconds: Double
-CloseBinary.eggleton(_:)  |  static func eggleton(_ q: Double) -> Double
 CloseBinary.hasCachedLightCurve(samples:grid:)  |  func hasCachedLightCurve(samples: Int = 64, grid: Int = 40) -> Bool
 CloseBinary.inclinationDeg  |  var inclinationDeg: Double
 CloseBinary.init(from:)  |  init(from decoder: Decoder) throws
 CloseBinary.init(kind:massRatio:primaryFill:secondaryFill:contactFill:primaryTemperatureK:secondaryTemperatureK:inclinationDeg:periodDays:displayCycleSeconds:showsStream:showsDisk:)  |  init(kind: Kind = .contact, massRatio: Double = 0.5, primaryFill: Double = 0.8, secondaryFill: Double = 0.8, contactFill: Double = 0.2, primaryTemperatureK: Double = 6000, secondaryTemperatureK: Double = 5800, inclinationDeg: Double = 80, periodDays: Double = 0.33, displayCycleSeconds: Double = 8, showsStream: Bool = false, showsDisk: Bool = false)
-CloseBinary.inside(_:)  |  func inside(_ p: SIMD3<Double>) -> Bool
 CloseBinary.kind  |  var kind: Kind
-CloseBinary.lagrangeX(_:)  |  func lagrangeX(_ point: Int) -> Double
 CloseBinary.lightCurve(samples:grid:)  |  func lightCurve(samples: Int = 64, grid: Int = 40) -> [Double]
 CloseBinary.massRatio  |  var massRatio: Double
 CloseBinary.observerDirection(phase:)  |  func observerDirection(phase: Double) -> SIMD3<Double>
 CloseBinary.periodDays  |  var periodDays: Double
 CloseBinary.phase(seconds:)  |  func phase(seconds: Double) -> Double
-CloseBinary.polarRadius(potential:secondary:)  |  func polarRadius(potential omega: Double, secondary: Bool) -> Double
-CloseBinary.potential(_:)  |  func potential(_ p: SIMD3<Double>) -> Double
-CloseBinary.potentialGradient(_:)  |  func potentialGradient(_ p: SIMD3<Double>) -> SIMD3<Double>
-CloseBinary.potentialL1  |  var potentialL1: Double { get }
-CloseBinary.potentialL2  |  var potentialL2: Double { get }
 CloseBinary.primaryFill  |  var primaryFill: Double
-CloseBinary.primaryLobeRadius  |  var primaryLobeRadius: Double { get }
 CloseBinary.primaryTemperatureK  |  var primaryTemperatureK: Double
-CloseBinary.rawFlux(phase:grid:)  |  func rawFlux(phase: Double, grid: Int = 48) -> Double
 CloseBinary.secondaryFill  |  var secondaryFill: Double
-CloseBinary.secondaryLobeRadius  |  var secondaryLobeRadius: Double { get }
 CloseBinary.secondaryTemperatureK  |  var secondaryTemperatureK: Double
-CloseBinary.shape  |  var shape: RocheShape { get }
 CloseBinary.showsDisk  |  var showsDisk: Bool
 CloseBinary.showsStream  |  var showsStream: Bool
 CloseBinary.spica  |  static let spica: CloseBinary
 CloseBinary.streamPath(samples:)  |  func streamPath(samples: Int = 24) -> [SIMD2<Double>]
-CloseBinary.surfacePotentials  |  var surfacePotentials: (primary: Double, secondary: Double) { get }
 CloseBinary.wUMa  |  static let wUMa: CloseBinary
 Comet  |  struct Comet
 Comet.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
@@ -864,15 +851,6 @@ ResolvedStar.stage  |  var stage: StellarStage
 ResolvedStar.temperatureClass  |  var temperatureClass: TemperatureClass?
 ResolvedStar.temperatureK  |  var temperatureK: Double
 ResolvedStar.warnings  |  var warnings: [StellarWarning]
-RocheShape  |  struct RocheShape
-RocheShape.binary  |  let binary: CloseBinary
-RocheShape.contains(_:)  |  func contains(_ p: SIMD3<Double>) -> Bool
-RocheShape.crossRadius  |  let crossRadius: Double
-RocheShape.l1  |  let l1: Double
-RocheShape.primary  |  let primary: Double
-RocheShape.secondary  |  let secondary: Double
-RocheShape.xMax  |  let xMax: Double
-RocheShape.xMin  |  let xMin: Double
 StarProvenance  |  struct StarProvenance
 StarProvenance.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 StarProvenance.Mode  |  enum Mode

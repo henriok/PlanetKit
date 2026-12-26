@@ -4,20 +4,27 @@ import simd
 /// Surfaces of a `CloseBinary`, precomputed for fast inside tests. The
 /// centrifugal term makes Ω rise again far from the stars, so points are
 /// only inside between L3 and L2 along the axis and near the orbit axis.
-public struct RocheShape: Sendable {
-    public let binary: CloseBinary
-    public let primary: Double
-    public let secondary: Double
-    public let l1: Double
-    public let xMin: Double
-    public let xMax: Double
+package struct RocheShape: Sendable {
+    /// The binary the shape was computed for.
+    package let binary: CloseBinary
+    /// Surface potential Ω of the primary.
+    package let primary: Double
+    /// Surface potential Ω of the secondary.
+    package let secondary: Double
+    /// x of the inner Lagrange point L1, separations.
+    package let l1: Double
+    /// Leftmost x any surface reaches.
+    package let xMin: Double
+    /// Rightmost x any surface reaches.
+    package let xMax: Double
     /// Bound on the distance from the x axis: a little beyond the widest
     /// cross-section of the stars. The centrifugal term lifts Ω above the
     /// surface value again far off the axis (AW UMa from r ≈ 0.8), so points
     /// out there are not inside although their potential says so (#123).
-    public let crossRadius: Double
+    package let crossRadius: Double
 
-    public func contains(_ p: SIMD3<Double>) -> Bool {
+    /// Whether `p` (binary frame, separations) is inside either star.
+    package func contains(_ p: SIMD3<Double>) -> Bool {
         guard p.x > xMin, p.x < xMax, p.y * p.y + p.z * p.z < crossRadius * crossRadius else { return false }
         return binary.potential(p) >= (p.x < l1 ? primary : secondary)
     }
@@ -26,7 +33,7 @@ public struct RocheShape: Sendable {
 public extension CloseBinary {
     /// Polar radius (along +z from the star's centre) of the surface with
     /// potential `omega`, in units of a. `secondary` picks the star.
-    func polarRadius(potential omega: Double, secondary: Bool) -> Double {
+    package func polarRadius(potential omega: Double, secondary: Bool) -> Double {
         let c = secondary ? SIMD3<Double>(1, 0, 0) : .zero
         var lo = 1e-4, hi = 1.0
         for _ in 0..<60 {
@@ -39,7 +46,7 @@ public extension CloseBinary {
     /// Surface potential of each star (larger = smaller star). Contact pairs
     /// share one value between Ω(L1) and Ω(L2); the others take the
     /// potential at `fill` × the critical lobe's polar radius.
-    var surfacePotentials: (primary: Double, secondary: Double) {
+    package var surfacePotentials: (primary: Double, secondary: Double) {
         let l1 = potentialL1
         if kind == .contact {
             let o = l1 - contactFill * (l1 - potentialL2)
@@ -55,10 +62,10 @@ public extension CloseBinary {
     }
 
     /// Whether `p` lies inside a star (closest-centre star's potential).
-    func inside(_ p: SIMD3<Double>) -> Bool { shape.contains(p) }
+    package func inside(_ p: SIMD3<Double>) -> Bool { shape.contains(p) }
 
     /// Precomputed surface potentials and bounds (cheap repeated tests).
-    var shape: RocheShape {
+    package var shape: RocheShape {
         let s = surfacePotentials
         let l1 = lagrangeX(1), xMin = lagrangeX(3), xMax = lagrangeX(2)
         return RocheShape(binary: self, primary: s.primary, secondary: s.secondary, l1: l1, xMin: xMin, xMax: xMax,
@@ -110,7 +117,7 @@ public extension CloseBinary {
     /// summed on a `grid`² raster, surface brightness ∝ g (von Zeipel,
     /// T⁴ ∝ g for radiative envelopes) × T⁴ × linear limb darkening. Gives
     /// the ellipsoidal swing and both eclipses. Not normalised; see `lightCurve`.
-    func rawFlux(phase: Double, grid: Int = 48) -> Double {
+    package func rawFlux(phase: Double, grid: Int = 48) -> Double {
         let v = observerDirection(phase: phase)
         let ref: SIMD3<Double> = abs(v.z) < 0.9 ? SIMD3(0, 0, 1) : SIMD3(1, 0, 0)
         let u = simd_normalize(simd_cross(ref, v)), w = simd_cross(v, u)

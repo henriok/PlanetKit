@@ -222,7 +222,6 @@ PlanetRenderer.capture(width:height:)  |  @MainActor func capture(width: Int, he
 PlanetRenderer.capture(width:height:maxFrames:)  |  @MainActor func capture(width: Int, height: Int, maxFrames: Int) throws -> CGImage
 PlanetRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int) throws
 PlanetRenderer.capturePNG(to:width:height:maxFrames:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int, maxFrames: Int) throws
-PlanetRenderer.cloudPatchCount  |  @MainActor var cloudPatchCount: Int { get }
 PlanetRenderer.computeGlobalFields(n:)  |  @MainActor func computeGlobalFields(n: Int = 192) -> GlobalFields
 PlanetRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
 PlanetRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
@@ -235,7 +234,6 @@ PlanetRenderer.globalFieldResolution  |  @MainActor var globalFieldResolution: I
 PlanetRenderer.globalFields  |  @MainActor var globalFields: GlobalFields? { get }
 PlanetRenderer.globalLayerEnabled  |  @MainActor var globalLayerEnabled: Bool { get set }
 PlanetRenderer.globalLayerSynchronous  |  @MainActor var globalLayerSynchronous: Bool
-PlanetRenderer.gpuBudgetMs  |  @MainActor var gpuBudgetMs: Double
 PlanetRenderer.hostFormat  |  @MainActor var hostFormat: RenderTargetFormat? { get }
 PlanetRenderer.init(device:spec:)  |  @MainActor convenience init(device: MTLDevice, spec: PlanetSpec) throws
 PlanetRenderer.init(device:spec:globalFieldResolution:)  |  @MainActor convenience init(device: MTLDevice, spec: PlanetSpec, globalFieldResolution: Int) throws
@@ -250,7 +248,6 @@ PlanetRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: Rend
 PlanetRenderer.prepareOffscreen(sampleCount:)  |  @MainActor func prepareOffscreen(sampleCount: Int = 4) throws
 PlanetRenderer.presentation  |  @MainActor var presentation: PresentationSettings
 PlanetRenderer.quality  |  @MainActor var quality: RenderQuality { get set }
-PlanetRenderer.qualityScale  |  @MainActor var qualityScale: Double { get }
 PlanetRenderer.seaLevel  |  @MainActor var seaLevel: Float { get }
 PlanetRenderer.showGuides  |  @MainActor var showGuides: Bool
 PlanetRenderer.skippedPasses  |  @MainActor var skippedPasses: Set<RenderPass>

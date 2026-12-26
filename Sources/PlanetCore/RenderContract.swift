@@ -28,7 +28,9 @@ import Foundation
 public struct BodyFacts: Sendable, Equatable, Codable {
     /// Stable id within the system; also the seed's `bodyId`.
     public var id: String
+    /// Display name.
     public var name: String
+    /// FAB code; picks the look.
     public var fab: FABCode
     /// Semi-major axis in AU.
     public var orbitAU: Double
@@ -42,14 +44,22 @@ public struct BodyFacts: Sendable, Equatable, Codable {
     public var seed: UInt64?
     /// Settlements and night lights; nil follows the rule above.
     public var civilisation: Bool?
+    /// Mean anomaly at time 0, radians.
     public var phase: Double
+    /// Inclination to the system plane, degrees.
     public var inclinationDeg: Double
+    /// Eccentricity.
     public var eccentricity: Double
+    /// Argument of periapsis, degrees.
     public var argumentOfPeriapsisDeg: Double
+    /// Longitude of the ascending node, degrees.
     public var longitudeOfAscendingNodeDeg: Double
 
+    /// Ring override.
     public enum Rings: Sendable, Equatable, Codable {
+        /// No rings.
         case none
+        /// Rings between `inner` and `outer` planet radii.
         case radii(inner: Float, outer: Float)
     }
 
@@ -89,6 +99,7 @@ public struct BodyFacts: Sendable, Equatable, Codable {
     }
 }
 
+/// The contract version and the facts-to-spec function shared by all hosts.
 public enum RenderContract {
     /// Bumped when the same facts start producing a different spec, or the
     /// same spec a different render. Version 2 (#94 step 2): the generator

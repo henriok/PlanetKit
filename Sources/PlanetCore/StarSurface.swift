@@ -30,6 +30,7 @@ public struct StarSurface: Codable, Sendable, Equatable {
     /// cooler, darker equator. 0 = round (default, older files).
     public var rotationFraction: Double = 0
 
+    /// A surface; the defaults are a quiet Sun-like star.
     public init(activity: Double = 0.5, cyclePhase: Double = 0.35, rotationPeriodSeconds: Double = 60,
                 differentialRotation: Double = 0.2, convective: Bool = true, granulationScale: Double = 1,
                 flareRate: Double = 0.5, seed: UInt64 = 1, rotationFraction: Double = 0) {

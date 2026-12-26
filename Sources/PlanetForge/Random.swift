@@ -15,8 +15,10 @@ public func systemSeed(starId: String, version: UInt64 = planetForgeVersion) -> 
 /// SplitMix64: small, fast, deterministic.
 public struct SplitMix64: Sendable {
     private var state: UInt64
+    /// A generator starting from `seed`.
     public init(_ seed: UInt64) { state = seed }
 
+    /// The next 64 random bits.
     public mutating func nextUInt64() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
         var z = state
@@ -27,7 +29,9 @@ public struct SplitMix64: Sendable {
 
     /// Uniform in [0, 1).
     public mutating func next() -> Double { Double(nextUInt64() >> 11) / Double(1 << 53) }
+    /// A uniform value in `low..<high`.
     public mutating func range(_ low: Double, _ high: Double) -> Double { low + (high - low) * next() }
+    /// `true` with probability `p`.
     public mutating func chance(_ p: Double) -> Bool { next() < p }
     /// Log-uniform in [low, high].
     public mutating func logRange(_ low: Double, _ high: Double) -> Double { exp(range(log(low), log(high))) }

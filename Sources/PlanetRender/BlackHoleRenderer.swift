@@ -19,23 +19,29 @@ public struct BlackHoleCamera: Sendable {
     /// directly can clamp to it. Inside ~4.5 Rs the view is mostly shadow.
     public static let distanceRange: ClosedRange<Double> = 4.5...200
 
+    /// Horizontal angle around the hole, radians.
     public var yaw = 0.55
+    /// Elevation above the disk plane, radians (kept within ±1.45 by `drag`).
     public var pitch = 0.38
     /// Distance from the hole in multiples of `schwarzschildRadius`.
     public var distanceRs = 28.0
 
+    /// The default view: slightly above the disk at 28 Rs.
     public init() {}
 
+    /// Camera position in Schwarzschild radii, hole at the origin.
     public var position: SIMD3<Double> {
         let d = distanceRs
         return SIMD3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw)) * d
     }
 
+    /// Orbits the camera by a drag in points (x right, y down).
     public mutating func drag(dx: Double, dy: Double) {
         yaw += dx * 0.006
         pitch = min(1.45, max(-1.45, pitch + dy * 0.006))
     }
 
+    /// Multiplies the distance by `factor`, clamped to `distanceRange`.
     public mutating func zoom(_ factor: Double) {
         distanceRs = min(Self.distanceRange.upperBound, max(Self.distanceRange.lowerBound, distanceRs * factor))
     }
@@ -103,13 +109,17 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     public var schwarzschildRadius: Float = 1
     /// Mass in M☉; changes `schwarzschildRadius` only through `syncRadiusToMass` or `system`.
     public var massSolar: Double = 10
+    /// Draws the thin accretion disk; the lensed shadow and companion stay either way.
     public var showAccretionDisk = true
     /// Disk plane tilt (degrees); 0 = equatorial (normal +Y).
     public var diskInclinationDeg: Float = 17
+    /// Inner disk edge in Rs (3 = innermost stable circular orbit).
     public var diskInnerRs: Float = 3
+    /// Outer disk edge in Rs.
     public var diskOuterRs: Float = 22
     /// Reserved for Kerr spin; the geodesics are Schwarzschild, so it has no effect yet.
     public var spin: Float = 1
+    /// Orbit camera around the hole.
     public var camera = BlackHoleCamera()
     /// Optional companion star (lensed in the ray marcher). Independent of `showAccretionDisk`.
     public var companion: BlackHoleCompanion?
@@ -214,6 +224,8 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     /// separation and the disk edge, not on the orbit phase.
     var streamCache: (key: [Float], path: [SIMD2<Double>])?
 
+    /// Compiles the shaders on `device`.
+    /// - Throws: `RenderError` when the shaders or a Metal object cannot be created.
     public init(device: MTLDevice) throws {
         self.device = device
         queue = try device.makeQueue()

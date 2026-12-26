@@ -11,14 +11,19 @@ import simd
 /// host's pass, blended premultiplied over what it holds. Use a float colour
 /// format (e.g. `.rgba16Float`) with `HDROutput.linearHDR`.
 public struct RenderTargetFormat: Hashable, Sendable {
+    /// Colour format of the host's pass.
     public var color: MTLPixelFormat
+    /// Depth format of the host's pass, or `.invalid` for none.
     public var depth: MTLPixelFormat
+    /// MSAA sample count of the host's pass.
     public var sampleCount: Int
 
+    /// A target description; the defaults match `standard`.
     public init(color: MTLPixelFormat = .bgra8Unorm_srgb, depth: MTLPixelFormat = .depth32Float, sampleCount: Int = 4) {
         self.color = color; self.depth = depth; self.sampleCount = sampleCount
     }
 
+    /// sRGB colour, 32-bit depth, 4× MSAA: what `MTKView` mode uses.
     public static let standard = RenderTargetFormat()
 }
 
@@ -29,6 +34,7 @@ public struct CameraMatrices: Sendable {
     public var view: simd_float4x4
     /// Reversed-Z infinite perspective.
     public var projection: simd_float4x4
+    /// `projection * view`, world to clip space.
     public var viewProjection: simd_float4x4 { projection * view }
     /// Camera position in world units of the renderer (planet radii or system units).
     public var position: SIMD3<Double>
@@ -76,6 +82,7 @@ public struct HostFrameOptions: Sendable {
     /// float target; the host composites and tone maps exactly once.
     public var output: HDROutput
 
+    /// Options for one host frame; the defaults suit a host that draws its own sky.
     public init(drawStars: Bool = false, drawSun: Bool = true, skyTransmittance: Bool = true,
                 hostToOrbitFrame: simd_quatd = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1),
                 output: HDROutput = .planetKitTonemapped) {

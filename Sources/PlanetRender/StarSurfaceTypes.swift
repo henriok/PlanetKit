@@ -58,16 +58,22 @@ public enum StarRenderStyle: String, Sendable, CaseIterable {
 public struct StarCamera: Sendable {
     /// Distances `zoom` keeps to, in star radii.
     public static let distanceRange: ClosedRange<Double> = 1.15...200
+    /// Horizontal angle around the star, radians.
     public var yaw = 0.3
+    /// Elevation above the equator, radians.
     public var pitch = 0.2
+    /// Distance from the centre in star radii.
     public var distanceRadii = 4.5
 
+    /// The default view at 4.5 star radii.
     public init() {}
 
+    /// Camera position in star radii, star at the origin.
     public var position: SIMD3<Double> {
         SIMD3(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw)) * distanceRadii
     }
 
+    /// Multiplies the distance by `factor`, clamped to `distanceRange`.
     public mutating func zoom(_ factor: Double) {
         distanceRadii = min(Self.distanceRange.upperBound, max(Self.distanceRange.lowerBound, distanceRadii * factor))
     }

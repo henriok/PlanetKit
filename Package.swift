@@ -25,7 +25,8 @@ let package = Package(
             // identically with `swift build` and Xcode.
             resources: [.copy("Shaders"), .copy("SystemShaders"), .copy("PostShaders"), .copy("BlackHoleShaders"), .copy("StarShaders"), .copy("NeutronStarShaders"), .copy("BinaryShaders"), .copy("NebulaShaders"), .copy("DiskShaders")]
         ),
-        .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"]),
+        // Format fixtures are read from the source tree (#135, #140), not bundled.
+        .testTarget(name: "PlanetCoreTests", dependencies: ["PlanetCore"], exclude: ["Fixtures"]),
         .testTarget(name: "PlanetForgeTests", dependencies: ["PlanetCore", "PlanetForge"], resources: [.copy("Fixtures")]),
         .testTarget(name: "PlanetGenTests", dependencies: ["PlanetCore", "PlanetGen"]),
         // Golden images (#91) are read from the source tree, not bundled.

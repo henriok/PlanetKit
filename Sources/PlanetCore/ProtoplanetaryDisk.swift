@@ -7,10 +7,13 @@ import Foundation
 public struct ProtoplanetaryDisk: Codable, Sendable, Equatable {
     /// A dark gap (or bright ring edge) in the dust.
     public struct Gap: Codable, Sendable, Equatable {
+        /// Gap centre, AU.
         public var radiusAU: Double
+        /// Gap width, AU.
         public var widthAU: Double
         /// Dust removed in the gap, 0 … 1.
         public var depth: Double
+        /// A gap at `radiusAU`, `width` AU wide.
         public init(_ radiusAU: Double, width: Double, depth: Double = 0.85) {
             self.radiusAU = max(radiusAU, 0.01)
             widthAU = max(width, 0.01)
@@ -18,16 +21,21 @@ public struct ProtoplanetaryDisk: Codable, Sendable, Equatable {
         }
     }
 
+    /// Display name.
     public var name: String
+    /// Inner dust edge, AU.
     public var innerAU: Double
+    /// Outer dust edge, AU.
     public var outerAU: Double
     /// Scale height at 100 AU over radius (H/R, ~0.05–0.15).
     public var aspectRatio: Double
     /// Flaring index: H ∝ R^(1 + flaring) (~0.25 for irradiated disks).
     public var flaring: Double
+    /// Gaps carved by unseen planets.
     public var gaps: [Gap]
     /// Disk inclination to the line of sight in degrees (0 = face-on).
     public var inclinationDeg: Double
+    /// Rotation of the projected major axis on the sky, degrees.
     public var positionAngleDeg: Double
     /// Dust colour (scattered light), linear RGB.
     public var dustColor: SIMD3<Double>
@@ -35,8 +43,10 @@ public struct ProtoplanetaryDisk: Codable, Sendable, Equatable {
     public var jets: Bool
     /// Accretion flicker strength 0 … 1 (T Tauri variability).
     public var flicker: Double
+    /// Seed for the dust clumping.
     public var seed: UInt64
 
+    /// A disk; see the properties for units.
     public init(name: String = "Disk", innerAU: Double = 0.1, outerAU: Double = 100, aspectRatio: Double = 0.1,
                 flaring: Double = 0.25, gaps: [Gap] = [], inclinationDeg: Double = 45, positionAngleDeg: Double = 0,
                 dustColor: SIMD3<Double> = SIMD3(1, 0.72, 0.48), jets: Bool = true, flicker: Double = 0.4,
@@ -118,6 +128,7 @@ public extension ProtoplanetaryDisk {
         gaps: [Gap(30, width: 24, depth: 0.95)], inclinationDeg: 35, dustColor: SIMD3(1, 0.7, 0.5),
         jets: true, flicker: 0.4, seed: 3)
 
+    /// Every built-in disk.
     static let allPresets: [ProtoplanetaryDisk] = [.hlTauri, .twHydrae, .singleGap]
 }
 
@@ -132,7 +143,10 @@ public extension PlanetSystem {
         return s
     }
 
+    /// HL Tauri with its ringed disk.
     static var hlTauri: PlanetSystem { youngStar(.hlTauri, temperatureK: 4000, radiusSolar: 7, luminositySolar: 11, massSolar: 1.7) }
+    /// TW Hydrae, a nearly face-on disk.
     static var twHydrae: PlanetSystem { youngStar(.twHydrae, temperatureK: 4000, radiusSolar: 1.1, luminositySolar: 0.28, massSolar: 0.8) }
+    /// A transition disk with one wide inner gap.
     static var transitionDisk: PlanetSystem { youngStar(.singleGap) }
 }

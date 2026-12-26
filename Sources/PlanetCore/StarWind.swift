@@ -18,6 +18,7 @@ public struct StarWind: Codable, Sendable, Equatable {
         case luminousBlueVariable
     }
 
+    /// Which kind of massive-star wind.
     public var kind: Kind
     /// Wind optical depth at the surface, 0 … 3 (> 1 hides the photosphere).
     public var density: Double
@@ -33,8 +34,10 @@ public struct StarWind: Codable, Sendable, Equatable {
     public var pinwheelPeriodSeconds: Double
     /// LBV outbursts per display minute (0 = none).
     public var outburstRate: Double
+    /// Seed for the clumps and outbursts.
     public var seed: UInt64
 
+    /// A wind; see the properties for units.
     public init(kind: Kind, density: Double = 0.3, extentRadii: Double = 3, terminalVelocityKmS: Double = 1000,
                 dust: Double = 0, pinwheel: Bool = false, pinwheelPeriodSeconds: Double = 20,
                 outburstRate: Double = 0, seed: UInt64 = 1) {

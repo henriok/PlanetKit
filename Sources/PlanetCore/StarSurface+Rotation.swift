@@ -12,6 +12,7 @@ public extension StarSurface {
     /// and 1.5 at break-up. Vega (ω ≈ 0.9) gets about 1.23.
     var oblateness: Double { Self.oblateness(rotationFraction) }
 
+    /// Equatorial over polar radius at `omega` of break-up (see `oblateness`).
     static func oblateness(_ omega: Double) -> Double {
         let w2 = min(max(omega, 0), 1) * min(max(omega, 0), 1)
         guard w2 > 0 else { return 1 }
@@ -66,7 +67,9 @@ extension StarSurface {
     /// Aufdenberg et al. 2006, Monnier et al. 2007, Che et al. 2011). Vega
     /// is seen almost pole-on, so its flattening hardly shows from Earth.
     public static var vega: StarSurface { fastRotator(0.9, seed: 1) }
+    /// Altair at 0.92 of break-up.
     public static var altair: StarSurface { fastRotator(0.92, seed: 2) }
+    /// Regulus, close to break-up.
     public static var regulus: StarSurface { fastRotator(maxRotationFraction, seed: 3) }
 
     static func fastRotator(_ w: Double, seed: UInt64) -> StarSurface {

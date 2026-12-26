@@ -39,12 +39,16 @@ struct CBGPUParams {
 /// inertial frame; the pair turns once per `displayCycleSeconds`.
 @MainActor
 public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
+    /// The pair drawn; apply a preset or a system's `closeBinary`.
     public var binary = CloseBinary.wUMa { didSet { cache = nil } }
     /// Orbit camera (yaw, pitch in radians; distance in separations).
     public var yaw = 0.0
+    /// Elevation above the orbital plane, radians.
     public var pitch = 0.35
+    /// Camera distance in orbital separations.
     public var distance = 3.6
     public var time: Double = 0
+    /// Display seconds of orbit per wall second (0 stops the pair, the clock still runs).
     public var orbitTimeScale: Double = 1
     /// Ray-march density through envelopes, streams and disks (#132):
     /// half, three quarters, the default, or 1.5× as many steps.
@@ -65,6 +69,8 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
     var cache: (params: CBGPUParams, stream: [SIMD4<Float>])?
     static let sceneSamples = 4
 
+    /// Compiles the shaders on `device`.
+    /// - Throws: `RenderError` when the shaders or a Metal object cannot be created.
     public init(device: MTLDevice) throws {
         self.device = device
         queue = try device.makeQueue()
@@ -72,6 +78,7 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
         super.init()
     }
 
+    /// Takes the system's `closeBinary`; systems without one leave the renderer unchanged.
     public func apply(_ system: PlanetSystem) { if let b = system.closeBinary { binary = b } }
 
     public func advance(dt: Double) {

@@ -2,6 +2,7 @@ import Foundation
 
 /// One result of checking a FAB code or a planet spec against the rules.
 public struct FABFinding: Hashable, Sendable, CustomStringConvertible {
+    /// How serious a finding is.
     public enum Severity: Int, Comparable, Sendable {
         /// Allowed, but worth knowing (for example a condition the code cannot express).
         case note
@@ -13,9 +14,12 @@ public struct FABFinding: Hashable, Sendable, CustomStringConvertible {
         public static func < (a: Severity, b: Severity) -> Bool { a.rawValue < b.rawValue }
     }
 
+    /// How serious it is.
     public let severity: Severity
+    /// What is wrong, in English.
     public let message: String
 
+    /// A finding.
     public init(_ severity: Severity, _ message: String) {
         self.severity = severity
         self.message = message
@@ -31,6 +35,7 @@ public extension Array where Element == FABFinding {
 
 /// Rules from the FAB document, section "Olagliga och osannolika kombinationer".
 public extension FABCode {
+    /// Rule check of the code alone: forbidden and unlikely combinations.
     var findings: [FABFinding] {
         var out: [FABFinding] = []
         // Protoplanets have their own rows; the generic solid/giant rows exclude them.

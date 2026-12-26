@@ -31,22 +31,30 @@ struct NSGPUParams {
 
 /// Orbit camera around a neutron star, distance in Schwarzschild radii.
 public struct NeutronStarCamera: Sendable {
+    /// Distances `zoom` keeps to, in Schwarzschild radii.
     public static let distanceRange: ClosedRange<Double> = 6...400
+    /// Horizontal angle around the star, radians.
     public var yaw = 0.0
+    /// Elevation above the spin equator, radians.
     public var pitch = 0.0
+    /// Distance from the star in Schwarzschild radii.
     public var distanceRs = 24.0
 
+    /// The default view: in the equatorial plane at 24 Rs.
     public init() {}
 
+    /// Camera position in Schwarzschild radii, star at the origin.
     public var position: SIMD3<Double> {
         SIMD3(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw)) * distanceRs
     }
 
+    /// Orbits the camera by a drag in points (x right, y down).
     public mutating func drag(dx: Double, dy: Double) {
         yaw += dx * 0.006
         pitch = min(1.45, max(-1.45, pitch + dy * 0.006))
     }
 
+    /// Multiplies the distance by `factor`, clamped to `distanceRange`.
     public mutating func zoom(_ factor: Double) {
         distanceRs = min(Self.distanceRange.upperBound, max(Self.distanceRange.lowerBound, distanceRs * factor))
     }
@@ -60,6 +68,7 @@ public struct NeutronStarCamera: Sendable {
 public final class NeutronStarRenderer: NSObject, MTKViewDelegate {
     /// The star drawn; apply a preset or a system's `neutronStar`.
     public var star = NeutronStarSystem.vela
+    /// Orbit camera around the star.
     public var camera = NeutronStarCamera()
     /// Display seconds (spin, flares, starfield twinkle).
     public var time: Double = 0
@@ -83,6 +92,8 @@ public final class NeutronStarRenderer: NSObject, MTKViewDelegate {
     var lastTime = CACurrentMediaTime()
     static let sceneSamples = 4
 
+    /// Compiles the shaders on `device`.
+    /// - Throws: `RenderError` when the shaders or a Metal object cannot be created.
     public init(device: MTLDevice) throws {
         self.device = device
         queue = try device.makeQueue()

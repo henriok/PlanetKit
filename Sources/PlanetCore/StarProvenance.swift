@@ -5,18 +5,23 @@ import Foundation
 /// behave exactly as before. Stored values are always the resolved ones, so
 /// loading never re-runs a model, even after `StellarModel.version` changes.
 public struct StarProvenance: Codable, Sendable, Equatable {
+    /// Whether the values are catalogue values or modelled.
     public enum Mode: String, Codable, Sendable {
         /// Imported/observed values; never rewritten.
         case catalogue
         /// Derived from `input` by `StellarModel` version `modelVersion`.
         case modelled
     }
+    /// Catalogue or modelled.
     public var mode: Mode
+    /// Stage the values were resolved for.
     public var stage: StellarStage?
     /// The authoritative inputs (modelled mode).
     public var input: StellarInput?
+    /// `StellarModel.version` that resolved them (modelled mode).
     public var modelVersion: Int?
 
+    /// A provenance record.
     public init(mode: Mode, stage: StellarStage? = nil, input: StellarInput? = nil, modelVersion: Int? = nil) {
         self.mode = mode; self.stage = stage; self.input = input; self.modelVersion = modelVersion
     }

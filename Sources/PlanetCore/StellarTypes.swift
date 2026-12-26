@@ -4,7 +4,12 @@ import Foundation
 /// New cases may be added in minor releases; switch with `@unknown default`
 /// or show `displayName`.
 public enum StellarStage: String, Codable, Sendable, CaseIterable {
-    case mainSequence, giant, whiteDwarf
+    /// Hydrogen-burning dwarf; mass sets the other values.
+    case mainSequence
+    /// Giant; catalogue values only.
+    case giant
+    /// White dwarf remnant.
+    case whiteDwarf
     /// Supergiants and Wolf-Rayet stars (#112): like giants, catalogue values only.
     case supergiant
 }
@@ -26,6 +31,7 @@ public enum StellarInput: Codable, Sendable, Equatable {
 
 /// A non-fatal finding about a star: an approximation or an inconsistency.
 public struct StellarWarning: Sendable, Equatable, Codable {
+    /// What kind of warning.
     public enum Kind: String, Sendable, Codable {
         /// The field comes from an approximate relation, not a measurement or exact law.
         case approximate
@@ -34,10 +40,14 @@ public struct StellarWarning: Sendable, Equatable, Codable {
         /// The temperature is outside the temperature-class table.
         case noTemperatureClass
     }
+    /// What kind of warning.
     public var kind: Kind
+    /// The field it concerns, if one.
     public var field: StellarField?
+    /// Explanation in English.
     public var message: String
 
+    /// A warning.
     public init(_ kind: Kind, field: StellarField? = nil, _ message: String) {
         self.kind = kind; self.field = field; self.message = message
     }
@@ -71,16 +81,23 @@ public enum StellarModelError: Error, Equatable, Sendable {
 
 /// A star with all four physical values resolved, plus how they were obtained.
 public struct ResolvedStar: Sendable, Equatable {
+    /// Stage the star was resolved as.
     public var stage: StellarStage
+    /// Effective temperature, K.
     public var temperatureK: Double
+    /// Radius, R☉.
     public var radiusSolar: Double
+    /// Luminosity, L☉.
     public var luminositySolar: Double
+    /// Mass, M☉.
     public var massSolar: Double
     /// Approximate temperature class, `nil` outside the table.
     public var temperatureClass: TemperatureClass?
     /// Fields that are derived (not authoritative inputs).
     public var derived: Set<StellarField>
+    /// Approximations and inconsistencies found.
     public var warnings: [StellarWarning]
+    /// `StellarModel.version` that resolved the star.
     public var modelVersion: Int
 }
 

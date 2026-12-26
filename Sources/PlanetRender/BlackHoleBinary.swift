@@ -19,6 +19,7 @@ public enum BlackHoleSystemPreset: String, CaseIterable, Sendable {
     /// Gaia BH3–like: massive dormant hole, very eccentric orbit (e = 0.73).
     case gaiaBH3Like
 
+    /// The complete system this preset stands for; apply it with `BlackHoleRenderer.system`.
     public var system: BlackHoleSystem {
         switch self {
         case .isolated: .isolated

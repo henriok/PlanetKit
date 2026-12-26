@@ -21,6 +21,7 @@ public struct StarVariability: Codable, Sendable, Equatable {
         case eclipsing
     }
 
+    /// Cepheid, RR Lyrae, Mira, semi-regular or eclipsing.
     public var kind: Kind
     /// Period in days (real value; shown in labels and light curves).
     public var periodDays: Double
@@ -33,7 +34,9 @@ public struct StarVariability: Codable, Sendable, Equatable {
     /// Eclipsing: depth of the primary (deep) and secondary eclipse as flux
     /// fractions, and eclipse duration as a fraction of the period.
     public var primaryDepth: Double
+    /// Depth of the secondary eclipse, flux fraction.
     public var secondaryDepth: Double
+    /// Eclipse duration, fraction of the period.
     public var eclipseWidth: Double
     /// Seconds of wall clock per cycle in the views (presentation only).
     public var displayCycleSeconds: Double
@@ -41,10 +44,14 @@ public struct StarVariability: Codable, Sendable, Equatable {
     /// radius and orbital separation in primary radii, temperature, and
     /// orbital inclination (90° = edge-on to the default view along +z).
     public var companionRadiusRatio: Double = 0
+    /// Companion temperature, K.
     public var companionTemperatureK: Double = 0
+    /// Orbital separation, primary radii.
     public var separationRadii: Double = 0
+    /// Orbital inclination, degrees (90 = edge-on).
     public var inclinationDeg: Double = 90
 
+    /// A variability; see the properties for units.
     public init(kind: Kind, periodDays: Double, amplitudeMag: Double, temperatureSwingK: Double = 0,
                 radiusSwing: Double = 0, primaryDepth: Double = 0, secondaryDepth: Double = 0,
                 eclipseWidth: Double = 0.06, displayCycleSeconds: Double = 6) {
@@ -83,8 +90,11 @@ public struct StarVariability: Codable, Sendable, Equatable {
     /// State relative to the mean star: luminosity and radius factors and a
     /// temperature offset. `luminosity` is the observed flux factor (eclipses dim it).
     public struct State: Sendable, Equatable {
+        /// Observed flux factor, mean = 1.
         public var luminosity: Double
+        /// Temperature offset from the mean, K.
         public var temperatureOffsetK: Double
+        /// Radius factor, mean = 1.
         public var radius: Double
         /// Eclipsing only: where the companion sits, 0…1 along its orbit (0 = mid primary eclipse).
         public var companionPhase: Double
@@ -127,6 +137,7 @@ public extension StarVariability {
         return 1 - dip(0, primaryDepth) - dip(0.5, secondaryDepth)
     }
 
+    /// Brightness, temperature and radius at `phase` (0 to 1) of the cycle.
     func state(phase: Double) -> State {
         let p = phase - floor(phase)
         if kind == .eclipsing {

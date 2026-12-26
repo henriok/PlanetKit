@@ -83,18 +83,22 @@ public extension PlanetSystem {
         return s
     }
 
+    /// W Ursae Majoris: an F-type contact binary.
     static var wUrsaeMajoris: PlanetSystem {
         closeBinary(.wUMa, name: "W Ursae Majoris", temperatureK: 6100, radiusSolar: 1.14, luminositySolar: 1.6,
                     massSolar: 1.19, spectralClass: "F8V")
     }
+    /// β Lyrae: semi-detached, with a stream and a thick disk round the gainer.
     static var betaLyrae: PlanetSystem {
         closeBinary(.betaLyrae, name: "β Lyrae", temperatureK: 30_000, radiusSolar: 6, luminositySolar: 26_000,
                     massSolar: 13, spectralClass: "B6–8II")
     }
+    /// Algol drawn as a semi-detached Roche binary.
     static var algolRoche: PlanetSystem {
         closeBinary(.algolRoche, name: "Algol (Roche)", temperatureK: 12_500, radiusSolar: 2.73, luminositySolar: 182,
                     massSolar: 3.17, spectralClass: "B8V")
     }
+    /// Spica: a detached pair of hot, tidally distorted B stars.
     static var spica: PlanetSystem {
         closeBinary(.spica, name: "Spica", temperatureK: 25_300, radiusSolar: 7.5, luminositySolar: 20_500,
                     massSolar: 11.4, spectralClass: "B1III–IV")

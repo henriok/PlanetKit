@@ -26,7 +26,9 @@ public enum DocumentSnapshot {
         case preview
     }
 
+    /// Why a snapshot could not be drawn.
     public enum SnapshotError: Error, CustomStringConvertible {
+        /// The Mac has no Metal device (for example a virtual machine without GPU).
         case noMetalDevice
         public var description: String {
             switch self { case .noMetalDevice: "No Metal device available." }

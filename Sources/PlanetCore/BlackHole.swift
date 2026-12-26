@@ -5,6 +5,7 @@ import simd
 /// Display values are in Schwarzschild radii (Rs) of the hole; physical star
 /// sizes are far below a pixel at that scale.
 public struct BlackHoleCompanion: Codable, Sendable, Equatable {
+    /// Draws the companion; off keeps its values for later.
     public var enabled = true
     /// Companion mass (M☉).
     public var massSolar: Double
@@ -30,6 +31,7 @@ public struct BlackHoleCompanion: Codable, Sendable, Equatable {
     /// Gas stream from L1 toward the disk.
     public var showMassTransferStream: Bool
 
+    /// A companion; see the properties for units and defaults.
     public init(massSolar: Double, temperatureK: Float, displayRadiusRs: Float, separationRs: Float,
                 orbitPhaseRadians: Double = 0, orbitalPeriodSeconds: Double = 90,
                 eccentricity: Double = 0, argumentOfPeriapsisRadians: Double = 0,
@@ -198,18 +200,22 @@ public struct BlackHoleCompanion: Codable, Sendable, Equatable {
 public struct BlackHoleSystem: Codable, Sendable, Equatable {
     /// Black hole mass (M☉); sets the Schwarzschild radius.
     public var massSolar: Double
+    /// Draws the accretion disk.
     public var showAccretionDisk: Bool
     /// Disk plane tilt (degrees); 0 = equatorial.
     public var diskInclinationDeg: Float
     /// Disk inner edge in Rs (ISCO is 3 Rs for a non-rotating hole).
     public var diskInnerRs: Float
+    /// Outer disk edge, Rs.
     public var diskOuterRs: Float
+    /// Visible companion star; nil for an isolated hole.
     public var companion: BlackHoleCompanion?
     /// Exposure offset in EV added to the renderer's presentation exposure
     /// (#44). Bright accreting systems use a negative value so the disk keeps
     /// its colour gradient near ISCO instead of clipping to white.
     public var exposureBiasEV: Float
 
+    /// A black hole system; the defaults are an isolated 10 M☉ hole with a disk.
     public init(massSolar: Double = 10, showAccretionDisk: Bool = true, diskInclinationDeg: Float = 17,
                 diskInnerRs: Float = 3, diskOuterRs: Float = 22, companion: BlackHoleCompanion? = nil,
                 exposureBiasEV: Float = 0) {

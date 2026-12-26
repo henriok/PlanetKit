@@ -5,7 +5,18 @@ import simd
 
 /// Render passes that can be left out for profiling (`PlanetRenderer.skippedPasses`).
 public enum RenderPass: String, CaseIterable, Sendable {
-    case stars, sun, surface, clouds, atmosphere, rings
+    /// Background stars.
+    case stars
+    /// The star's disc.
+    case sun
+    /// Terrain and ocean.
+    case surface
+    /// Cloud layer.
+    case clouds
+    /// Atmospheric scattering.
+    case atmosphere
+    /// Rings.
+    case rings
 }
 
 extension PlanetRenderer {

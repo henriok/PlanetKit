@@ -65,5 +65,6 @@ public extension PlanetSystem {
         massive("Eta Carinae", t: 35_000, r: 240, l: 4_600_000, m: 100, cls: "LBV", .etaCarinae, nebula: .homunculus)
     }
 
+    /// Every built-in massive star.
     static var massiveStarPresets: [PlanetSystem] { [betelgeuseSupergiant, antares, rigel, wr124, wr104, etaCarinae] }
 }

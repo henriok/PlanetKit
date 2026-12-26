@@ -17,6 +17,7 @@ public struct SurfaceCamera: Sendable, Equatable {
     /// Vertical field of view.
     public var fovYDeg: Double
 
+    /// An observer at `coordinate`, `heightAboveGroundM` above the terrain.
     public init(coordinate: GeoCoordinate, heightAboveGroundM: Double = 2, headingDeg: Double = 0,
                 pitchDeg: Double = 0, fovYDeg: Double = 50) {
         self.coordinate = coordinate
@@ -26,6 +27,7 @@ public struct SurfaceCamera: Sendable, Equatable {
         self.fovYDeg = fovYDeg
     }
 
+    /// An observer at a latitude and longitude in degrees.
     public init(latitudeDeg: Double, longitudeDeg: Double, heightAboveGroundM: Double = 2,
                 headingDeg: Double = 0, pitchDeg: Double = 0, fovYDeg: Double = 50) {
         self.init(coordinate: GeoCoordinate(latitudeDeg: latitudeDeg, longitudeDeg: longitudeDeg),

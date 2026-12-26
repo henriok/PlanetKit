@@ -8,11 +8,14 @@ import simd
 /// handful of values for atmosphere, rings and orientation. Cheap to keep
 /// for every body in a system; build it once per `PlanetSpec`.
 public struct PlanetSummary: Sendable, Equatable {
+    /// The spec the summary was built from.
     public let spec: PlanetSpec
     /// Equirectangular sRGB colour map, RGBA8, `mapWidth` × `mapHeight`
     /// (longitude −π…π left to right, north at the top).
     public let map: [UInt8]
+    /// Width of `map` in pixels.
     public let mapWidth: Int
+    /// Height of `map` in pixels (half the width).
     public let mapHeight: Int
     /// Self-emitted light (magma oceans, hot giants), same layout as `map`;
     /// empty when the body does not glow.
@@ -21,16 +24,24 @@ public struct PlanetSummary: Sendable, Equatable {
     public let meanColor: SIMD3<Float>
     /// Bond-like albedo estimate: mean luminance of the map, clouds included.
     public let albedo: Float
+    /// Rim colour of the atmosphere, linear RGB.
     public let atmosphereColor: SIMD3<Float>
+    /// Visual thickness of the atmosphere, 0 for airless bodies.
     public let atmosphereDensity: Float
     /// Rings: inner/outer radius (planet radii), radial density 0…1 and colour.
     public let ringInner: Float
+    /// Outer ring radius in planet radii.
     public let ringOuter: Float
+    /// Radial ring density 0…1 from `ringInner` to `ringOuter`; empty without rings.
     public let ringDensity: [Float]
+    /// Ring colour, linear RGB.
     public let ringColor: SIMD3<Float>
 
+    /// Planet radius in km, from the spec.
     public var radiusKm: Double { spec.radiusKm }
+    /// Axial tilt in degrees, from the spec.
     public var axialTiltDeg: Float { spec.axialTiltDeg }
+    /// Whether the planet has rings.
     public var hasRings: Bool { !ringDensity.isEmpty }
 }
 

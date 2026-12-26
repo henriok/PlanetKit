@@ -23,10 +23,22 @@ public struct Nebula: Codable, Sendable, Equatable {
     /// What sits at the centre.
     /// New cases may be added in minor releases; switch with `@unknown default`
     /// or show `displayName`.
-    public enum Centre: String, Codable, Sendable { case none, whiteDwarf, neutronStar, star }
+    public enum Centre: String, Codable, Sendable {
+        /// Nothing visible at the centre.
+        case none
+        /// Hot white dwarf (planetary nebulae).
+        case whiteDwarf
+        /// Neutron star or pulsar (supernova remnants, wind nebulae).
+        case neutronStar
+        /// A living star.
+        case star
+    }
 
+    /// Display name.
     public var name: String
+    /// Overall form.
     public var shape: Shape
+    /// What sits at the centre.
     public var centre: Centre
     /// Outer radius in light years (display scale is set by the renderer).
     public var radiusLy: Double
@@ -39,8 +51,11 @@ public struct Nebula: Codable, Sendable, Equatable {
     /// Line strengths 0 … 2: Hα 656 nm (red), [N II] 658 nm (deep red),
     /// [O III] 501 nm (teal); synchrotron is blue-white continuum.
     public var hAlpha: Double
+    /// [N II] emission strength (red).
     public var nitrogen: Double
+    /// [O III] emission strength (teal).
     public var oxygen: Double
+    /// Synchrotron glow strength (blue-white, wind nebulae).
     public var synchrotron: Double
     /// Clumpiness 0 … 1 (knots and filaments).
     public var turbulence: Double
@@ -50,8 +65,10 @@ public struct Nebula: Codable, Sendable, Equatable {
     public var ageYears: Double
     /// Centre star temperature in K (white dwarfs 25 000–200 000 K).
     public var centreTemperatureK: Double
+    /// Seed for the filaments and turbulence.
     public var seed: UInt64
 
+    /// A nebula; see the properties for units.
     public init(name: String = "Nebula", shape: Shape = .shell, centre: Centre = .whiteDwarf, radiusLy: Double = 1,
                 thickness: Double = 0.25, axisTiltDeg: Double = 30, axisAngleDeg: Double = 0, hAlpha: Double = 1,
                 nitrogen: Double = 0.4, oxygen: Double = 0.8, synchrotron: Double = 0, turbulence: Double = 0.5,

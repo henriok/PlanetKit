@@ -10,6 +10,25 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- A DocC API reference for `PlanetCore`, `PlanetForge` and `PlanetRender`,
+  with a getting-started article (`scripts/docs.sh`). Local CI fails on any
+  DocC warning and on any public symbol without a doc comment. Every public
+  symbol is now documented (#136).
+
+### Removed
+
+- Roche-geometry internals of `CloseBinary` are no longer public:
+  `RocheShape`, `shape`, `inside(_:)`, `potential(_:)`,
+  `potentialGradient(_:)`, `lagrangeX(_:)`, `potentialL1`/`potentialL2`,
+  the lobe radii, `eggleton(_:)`, `surfacePotentials`, `polarRadius` and
+  `rawFlux`. Use `lightCurve`, `amplitudeMag`, `observerDirection` and
+  `streamPath` instead. Neither PlanetGen nor Galaxy Simulator used them
+  (#130).
+- `PlanetRenderer.qualityScale`, `gpuBudgetMs` and `cloudPatchCount` moved
+  to `@_spi(Diagnostics)`, with the other tuning knobs (#130).
+
 ## [0.31.0] - 2026-12-26
 
 ### Added

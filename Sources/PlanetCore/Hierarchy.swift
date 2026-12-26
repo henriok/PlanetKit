@@ -2,7 +2,10 @@ import Foundation
 
 /// Which member of a binary pair a body is (#26).
 public enum PairComponent: String, Codable, Sendable {
-    case primary, secondary
+    /// The heavier member; the pair orbit is the secondary around it.
+    case primary
+    /// The lighter member.
+    case secondary
 }
 
 /// The relative orbit of a binary pair: the secondary around the primary,
@@ -10,12 +13,18 @@ public enum PairComponent: String, Codable, Sendable {
 public struct PairOrbit: Codable, Sendable, Equatable {
     /// Relative semi-major axis in km.
     public var separationKm: Double
+    /// Mean anomaly at time 0, radians.
     public var phase: Double
+    /// Inclination to the system plane, degrees.
     public var inclinationDeg: Double
+    /// Eccentricity, 0 ≤ e < 1.
     public var eccentricity: Double
+    /// Argument of periapsis, degrees.
     public var argumentOfPeriapsisDeg: Double
+    /// Longitude of the ascending node, degrees.
     public var longitudeOfAscendingNodeDeg: Double
 
+    /// A relative orbit; defaults are circular and in the system plane.
     public init(separationKm: Double, phase: Double = 0, inclinationDeg: Double = 0, eccentricity: Double = 0,
                 argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0) {
         self.separationKm = separationKm; self.phase = phase; self.inclinationDeg = inclinationDeg
@@ -30,20 +39,28 @@ public struct PairOrbit: Codable, Sendable, Equatable {
 /// is never stored; see `PlanetSystem.enclosedMassKg(of:)`.
 public struct Barycentre: Codable, Sendable, Equatable {
     public var id: String
+    /// Display name.
     public var name: String
     /// Barycentre or body this orbits; nil orbits the star.
     public var parentId: String?
     /// Exactly one of `orbitAU` (around the star) or `orbitKm` (around a node).
     public var orbitAU: Double?
+    /// Semi-major axis around the parent node, km.
     public var orbitKm: Double?
+    /// Mean anomaly at time 0, radians.
     public var phase: Double
+    /// Inclination to the system plane, degrees.
     public var inclinationDeg: Double
+    /// Eccentricity, 0 ≤ e < 1.
     public var eccentricity: Double
+    /// Argument of periapsis, degrees.
     public var argumentOfPeriapsisDeg: Double
+    /// Longitude of the ascending node, degrees.
     public var longitudeOfAscendingNodeDeg: Double
     /// Set when two children are pair components.
     public var pairOrbit: PairOrbit?
 
+    /// A barycentre; set exactly one of `orbitAU` and `orbitKm`, unless it is a pair component.
     public init(id: String, name: String, parentId: String? = nil, orbitAU: Double? = nil, orbitKm: Double? = nil,
                 phase: Double = 0, inclinationDeg: Double = 0, eccentricity: Double = 0,
                 argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0, pairOrbit: PairOrbit? = nil) {
@@ -56,16 +73,23 @@ public struct Barycentre: Codable, Sendable, Equatable {
 
 /// A rejected hierarchy, naming the offending id.
 public enum HierarchyError: Error, Equatable, Sendable {
+    /// Two nodes share this id.
     case duplicateId(String)
+    /// `id` names a parent that does not exist.
     case missingParent(id: String, parentId: String)
+    /// Following parents from this id returns to it.
     case cycle(String)
     /// Neither or both of the AU/km distances on an orbit-bearing node.
     case orbitDistance(String)
     /// A pair component has its own distance (its position comes from `pairOrbit`).
     case componentHasDistance(String)
+    /// A body needs a mass for the orbit and has none.
     case missingMass(String)
+    /// A mass is zero, negative or not finite.
     case invalidMass(String)
+    /// An orbit distance is zero, negative or not finite.
     case invalidDistance(String)
+    /// An eccentricity is outside 0 ≤ e < 1.
     case invalidEccentricity(String)
     /// A barycentre with a `pairOrbit` needs exactly one primary and one secondary.
     case pairComponents(String)
@@ -92,10 +116,14 @@ public enum HierarchyError: Error, Equatable, Sendable {
 
 /// Mass and distance units.
 public enum Units {
+    /// Kilometres per astronomical unit (IAU 2012).
     public static let kmPerAU = 149_597_870.7
+    /// Earth mass, kg.
     public static let earthMassKg = 5.9722e24
+    /// Solar mass, kg.
     public static let solarMassKg = 1.98847e30
     /// Gravitational constant, m³ kg⁻¹ s⁻².
     public static let G = 6.674_30e-11
+    /// Seconds per Julian year.
     public static let secondsPerYear = 365.25 * 86_400
 }

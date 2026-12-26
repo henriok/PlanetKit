@@ -45,7 +45,9 @@ enum ShaderLibrary {
 /// trackball rotation applied on top, so interactive dragging can go over the
 /// poles without gimbal lock or flipping.
 public struct OrbitCamera: Sendable {
+    /// Start longitude of the view, radians.
     public var yaw: Double = 0.6
+    /// Start latitude of the view, radians.
     public var pitch: Double = 0.25
     /// Free rotation applied after yaw and pitch (identity = plain yaw/pitch view).
     public var free = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1)
@@ -54,6 +56,7 @@ public struct OrbitCamera: Sendable {
     /// Tilts the view towards the horizon when close to the ground.
     public var horizonTilt: Double = 0
 
+    /// The default view at two radii altitude.
     public init() {}
 
     private var baseDirection: SIMD3<Double> {
@@ -63,6 +66,7 @@ public struct OrbitCamera: Sendable {
     /// Unit direction from the planet centre to the camera.
     public var direction: SIMD3<Double> { simd_normalize(free.act(baseDirection)) }
 
+    /// Camera position in planet radii, planet centre at the origin.
     public var position: SIMD3<Double> { direction * (1.0 + altitude) }
 
     /// Screen-up direction, perpendicular to `direction`.

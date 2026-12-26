@@ -4,6 +4,7 @@ import Foundation
 /// Generated planets never get N/O (we do not know stellar ages), M (not a
 /// planet), H (terraforming) or B:F (managed biospheres, narrative only).
 public enum Classify {
+    /// The physical class letter (first FAB letter) for a planet of radius `r` (R⊕), `mass` (M⊕) and equilibrium temperature `teq` (K); `beyondSnow` marks orbits past the snow line. Ties are broken with `rng`.
     public static func physical(radius r: Double, mass: Double, teq: Double, beyondSnow: Bool, rng: inout SplitMix64) -> Character {
         // Giants first.
         if mass > 4100 { return "W" }                    // > ~13 MJ: brown dwarf
@@ -32,6 +33,7 @@ public enum Classify {
         return x < 0.45 ? block[0] : (x < 0.75 ? block[2] : block[1])
     }
 
+    /// The atmosphere letter (second FAB letter) for physical class `f`, from size, temperature, the star's temperature and the orbit. Ties are broken with `rng`.
     public static func atmosphere(physical f: Character, radius r: Double, teq: Double, starTeff: Double, orbitAU: Double, rng: inout SplitMix64) -> Character {
         if "QRSTUVW".contains(f) { return "F" }
         let mini = "ABCD".contains(f)

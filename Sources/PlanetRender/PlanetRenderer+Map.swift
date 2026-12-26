@@ -27,6 +27,7 @@ extension PlanetRenderer {
         return Array(UnsafeBufferPointer(start: out.contents().assumingMemoryBound(to: UInt8.self), count: count))
     }
 
+    /// Writes the equirectangular surface colour map as PNG (longitude −180…180°, north up).
     public func writeAlbedoMap(to url: URL, width: Int = 1024, height: Int = 512) throws {
         var px = albedoMap(width: width, height: height)
         guard let ctx = CGContext(data: &px, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,

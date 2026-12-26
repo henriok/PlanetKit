@@ -68,5 +68,12 @@ public enum StellarRadiation {
 
 /// The physical fields of a star, for validation messages and input authority.
 public enum StellarField: String, Codable, Sendable, CaseIterable {
-    case temperature, radius, luminosity, mass
+    /// Effective temperature, K.
+    case temperature
+    /// Radius, R☉.
+    case radius
+    /// Luminosity, L☉.
+    case luminosity
+    /// Mass, M☉.
+    case mass
 }

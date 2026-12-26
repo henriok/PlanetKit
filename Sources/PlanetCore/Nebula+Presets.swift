@@ -63,6 +63,7 @@ public extension Nebula {
                              synchrotron: 1.3, turbulence: 0.8, expansionKmS: 1500, ageYears: 970,
                              centreTemperatureK: 1.5e6, seed: 1054)
 
+    /// Every built-in nebula.
     static let allPresets: [Nebula] = [.ring, .helix, .catsEye, .butterfly, .casA, .veil, .crab]
 }
 
@@ -89,11 +90,18 @@ public extension PlanetSystem {
         return s
     }
 
+    /// The Ring Nebula (M57) round its white dwarf.
     static var ringNebula: PlanetSystem { nebula(.ring) }
+    /// The Helix Nebula (NGC 7293).
     static var helixNebula: PlanetSystem { nebula(.helix) }
+    /// The Cat's Eye Nebula (NGC 6543).
     static var catsEyeNebula: PlanetSystem { nebula(.catsEye) }
+    /// The Butterfly Nebula (NGC 6302).
     static var butterflyNebula: PlanetSystem { nebula(.butterfly) }
+    /// Cassiopeia A, a young supernova remnant.
     static var cassiopeiaA: PlanetSystem { nebula(.casA) }
+    /// The Veil Nebula, an old supernova remnant.
     static var veilNebula: PlanetSystem { nebula(.veil) }
+    /// The Crab Nebula with its pulsar.
     static var crabNebula: PlanetSystem { nebula(.crab) }
 }
