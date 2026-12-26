@@ -41,29 +41,6 @@ public struct BlackHoleCamera: Sendable {
     }
 }
 
-/// Ray-march cost of `BlackHoleRenderer` (#44). Most of the frame time is the
-/// per-pixel geodesic integration, so it scales with pixel count × steps.
-public struct BlackHoleQuality: Sendable, Equatable {
-    /// Fraction of the output resolution the ray marcher runs at, 0.25…1;
-    /// the result is upsampled (bilinear) before bloom and tone mapping.
-    public var renderScale: Double
-    /// Upper bound on integration steps per pixel, 64…400. Rays that escape
-    /// early stop long before; the limit matters near the photon sphere.
-    public var maxSteps: Int
-
-    public init(renderScale: Double = 1, maxSteps: Int = 400) {
-        self.renderScale = min(max(renderScale, 0.25), 1)
-        self.maxSteps = min(max(maxSteps, 64), 400)
-    }
-
-    /// Full resolution, 400 steps (the default).
-    public static let full = BlackHoleQuality()
-    /// Three quarters resolution, 300 steps: about half the cost.
-    public static let balanced = BlackHoleQuality(renderScale: 0.75, maxSteps: 300)
-    /// Half resolution, 240 steps: roughly a fifth of the cost.
-    public static let fast = BlackHoleQuality(renderScale: 0.5, maxSteps: 240)
-}
-
 struct BHParams {
     var invViewProj = float4x4(1)
     var camPos = SIMD3<Float>()
@@ -136,8 +113,8 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     public var camera = BlackHoleCamera()
     /// Optional companion star (lensed in the ray marcher). Independent of `showAccretionDisk`.
     public var companion: BlackHoleCompanion?
-    /// Animation time of the disk turbulence (seconds).
-    public var time: Float = 0
+    /// Animation time of the disk turbulence (display seconds).
+    public var time: Double = 0
     /// Companion orbit clock in display seconds. Hosts may set it directly,
     /// for example to scrub or to restore a saved moment.
     public var orbitTime: Double = 0
@@ -151,8 +128,12 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     /// Exposure offset from the system (`BlackHoleSystem.exposureBiasEV`),
     /// added to `presentation.exposureEV` at draw time (#44).
     public var exposureBiasEV: Float = 0
-    /// Ray-march cost versus quality (#44). See `BlackHoleQuality`.
-    public var quality = BlackHoleQuality.full
+    /// Ray-march cost versus quality (#44, #132): resolution and geodesic
+    /// steps. Battery: half resolution, 240 steps (about a fifth of the
+    /// cost); balanced: three quarters, 300 steps (about half); high: full,
+    /// 400; ultra: full, 560 steps for stills close to the photon sphere.
+    public var quality = RenderQuality.high
+    var maxSteps: Int { quality.pick(240, 300, 400, 560) }
     /// Host sky seen through the lens (#42): a cube map, or a 2D
     /// equirectangular texture (longitude across, latitude down), in linear
     /// HDR radiance. Escaped rays sample it; nil keeps the procedural star field.
@@ -188,7 +169,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     }
 
     /// Restores every setting to the defaults of a new renderer: the isolated
-    /// system, a fresh camera, both clocks at 0, orbit time scale 1, full
+    /// system, a fresh camera, both clocks at 0, orbit time scale 1, high
     /// quality, no background texture and the default presentation. GPU
     /// resources are kept.
     public func reset() {
@@ -198,7 +179,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         orbitTime = 0
         orbitTimeScale = 1
         spin = 1
-        quality = .full
+        quality = .high
         backgroundTexture = nil
         backgroundFrame = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
         backgroundIntensity = 1
@@ -353,9 +334,9 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         p.diskNormal = diskN
         p.showDisk = showAccretionDisk ? 1 : 0
         p.exposure = 1
-        p.time = time
+        p.time = Float(time.truncatingRemainder(dividingBy: 10_000))
         p.spin = spin
-        p.maxSteps = Int32(quality.maxSteps)
+        p.maxSteps = Int32(maxSteps)
         if let bg = backgroundTexture {
             p.bgMode = bg.textureType == .typeCube ? 1 : 2
             p.bgRotation = float3x3(backgroundFrame)
@@ -465,7 +446,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         // Same aspect at any scale, so the projection is that of the output.
         encode(cmd: cmd, pass: scene, size: inner, pipes: pipes)
         try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationDepth: depth,
-                        destinationSamples: samples, settings: effectivePresentation, tonemap: tonemap)
+                        destinationSamples: samples, settings: effectivePresentation.at(quality), tonemap: tonemap)
     }
 
     public func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -489,7 +470,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     /// Moves the clocks on by `dt` wall seconds: disk animation always, the
     /// companion orbit scaled by `orbitTimeScale`.
     public func advance(dt: Double) {
-        time += Float(dt)
+        time += dt
         orbitTime += dt * orbitTimeScale
     }
 
@@ -518,45 +499,21 @@ extension BlackHoleRenderer {
                       tonemap: options.output == .planetKitTonemapped)
     }
 
-    /// Offscreen PNG capture (tests, `planet-shots`).
-    public func capture(width: Int, height: Int, frames: Int = 1) throws -> (image: CGImage, gpuMs: Double) {
+    /// Offscreen capture (tests, `planet-shots`).
+    public func capture(width: Int, height: Int) throws -> CGImage {
+        try captureTimed(width: width, height: height).image
+    }
+
+    /// Offscreen capture with the average GPU time of `frames` frames in ms (profiling).
+    @_spi(Diagnostics) public func captureTimed(width: Int, height: Int, frames: Int = 1) throws -> (image: CGImage, gpuMs: Double) {
         if offscreenPSO == nil {
             offscreenPSO = try BlackHolePipelines(device: device, library: library, color: hdrSceneFormat,
                                                 depth: .depth32Float, samples: Self.sceneSamples)
         }
-        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
-        d.usage = [.renderTarget]
-        d.storageMode = .shared
-        guard let rt = device.makeTexture(descriptor: d) else { throw RenderError.noDevice }
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = rt
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .store
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        var total = 0.0
-        for _ in 0..<max(frames, 1) {
-            guard let cmd = queue.makeCommandBuffer() else { break }
+        guard let pipes = offscreenPSO else { throw HostModeError.notPrepared }
+        return try captureFrames(device: device, queue: queue, width: width, height: height, frames: frames) { cmd, pass in
             try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
-                          size: CGSize(width: width, height: height), pipes: offscreenPSO!, tonemap: true)
-            cmd.commit()
-            cmd.waitUntilCompleted()
-            total += (cmd.gpuEndTime - cmd.gpuStartTime) * 1000
+                          size: CGSize(width: width, height: height), pipes: pipes, tonemap: true)
         }
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        rt.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        guard let ctx = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue),
-              let image = ctx.makeImage() else { throw RenderError.noDevice }
-        return (image, total / Double(max(frames, 1)))
-    }
-
-    public func capturePNG(to url: URL, width: Int, height: Int) throws {
-        let image = try capture(width: width, height: height).image
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-            throw RenderError.noDevice
-        }
-        CGImageDestinationAddImage(dest, image, nil)
-        CGImageDestinationFinalize(dest)
     }
 }

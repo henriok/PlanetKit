@@ -171,24 +171,24 @@ extension SystemRenderer {
                 binaryCurve = cb.lightCurve(samples: Self.binaryCurveSamples, grid: Self.binaryCurveGrid)
             }
             if let curve = binaryCurve, !curve.isEmpty {
-                let x = cb.phase(seconds: variabilityTime) * Double(curve.count)
+                let x = cb.phase(seconds: time) * Double(curve.count)
                 let i = Int(x) % curve.count, f = x - x.rounded(.down)
                 frame.starFlux = Float(curve[i] * (1 - f) + curve[(i + 1) % curve.count] * f)
             }
         }
         if let d = system.protoplanetaryDisk {
             // #114: T Tauri accretion flicker.
-            frame.starFlux *= Float(d.flickerFactor(seconds: variabilityTime))
+            frame.starFlux *= Float(d.flickerFactor(seconds: time))
         }
         if let w = system.starWind, w.outburstRate > 0 {
             // #112: luminous blue variable outbursts brighten the star.
-            frame.starFlux *= Float(w.fluxFactor(seconds: variabilityTime))
+            frame.starFlux *= Float(w.fluxFactor(seconds: time))
         }
         if let ns = system.neutronStar {
             // #75: the central point flashes with the pulse; a faint steady
             // glow remains between pulses. Planets keep steady light.
-            let pulse = ns.pulseIntensity(phase: ns.spinPhase(seconds: variabilityTime))
-            let light = Float(0.25 + 1.6 * pulse + 2 * ns.flareIntensity(seconds: variabilityTime))
+            let pulse = ns.pulseIntensity(phase: ns.spinPhase(seconds: time))
+            let light = Float(0.25 + 1.6 * pulse + 2 * ns.flareIntensity(seconds: time))
             frame.starFlux = light
         }
         let bodies = bodyUniforms(size: size)

@@ -104,9 +104,24 @@ bh.placeCompanionBehindHole(offsetRadians: 0.035)  // lensed arcs…
 bh.orbitTimeScale = 0                               // …that stay put in a live view
 bh.backgroundTexture = hostSkyCubeMap               // lens the host's real sky (nil: star field)
 bh.backgroundFrame = worldToICRS                    // simd_quatf, renderer world → texture frame
-bh.quality = .fast                                  // half-resolution ray march, about 3.5× cheaper
+bh.quality = .battery                               // half-resolution ray march, about 3.5× cheaper
 let label = bh.companionPosition                    // with cameraMatrices(size:) for labels and picking
 bh.system = doc.system.blackHole!                   // from a .planetsystem file; bh.reset() for defaults
+```
+
+### One contract for every renderer
+
+All eight renderers conform to `PlanetKitRenderer` (#131), so a host can
+treat them alike: `configure(view:)` or `prepareHost` / `encode(into:)`,
+`time` and `advance(dt:)` in display seconds, `presentation`, `quality`,
+and `capture(width:height:)` for an sRGB `CGImage`.
+
+```swift
+func show(_ r: any PlanetKitRenderer, in view: MTKView, onBattery: Bool) throws {
+    r.quality = onBattery ? .battery : .high   // .battery, .balanced, .high (default), .ultra
+    try r.configure(view: view)
+}
+let thumbnail = try nebula.capture(width: 320, height: 200)
 ```
 
 ### Picking in the system view

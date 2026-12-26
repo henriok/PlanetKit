@@ -42,7 +42,7 @@ import PlanetCore
                 r.surfaceDetail = detail
                 try r.prepareOffscreen()
                 r.camera.altitude = altitude; r.camera.yaw = yaw; r.camera.pitch = pitch
-                return try r.captureImage(width: w, height: h, maxFrames: 120)
+                return try r.capture(width: w, height: h, maxFrames: 120)
             }
         }
         return [
@@ -112,7 +112,7 @@ import PlanetCore
                 bh.camera.distanceRs = preset == .isolated ? 28 : 45
                 bh.camera.yaw = 0.55; bh.camera.pitch = 0.12
                 if preset != .isolated { bh.placeCompanionBehindHole(offsetRadians: preset == .gaiaBH1Like ? 0.035 : 1.4) }
-                return try bh.capture(width: w, height: h).image
+                return try bh.capture(width: w, height: h)
             })
         }
         for (ns, id, title) in [(NeutronStarSystem.vela, "ns-vela", "Vela pulsar"),
@@ -141,10 +141,10 @@ import PlanetCore
                 return try r.capture(width: w, height: h)
             })
         }
-        out.append(ReferenceScene(id: "nebula-ring-fast", title: "Ring Nebula, fast quality", group: .exotic) { device, w, h in
+        out.append(ReferenceScene(id: "nebula-ring-fast", title: "Ring Nebula, battery quality", group: .exotic) { device, w, h in
             let r = try NebulaRenderer(device: device)
             r.nebula = .ring
-            r.quality = .fast
+            r.quality = .battery
             return try r.capture(width: w, height: h)
         })
         for d in ProtoplanetaryDisk.allPresets {
@@ -170,7 +170,7 @@ import PlanetCore
                 r.showBelts = true
                 r.frameSystem()
                 r.camera.yaw = 0.8; r.camera.pitch = 0.5
-                return try r.capture(width: w, height: h).image
+                return try r.capture(width: w, height: h)
             }
         }
         return [

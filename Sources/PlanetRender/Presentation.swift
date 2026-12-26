@@ -36,6 +36,14 @@ public struct PresentationSettings: Sendable, Equatable {
     /// Deterministic, cheap: fixed exposure, no bloom (tests, thumbnails).
     public static let off = PresentationSettings(bloomEnabled: false, quality: .off)
 
+    /// The settings as drawn at a render quality (#132): battery and
+    /// balanced build fewer bloom levels.
+    func at(_ q: RenderQuality) -> PresentationSettings {
+        var p = self
+        if q <= .balanced, p.quality == .high { p.quality = .low }
+        return p
+    }
+
     var exposureScale: Float { exp2(exposureEV) }
     var bloomActive: Bool { bloomEnabled && quality != .off && bloomIntensity > 0 }
     /// Number of downsample levels for a frame size.

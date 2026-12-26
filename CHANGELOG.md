@@ -20,6 +20,33 @@ Depend on PlanetKit with `from: "0.5.0"`.
   `CGImage` PNG helpers now need `@_spi(Diagnostics) import PlanetRender`.
   Neither PlanetGen nor Galaxy Simulator uses them.
   `PlanetRenderer.GlobalInputs` is internal.
+- **Breaking:** one renderer contract (#131). All eight renderers conform
+  to the new `PlanetKitRenderer` protocol: `time` (display seconds,
+  `Double`), `advance(dt:)`, `quality`, `presentation`, `configure(view:)`,
+  `prepareHost(format:)`, `encode(into:pass:size:options:)`,
+  `capture(width:height:) -> CGImage` and `capturePNG(to:width:height:)`.
+  To get there:
+  - `BlackHoleRenderer.time` is `Double` (was `Float`).
+  - `SystemRenderer.variabilityTime` is renamed `time`.
+  - `SystemRenderer.capture` and `BlackHoleRenderer.capture` return a
+    `CGImage` (were `(image:gpuMs:)`); the timed variant is
+    `captureTimed(width:height:frames:)` under `@_spi(Diagnostics)`.
+  - `PlanetRenderer.captureImage(width:height:sampleCount:maxFrames:)` is
+    `capture(width:height:)` or `capture(width:height:maxFrames:)`;
+    `capturePNG` drops `sampleCount` (it had no effect).
+- **Breaking:** one quality setting (#132, part of #90). `RenderQuality`
+  (`.battery`, `.balanced`, `.high`, `.ultra`; `.high` is the default and
+  the golden-image look) replaces `BlackHoleQuality`, `NebulaQuality`,
+  `SurfaceDetail`, `NebulaRenderer.steps`, `NeutronStarRenderer.maxSteps`
+  and `ProtoplanetaryDiskRenderer.steps`. Migration: `.full` → `.high`,
+  `.fast` → `.battery`, `BlackHoleQuality.balanced` → `.balanced`,
+  `surfaceDetail = .low` → `quality = .balanced` (or `.battery` for
+  coarser geometry too). `PlanetRenderer.pixelsPerCell` moves behind
+  `@_spi(Diagnostics)` and follows `quality`. Battery and balanced also
+  build fewer bloom levels. Each renderer documents its mapping on
+  `quality`; `RendererContractTests` prints the cost of every level.
+  `planet-shots` takes `QUALITY=battery|balanced|high|ultra` instead of
+  `SURFACE_DETAIL=low`.
 
 ### Added
 
@@ -36,7 +63,7 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - Renderers no longer crash when Metal cannot allocate a buffer, command
   queue or depth state, or a shader function is missing: the initialisers
   throw `RenderError` instead (#133). `SummaryBuilder.buildSync` returns the
-  placeholder summary on such a failure, and `PlanetRenderer.captureImage`,
+  placeholder summary on such a failure, and `PlanetRenderer.capture`,
   `benchmark` and `simulateMove` prepare their offscreen pipelines
   themselves instead of crashing when `prepareOffscreen()` was not called.
   `scripts/local-ci.sh` rejects new force-unwrapped Metal allocations.

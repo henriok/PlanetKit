@@ -48,15 +48,15 @@ import Testing
         guard let device = MTLCreateSystemDefaultDevice() else { return }
         let sync = try PlanetRenderer(device: device, spec: try spec(), globalFieldResolution: 64)
         try sync.prepareOffscreen()
-        let reference = try sync.captureImage(width: 160, height: 100)
+        let reference = try sync.capture(width: 160, height: 100)
 
         let r = try PlanetRenderer(device: device, spec: try spec(), globalFieldResolution: 64,
                                    globalLayerSynchronous: false)
         try r.prepareOffscreen()
         // Frames while the simulation runs: patches are generated against the empty field.
-        _ = try r.captureImage(width: 160, height: 100, maxFrames: 4)
+        _ = try r.capture(width: 160, height: 100, maxFrames: 4)
         for _ in 0..<500 where r.isGlobalLayerPending { try await Task.sleep(for: .milliseconds(20)) }
-        let refined = try r.captureImage(width: 160, height: 100)
+        let refined = try r.capture(width: 160, height: 100)
         // The simulated layer is deterministic: identical to the sync one.
         #expect(r.globalFields?.heights == sync.globalFields?.heights)
         #expect(r.globalFields?.biomes == sync.globalFields?.biomes)

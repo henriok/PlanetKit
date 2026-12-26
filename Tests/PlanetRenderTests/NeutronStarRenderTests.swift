@@ -54,10 +54,10 @@ import Testing
         let phases = (0..<200).map { Double($0) / 200 }
         let on = phases.max { ns.pulseIntensity(phase: $0) < ns.pulseIntensity(phase: $1) }!
         let off = phases.min { ns.pulseIntensity(phase: $0) < ns.pulseIntensity(phase: $1) }!
-        r.variabilityTime = on * ns.displaySpinPeriodSeconds
-        let bright = try r.capture(width: 96, height: 72).image
-        r.variabilityTime = off * ns.displaySpinPeriodSeconds
-        let dim = try r.capture(width: 96, height: 72).image
+        r.time = on * ns.displaySpinPeriodSeconds
+        let bright = try r.capture(width: 96, height: 72)
+        r.time = off * ns.displaySpinPeriodSeconds
+        let dim = try r.capture(width: 96, height: 72)
         #expect(luminance(bright, x: 48, y: 36) > luminance(dim, x: 48, y: 36))
     }
 

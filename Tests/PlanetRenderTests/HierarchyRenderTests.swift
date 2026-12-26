@@ -58,10 +58,10 @@ import simd
                 ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
                 return stride(from: 0, to: px.count, by: 4).filter { px[$0 + 2] > 25 }.count
             }
-            let with = lit(try r.capture(width: 640, height: 400).image)
+            let with = lit(try r.capture(width: 640, height: 400))
             r.orbitCache = r.orbitCache.map { OrbitCache(dropping: r.system.barycentres.map(\.id), from: $0) }
             r.buildOrbits()
-            let without = lit(try r.capture(width: 640, height: 400).image)
+            let without = lit(try r.capture(width: 640, height: 400))
             #expect(with > without + 200, "barycentre ring visible: \(with) vs \(without) lit pixels")
         }
         let s = PlanetSystem.plutoCharon
@@ -133,7 +133,7 @@ import simd
         let spec = try #require(PlanetSystem.plutoCharon.bodies.first { $0.spec.name == name }).spec
         let r = try PlanetRenderer(device: device, spec: spec)
         try r.prepareOffscreen()
-        let img = try r.captureImage(width: 256, height: 160, maxFrames: 8)
+        let img = try r.capture(width: 256, height: 160, maxFrames: 8)
         let px = try rgba(img)
         var blue = 0
         for i in stride(from: 0, to: px.count, by: 4) {

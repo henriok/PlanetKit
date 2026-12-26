@@ -29,7 +29,7 @@ struct CBParams {
     float crossRadius2;     // squared bound on distance from the x axis (#123)
     float orbitAngle;       // co-rotating → inertial: rotate by +angle about z
     float3 hotSpot;         // stream impact on the disk rim (w unused)
-    float pad1;
+    float stepScale;        // ray-march density (#132)
 };
 
 struct CBStreamPoint { float4 p; };   // xyz, w = 0 at L1 … 1 at the end
@@ -100,9 +100,11 @@ fragment float4 cbFragment(CBOut in [[stage_in]], constant CBParams &P [[buffer(
     float trans = 1.0;
     if (disc > 0.0) {
         float t = max(-b - sqrt(disc), 0.0), tEnd = -b + sqrt(disc);
-        float dt = rad / 220.0;
+        float scale = clamp(P.stepScale, 0.25, 2.0);
+        float dt = rad / (220.0 * scale);
+        int maxSteps = int(480.0 * scale);
         float prevS = cbInside(ro + rd * t, P);
-        for (int i = 0; i < 480 && t < tEnd && trans > 0.01; i++) {
+        for (int i = 0; i < maxSteps && t < tEnd && trans > 0.01; i++) {
             float3 p = ro + rd * t;
             if (P.streamCount > 1 && abs(p.z) < 0.15) {
                 acc += trans * cbStream(p, stream, P.streamCount, P.streamWidth) * dt * 6.0;

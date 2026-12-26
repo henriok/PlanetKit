@@ -3,16 +3,16 @@ import MetalKit
 import PlanetCore
 import simd
 
-/// Renders one planet in view 2. Thread model: patch selection on the render
-/// thread, patch generation on a separate GPU queue, drawing on the main queue.
-/// Surface detail level for patches seen from afar (#100, #90).
-public enum SurfaceDetail: String, Sendable, CaseIterable {
-    /// Per-pixel roads and city lights at every distance (the default).
+/// Surface detail level for patches seen from afar (#100, #90). Set through `RenderQuality`.
+enum SurfaceDetail: String, Sendable, CaseIterable {
+    /// Per-pixel roads and city lights at every distance.
     case full
     /// Far patches without per-pixel roads and city lights: about 11 % faster from orbit.
     case low
 }
 
+/// Renders one planet in view 2. Thread model: patch selection on the render
+/// thread, patch generation on a separate GPU queue, drawing on the main queue.
 @MainActor
 public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var spec: PlanetSpec { didSet { specChanged(old: oldValue) } }
@@ -25,13 +25,18 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     /// Cloud patches closer than this (planet radii) keep their cached clouds;
     /// moving weather fades in out to twice the distance (#62).
     @_spi(Diagnostics) public var liveWeatherNear: Double = 0.05
-    /// Surface detail from afar (#100). `.low` also drops the per-pixel road
-    /// line and per-pixel city lights on patches whose pixels are wider than
-    /// ~0.8 km: faster, but roads then show only as night light strings and
-    /// cities as a smooth glow. Close patches always get full detail.
-    public var surfaceDetail = SurfaceDetail.full
-    /// Geometry density: target on-screen size of one grid cell in pixels.
-    public var pixelsPerCell: Double = 3.0
+    /// Cost versus quality (#132). Battery: twice as coarse geometry and
+    /// far patches without per-pixel roads and city lights (cities show as
+    /// a smooth glow, roads as night light strings); balanced: a third
+    /// coarser, same far shading as battery; high: the default; ultra: a
+    /// third finer geometry. Close patches always get full shading.
+    public var quality = RenderQuality.high {
+        didSet { surfaceDetail = quality <= .balanced ? .low : .full; pixelsPerCell = quality.pick(6, 4, 3, 2) }
+    }
+    /// Far shading, follows `quality` (reference scenes set it directly).
+    var surfaceDetail = SurfaceDetail.full
+    /// Geometry density: target on-screen size of one grid cell in pixels. Follows `quality`.
+    @_spi(Diagnostics) public var pixelsPerCell: Double = 3.0
     /// Adaptive multiplier on pixelsPerCell (1 = full detail) driven by GPU time.
     public internal(set) var qualityScale: Double = 1.0
     /// GPU frame budget in ms for the adaptive detail controller (60 fps).

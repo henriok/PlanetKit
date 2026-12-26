@@ -31,16 +31,16 @@ func meanLuma(_ img: CGImage, x0: Double, x1: Double, y0: Double, y1: Double) ->
     r.camera.pitch = 1.2
     r.camera.distance = 90
     r.showBelts = false
-    let off = try r.capture(width: 800, height: 600).image
+    let off = try r.capture(width: 800, height: 600)
     r.showBelts = true
-    let on = try r.capture(width: 800, height: 600, frames: 3)
+    let on = try r.captureTimed(width: 800, height: 600, frames: 3)
     print("Belts: GPU \(on.gpuMs) ms/frame")
     // The inner system sits near the centre; compare a band around it.
     let lOff = meanLuma(off, x0: 0.1, x1: 0.9, y0: 0.1, y1: 0.9)
     let lOn = meanLuma(on.image, x0: 0.1, x1: 0.9, y0: 0.1, y1: 0.9)
     #expect(lOn > lOff + 0.3)
     r.showHabitableZone = true
-    let hz = try r.capture(width: 800, height: 600).image
+    let hz = try r.capture(width: 800, height: 600)
     #expect(meanLuma(hz, x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.7) > meanLuma(on.image, x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.7) + 0.3)
     if let dir = ProcessInfo.processInfo.environment["PLANGEN3_SHOTS"] {
         let u = URL(fileURLWithPath: dir)

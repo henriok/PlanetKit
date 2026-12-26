@@ -32,30 +32,8 @@ struct NebGPUParams {
 /// Planetary nebulae and supernova remnants (#73, #111): optically thin
 /// emission gas ray-marched in layers of Hα, [N II], [O III] and
 /// synchrotron light, expanding slowly in display time, with the central
-/// white dwarf or neutron star as a hot point. Same API pattern as the
-/// other close-up renderers: `configure(view:)`, host mode, `capture`.
-/// Ray-march cost versus quality for nebulae (#123), like `BlackHoleQuality`.
-public struct NebulaQuality: Sendable, Equatable {
-    /// Fraction of the output resolution the ray marcher runs at, 0.25…1;
-    /// upsampled (bilinear) before bloom and tone mapping. Gas is soft, so
-    /// half resolution is hard to tell apart in motion.
-    public var renderScale: Double
-    /// Samples along each ray, 32…400 (`NebulaRenderer.steps` when set).
-    public var steps: Int
-
-    public init(renderScale: Double = 1, steps: Int = 160) {
-        self.renderScale = min(max(renderScale, 0.25), 1)
-        self.steps = min(max(steps, 32), 400)
-    }
-
-    /// Full resolution, 160 steps (the default; stills and thumbnails).
-    public static let full = NebulaQuality()
-    /// Three quarters resolution, 120 steps: about a third of the cost.
-    public static let balanced = NebulaQuality(renderScale: 0.75, steps: 120)
-    /// Half resolution, 72 steps: about a tenth of the cost (interactive).
-    public static let fast = NebulaQuality(renderScale: 0.5, steps: 72)
-}
-
+/// white dwarf or neutron star as a hot point. Drive it through
+/// `PlanetKitRenderer`, like the other renderers.
 @MainActor
 public final class NebulaRenderer: NSObject, MTKViewDelegate {
     public var nebula = Nebula.ring
@@ -65,10 +43,12 @@ public final class NebulaRenderer: NSObject, MTKViewDelegate {
     public var distance = 3.2
     /// Display seconds; drives expansion.
     public var time: Double = 0
-    /// Ray-march samples (lower for thumbnails). Follows `quality`.
-    public var steps = 160
-    /// Resolution and step count (#123). Setting it also sets `steps`.
-    public var quality = NebulaQuality.full { didSet { steps = quality.steps } }
+    /// Resolution and samples per ray (#123, #132). Battery: half
+    /// resolution, 72 steps (about a tenth of the cost, interactive);
+    /// balanced: three quarters, 120 steps (about a third); high: full, 160;
+    /// ultra: full, 240 steps. Gas is soft, so lower levels hold up in motion.
+    public var quality = RenderQuality.high
+    var steps: Int { quality.pick(72, 120, 160, 240) }
     public var presentation = PresentationSettings(exposureEV: 0, bloomIntensity: 0.35, bloomThreshold: 0.7)
 
     let device: MTLDevice

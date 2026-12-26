@@ -48,10 +48,10 @@ private func extremes(_ v: StarVariability) -> (max: Double, min: Double) {
     r.camera.distance = 30
     let v = sys.variability!
     let (pMax, pMin) = extremes(v)
-    r.variabilityTime = pMax * v.displayCycleSeconds
-    let hi = try r.capture(width: 600, height: 400).image
-    r.variabilityTime = pMin * v.displayCycleSeconds
-    let lo = try r.capture(width: 600, height: 400).image
+    r.time = pMax * v.displayCycleSeconds
+    let hi = try r.capture(width: 600, height: 400)
+    r.time = pMin * v.displayCycleSeconds
+    let lo = try r.capture(width: 600, height: 400)
     #expect(meanLuma(hi, x0: 0, x1: 1, y0: 0, y1: 1) > meanLuma(lo, x0: 0, x1: 1, y0: 0, y1: 1) * 1.1)
 }
 
@@ -92,10 +92,10 @@ private func extremes(_ v: StarVariability) -> (max: Double, min: Double) {
     guard let device = MTLCreateSystemDefaultDevice() else { return }
     let r = try SystemRenderer(device: device, system: .algol, mapWidth: 64)
     r.camera.yaw = .pi / 2; r.camera.pitch = 0.3; r.camera.distance = 60
-    r.variabilityTime = 0.25 * StarVariability.algol.displayCycleSeconds
+    r.time = 0.25 * StarVariability.algol.displayCycleSeconds
     let (pos, radius, color) = try #require(r.companionBillboard(primaryRadius: 2.6))
     #expect(simd_length(pos) > 10 && radius > 3 && color.x > color.z)
-    let img = try r.capture(width: 800, height: 500).image
+    let img = try r.capture(width: 800, height: 500)
     let left = meanLuma(img, x0: 0.25, x1: 0.42, y0: 0.35, y1: 0.65), right = meanLuma(img, x0: 0.58, x1: 0.75, y0: 0.35, y1: 0.65)
     #expect(max(left, right) > 15)
     if let dir = ProcessInfo.processInfo.environment["PLANGEN3_SHOTS"] {
@@ -111,19 +111,19 @@ private func extremes(_ v: StarVariability) -> (max: Double, min: Double) {
     let r = try SystemRenderer(device: device, system: .algol, mapWidth: 64)
     let cycle = StarVariability.algol.displayCycleSeconds
     func centre(at phase: Double) throws -> Double {
-        r.variabilityTime = phase * cycle
-        return meanLuma(try r.capture(width: 400, height: 400).image, x0: 0.4, x1: 0.6, y0: 0.4, y1: 0.6)
+        r.time = phase * cycle
+        return meanLuma(try r.capture(width: 400, height: 400), x0: 0.4, x1: 0.6, y0: 0.4, y1: 0.6)
     }
     // Camera on +z: yaw π/2, pitch 0.
     r.camera.yaw = .pi / 2; r.camera.pitch = 0; r.camera.distance = 40
     let eclipse = try centre(at: 0), out = try centre(at: 0.25)
     print("Algol +z: eclipse \(eclipse) out \(out), flux \(r.observedStarFlux ?? -1)")
     #expect(eclipse < out * 0.85, "companion covers the primary")
-    r.variabilityTime = 0
+    r.time = 0
     #expect(try #require(r.observedStarFlux) < 0.8)
     // Pole-on: the companion never crosses the disc; flux stays ~1.
     r.camera.pitch = 1.5
-    r.variabilityTime = 0
+    r.time = 0
     #expect(try #require(r.observedStarFlux) > 0.97)
     let flux = StarVariability.algol.lightCurve(samples: 64, viewDirection: SIMD3(0, 1, 0), primaryTemperatureK: 12_500)
     #expect(flux.min()! > 0.97)
@@ -140,8 +140,8 @@ private func extremes(_ v: StarVariability) -> (max: Double, min: Double) {
     let v = StarVariability.deltaCephei
     var lum: [Double] = []
     for k in 0..<8 {
-        r.variabilityTime = Double(k) / 8 * v.displayCycleSeconds
-        lum.append(meanLuma(try r.capture(width: 300, height: 300).image, x0: 0, x1: 1, y0: 0, y1: 1))
+        r.time = Double(k) / 8 * v.displayCycleSeconds
+        lum.append(meanLuma(try r.capture(width: 300, height: 300), x0: 0, x1: 1, y0: 0, y1: 1))
     }
     let curve = (0..<8).map { v.lightCurve(samples: 8)[$0] }
     print("Cepheid image \(lum.map { Int($0) }) curve \(curve.map { String(format: "%.2f", $0) })")

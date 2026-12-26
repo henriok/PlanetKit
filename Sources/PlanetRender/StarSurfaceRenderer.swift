@@ -34,6 +34,9 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     public var time: Double = 0
     /// Rotation clock multiplier; 0 freezes the rotation, not the granulation.
     public var rotationTimeScale: Double = 1
+    /// Cost versus quality (#132): how far out granulation is shaded (half,
+    /// three quarters, the default or 1.5× the distance) and bloom levels.
+    public var quality = RenderQuality.high
     public var presentation = PresentationSettings(exposureEV: -0.5, bloomIntensity: 0.35, bloomThreshold: 0.8)
     public internal(set) var fps: Double = 0
 
