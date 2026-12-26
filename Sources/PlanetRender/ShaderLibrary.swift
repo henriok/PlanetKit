@@ -21,14 +21,14 @@ enum ShaderLibrary {
         let options = MTLCompileOptions()
         options.mathMode = .fast
         options.languageVersion = .version3_2
-        return try device.makeLibrary(source: source, options: options)
+        do {
+            return try device.makeLibrary(source: source, options: options)
+        } catch {
+            throw RenderError.shaderCompilation(folder: folder, message: error.localizedDescription)
+        }
     }
 }
 
-public enum RenderError: Error {
-    case missingShaders
-    case noDevice
-}
 
 /// Orbit camera. Position is kept in doubles (planet radii) so camera-relative
 /// rendering stays precise from orbit down to a few hundred metres.

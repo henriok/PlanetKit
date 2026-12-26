@@ -80,7 +80,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     let gpu: GPUContext
     let cache: PatchCache
     let meshes: ShellMeshes
-    var pipelines: Pipelines!
+    /// On-screen pipelines; `nil` until `configure(view:)`.
+    var pipelines: Pipelines?
     var offscreen: Pipelines?
     /// Pipelines for host mode (`prepareHost(format:)`).
     var hostPipelines: Pipelines?
@@ -138,14 +139,14 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         self.spec = spec
         globalFieldResolution = fieldResolution
         globalLayerSynchronous = synchronous
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device)
         gpu = GPUContext(device: device, queue: queue, library: library)
         cache = try PatchCache(device: device, library: library)
-        meshes = ShellMeshes(device: device)
-        platesBuffer = device.makeBuffer(length: FeatureBuffer.platesLength)!
-        stormsBuffer = device.makeBuffer(length: GiantStormBuffer.capacity * GiantStormBuffer.stride)!
-        fieldBuffer = device.makeBuffer(length: 64, options: .storageModeShared)!
+        meshes = try ShellMeshes(device: device)
+        platesBuffer = try device.makeBuffer(length: FeatureBuffer.platesLength, label: "plates")
+        stormsBuffer = try device.makeBuffer(length: GiantStormBuffer.capacity * GiantStormBuffer.stride, label: "giant storms")
+        fieldBuffer = try device.makeBuffer(length: 64, options: .storageModeShared, label: "global field")
         super.init()
         rebuildPlanet()
     }
@@ -187,7 +188,8 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
         fieldN = 0
         globalFields = nil
         waterLevel = computeWaterLevel()
-        stormsBuffer = GiantStormBuffer.make(device: device, spec: spec).buffer
+        // On a failed allocation keep the previous storms rather than crash (#133).
+        if let storms = try? GiantStormBuffer.make(device: device, spec: spec) { stormsBuffer = storms.buffer }
         globalGeneration += 1
         isGlobalLayerPending = false
         if globalLayerEnabled && (spec.fab.kind == .solid || spec.fab.kind == .micro) {

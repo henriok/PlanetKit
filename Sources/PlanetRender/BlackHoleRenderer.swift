@@ -110,8 +110,8 @@ struct BlackHolePipelines {
 
     init(device: MTLDevice, library: MTLLibrary, color: MTLPixelFormat, depth: MTLPixelFormat, samples: Int) throws {
         let d = MTLRenderPipelineDescriptor()
-        d.vertexFunction = library.makeFunction(name: "bhVertex")
-        d.fragmentFunction = library.makeFunction(name: "bhFragment")
+        d.vertexFunction = try library.function("bhVertex")
+        d.fragmentFunction = try library.function("bhFragment")
         d.colorAttachments[0].pixelFormat = color
         d.depthAttachmentPixelFormat = depth
         d.rasterSampleCount = samples
@@ -235,7 +235,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
 
     public init(device: MTLDevice) throws {
         self.device = device
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device, folder: "BlackHoleShaders")
         super.init()
     }

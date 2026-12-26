@@ -17,8 +17,8 @@ struct SystemPipelines {
     init(device: MTLDevice, library: MTLLibrary, color: MTLPixelFormat, depth: MTLPixelFormat, samples: Int) throws {
         func make(_ v: String, _ f: String, blend: Pipelines.Blend) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
-            d.vertexFunction = library.makeFunction(name: v)
-            d.fragmentFunction = library.makeFunction(name: f)
+            d.vertexFunction = try library.function(v)
+            d.fragmentFunction = try library.function(f)
             d.colorAttachments[0].pixelFormat = color
             d.depthAttachmentPixelFormat = depth
             d.rasterSampleCount = samples
@@ -51,17 +51,17 @@ struct SystemPipelines {
         let dw = MTLDepthStencilDescriptor()
         dw.depthCompareFunction = .greater   // reversed-Z
         dw.isDepthWriteEnabled = true
-        depthWrite = device.makeDepthStencilState(descriptor: dw)!
+        depthWrite = try device.makeDepthState(dw)
         let dr = MTLDepthStencilDescriptor()
         dr.depthCompareFunction = .greater
         dr.isDepthWriteEnabled = false
-        depthRead = device.makeDepthStencilState(descriptor: dr)!
+        depthRead = try device.makeDepthState(dr)
     }
 }
 
 extension SystemRenderer {
     /// UV sphere directions (unit radius), `n` rings by `2n` segments.
-    static func makeSphere(device: MTLDevice, n: Int) -> (MTLBuffer, MTLBuffer, Int) {
+    static func makeSphere(device: MTLDevice, n: Int) throws -> (MTLBuffer, MTLBuffer, Int) {
         var v: [Float] = []
         var idx: [UInt32] = []
         let seg = n * 2
@@ -79,11 +79,11 @@ extension SystemRenderer {
                 idx += [a, b, a + 1, a + 1, b, b + 1]
             }
         }
-        return (device.makeBuffer(bytes: v, length: v.count * 4)!, device.makeBuffer(bytes: idx, length: idx.count * 4)!, idx.count)
+        return (try device.makeBuffer(array: v, label: "mesh vertices"), try device.makeBuffer(array: idx, label: "mesh indices"), idx.count)
     }
 
     /// Ring annulus: (radial 0…1, angle) pairs.
-    static func makeRing(device: MTLDevice) -> (MTLBuffer, MTLBuffer, Int) {
+    static func makeRing(device: MTLDevice) throws -> (MTLBuffer, MTLBuffer, Int) {
         let radial = 64, around = 128
         var v: [Float] = []
         var idx: [UInt32] = []
@@ -96,6 +96,6 @@ extension SystemRenderer {
                 idx += [i, i + 1, j + 1, i, j + 1, j]
             }
         }
-        return (device.makeBuffer(bytes: v, length: v.count * 4)!, device.makeBuffer(bytes: idx, length: idx.count * 4)!, idx.count)
+        return (try device.makeBuffer(array: v, label: "mesh vertices"), try device.makeBuffer(array: idx, label: "mesh indices"), idx.count)
     }
 }

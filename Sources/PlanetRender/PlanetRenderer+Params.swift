@@ -11,7 +11,7 @@ extension PlanetRenderer {
         if FeatureBuffer.hasAuthoredLand(spec) { return 0 }
         let count = 8192
         guard let out = device.makeBuffer(length: count * 4, options: .storageModeShared),
-              let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "sampleHeights")!),
+              let pso = try? device.makeComputePipelineState(function: library.function("sampleHeights")),
               let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return 0 }
         var p = baseParams()
         enc.setComputePipelineState(pso)
@@ -32,7 +32,7 @@ extension PlanetRenderer {
     func surfaceHeight(at dir: SIMD3<Double>) -> Float {
         guard spec.fab.kind == .solid || spec.fab.kind == .micro,
               let io = device.makeBuffer(length: 32, options: .storageModeShared),
-              let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "heightAt")!),
+              let pso = try? device.makeComputePipelineState(function: library.function("heightAt")),
               let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return 0 }
         io.contents().assumingMemoryBound(to: SIMD4<Float>.self)[0] = SIMD4(SIMD3<Float>(dir), 0)
         var p = baseParams()
@@ -54,7 +54,7 @@ extension PlanetRenderer {
         guard !dirs.isEmpty,
               let din = device.makeBuffer(length: dirs.count * 16, options: .storageModeShared),
               let out = device.makeBuffer(length: dirs.count * 4, options: .storageModeShared),
-              let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "heightsAt")!),
+              let pso = try? device.makeComputePipelineState(function: library.function("heightsAt")),
               let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return [] }
         let p4 = din.contents().assumingMemoryBound(to: SIMD4<Float>.self)
         for (i, d) in dirs.enumerated() { p4[i] = SIMD4(d, 0) }

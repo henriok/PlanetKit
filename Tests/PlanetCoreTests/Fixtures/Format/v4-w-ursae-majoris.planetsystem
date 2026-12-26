@@ -1,0 +1,30 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "closeBinary" : {
+      "contactFill" : 0.25,
+      "displayCycleSeconds" : 8,
+      "inclinationDeg" : 86,
+      "kind" : "contact",
+      "massRatio" : 0.48,
+      "periodDays" : 0.334,
+      "primaryFill" : 0.8,
+      "primaryTemperatureK" : 6100,
+      "secondaryFill" : 0.8,
+      "secondaryTemperatureK" : 5900,
+      "showsDisk" : false,
+      "showsStream" : false
+    },
+    "name" : "W Ursae Majoris",
+    "spectralClass" : "F8V",
+    "starId" : "W Ursae Majoris",
+    "starLuminositySolar" : 1.6,
+    "starMassSolar" : 1.19,
+    "starRadiusSolar" : 1.14,
+    "starTemperatureK" : 6100
+  },
+  "version" : 4
+}

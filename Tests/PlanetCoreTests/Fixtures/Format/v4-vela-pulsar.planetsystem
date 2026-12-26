@@ -1,0 +1,26 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "name" : "Vela Pulsar",
+    "neutronStar" : {
+      "beamWidthDeg" : 14,
+      "kind" : "pulsar",
+      "magneticTiltDeg" : 43,
+      "massSolar" : 1.4,
+      "radiusKm" : 12,
+      "spinPeriodSeconds" : 0.0893,
+      "surfaceTemperatureK" : 700000,
+      "viewAngleDeg" : 64
+    },
+    "spectralClass" : "pulsar",
+    "starId" : "PSR B0833-45",
+    "starLuminositySolar" : 0.06435841735155605,
+    "starMassSolar" : 1.4,
+    "starRadiusSolar" : 1.7248814144027597e-05,
+    "starTemperatureK" : 700000
+  },
+  "version" : 4
+}

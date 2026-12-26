@@ -29,8 +29,8 @@ final class PostProcessor {
         self.library = library
         func make(_ f: String, additive: Bool) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
-            d.vertexFunction = library.makeFunction(name: "postVertex")
-            d.fragmentFunction = library.makeFunction(name: f)
+            d.vertexFunction = try library.function("postVertex")
+            d.fragmentFunction = try library.function(f)
             d.colorAttachments[0].pixelFormat = hdrSceneFormat
             if additive {
                 let c = d.colorAttachments[0]!
@@ -49,8 +49,8 @@ final class PostProcessor {
         let key = "\(format.rawValue)/\(depth.rawValue)/\(samples)"
         if let p = composite[key] { return p }
         let d = MTLRenderPipelineDescriptor()
-        d.vertexFunction = library.makeFunction(name: "postVertex")
-        d.fragmentFunction = library.makeFunction(name: "postComposite")
+        d.vertexFunction = try library.function("postVertex")
+        d.fragmentFunction = try library.function("postComposite")
         d.colorAttachments[0].pixelFormat = format
         d.depthAttachmentPixelFormat = depth
         d.rasterSampleCount = samples

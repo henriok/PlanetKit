@@ -321,9 +321,13 @@ ProtoplanetaryDiskRenderer.time  |  @MainActor var time: Double
 ProtoplanetaryDiskRenderer.yaw  |  @MainActor var yaw: Double
 RenderError  |  enum RenderError
 RenderError.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderError.allocationFailed(_:)  |  case allocationFailed(_: String)
+RenderError.description  |  var description: String { get }
 RenderError.localizedDescription  |  var localizedDescription: String { get }
+RenderError.missingFunction(_:)  |  case missingFunction(_: String)
 RenderError.missingShaders  |  case missingShaders
 RenderError.noDevice  |  case noDevice
+RenderError.shaderCompilation(folder:message:)  |  case shaderCompilation(folder: String, message: String)
 RenderPass  |  enum RenderPass
 RenderPass.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 RenderPass.atmosphere  |  case atmosphere

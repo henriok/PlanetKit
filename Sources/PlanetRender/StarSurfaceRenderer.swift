@@ -50,7 +50,7 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
 
     public init(device: MTLDevice) throws {
         self.device = device
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device, folder: "StarShaders")
         super.init()
     }
@@ -82,8 +82,8 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     func pipeline() throws -> MTLRenderPipelineState {
         if let pso { return pso }
         let d = MTLRenderPipelineDescriptor()
-        d.vertexFunction = library.makeFunction(name: "starSurfaceVertex")
-        d.fragmentFunction = library.makeFunction(name: "starSurfaceFragment")
+        d.vertexFunction = try library.function("starSurfaceVertex")
+        d.fragmentFunction = try library.function("starSurfaceFragment")
         d.colorAttachments[0].pixelFormat = hdrSceneFormat
         d.depthAttachmentPixelFormat = .depth32Float
         d.rasterSampleCount = Self.sceneSamples

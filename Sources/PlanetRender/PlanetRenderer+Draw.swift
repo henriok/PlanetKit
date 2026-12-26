@@ -19,7 +19,7 @@ extension PlanetRenderer {
         fps = Double(frameTimes.count) / frameTimes.reduce(0, +)
         advance(dt: dt)
 
-        guard let pass = view.currentRenderPassDescriptor,
+        guard let pipelines, let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable,
               let cmd = queue.makeCommandBuffer() else { inflight.signal(); return }
         try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,

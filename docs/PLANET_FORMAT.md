@@ -273,6 +273,43 @@ values are display values (Rs, display seconds); `BlackHoleSystem` in
 `PlanetCore` is the type, and `BlackHoleRenderer.system` applies one in full.
 Sample: [`docs/examples/gaia-bh1.planetsystem`](examples/gaia-bh1.planetsystem).
 
+### Exotic primaries, discs, winds and comets (version 4)
+
+Version 4 adds six optional keys. A system with any of them is written as
+version 4; without them it keeps version 1, 2 or 3 with exactly the same keys.
+Readers that only know versions 1–3 reject version 4 files, and any of these
+keys in a file marked version 1–3 is rejected.
+
+| Key | Type | Sample fixture |
+| --- | --- | --- |
+| `system.neutronStar` | `NeutronStarSystem`: `kind` (`pulsar`, `magnetar`, `millisecond`), mass, radius, spin, beam, magnetic tilt, view angle | `v4-vela-pulsar` |
+| `system.closeBinary` | `CloseBinary`: `kind` (`detached`, `semiDetached`, `contact`), mass ratio, Roche fills, temperatures, period, inclination, stream and disk switches | `v4-w-ursae-majoris` |
+| `system.nebula` | `Nebula`: shape, centre, radius, age, expansion, line strengths (`hAlpha`, `oxygen`, `nitrogen`, `synchrotron`), orientation, seed | `v4-ring-nebula` |
+| `system.protoplanetaryDisk` | `ProtoplanetaryDisk`: radii, gaps, flaring, inclination, jets, dust colour, seed | `v4-hl-tauri` |
+| `system.starWind` | `StarWind`: `kind` (`redSupergiant`, `blueSupergiant`, `wolfRayet`, …), density, dust, extent, terminal velocity, outbursts, pinwheel | `v4-betelgeuse-wind` |
+| `system.comets` | `[Comet]`: Kepler elements (`perihelionAU`, `eccentricity`, angles, `phase`), nucleus size, activity, seed | `v4-sol-comets` |
+
+The types in `PlanetCore` document each field; the fixtures in
+`Tests/PlanetCoreTests/Fixtures/Format` show complete files.
+
+## Stability (1.0)
+
+From PlanetKit 1.0 the file formats are stable for the whole 1.x series
+(#135):
+
+- `.planet` version 1 and `.planetsystem` versions 1–4 open in every 1.x
+  release, with the same meaning. One fixture per version and feature lives
+  in `Tests/PlanetCoreTests/Fixtures/Format`; `FormatFixtureTests` fails if
+  any of them stops opening or loses its content. Fixtures are never
+  re-recorded, only added.
+- 1.x may add optional fields and keys. Older 1.x readers ignore unknown
+  fields, so a file with a new optional field still opens there.
+- Anything an older reader must not silently drop (a new kind of primary,
+  for example) gets a new version, written only when the file needs it.
+- A field never changes meaning or unit within 1.x. If that is ever needed,
+  the change is a new version with a migration step in `decode`.
+- Writers always use the lowest version that holds the content.
+
 ### Belts and variable stars (any version)
 
 Both keys are optional additions: files keep the lowest version that holds

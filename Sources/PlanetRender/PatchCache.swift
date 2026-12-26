@@ -39,11 +39,11 @@ final class PatchCache: @unchecked Sendable {
 
     init(device: MTLDevice, library: MTLLibrary) throws {
         self.device = device
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         queue.label = "Patch generation"
-        heights = try device.makeComputePipelineState(function: library.makeFunction(name: "patchHeights")!)
-        vertices = try device.makeComputePipelineState(function: library.makeFunction(name: "patchVertices")!)
-        let (buf, count) = Self.makeIndices(device: device)
+        heights = try device.makeComputePipelineState(function: library.function("patchHeights"))
+        vertices = try device.makeComputePipelineState(function: library.function("patchVertices"))
+        let (buf, count) = try Self.makeIndices(device: device)
         indexBuffer = buf; indexCount = count
     }
 
@@ -169,7 +169,7 @@ final class PatchCache: @unchecked Sendable {
     }
 
     /// Shared index buffer: grid triangles plus four skirt strips.
-    private static func makeIndices(device: MTLDevice) -> (MTLBuffer, Int) {
+    private static func makeIndices(device: MTLDevice) throws -> (MTLBuffer, Int) {
         let n = grid
         var idx: [UInt32] = []
         func v(_ x: Int, _ y: Int) -> UInt32 { UInt32(y * n + x) }
@@ -192,7 +192,7 @@ final class PatchCache: @unchecked Sendable {
             idx += [v(0, i), skirt(2, i), skirt(2, i + 1), v(0, i), skirt(2, i + 1), v(0, i + 1)]
             idx += [v(n - 1, i), skirt(3, i), skirt(3, i + 1), v(n - 1, i), skirt(3, i + 1), v(n - 1, i + 1)]
         }
-        let buf = device.makeBuffer(bytes: idx, length: idx.count * 4, options: .storageModeShared)!
+        let buf = try device.makeBuffer(array: idx, options: .storageModeShared, label: "patch indices")
         return (buf, idx.count)
     }
 

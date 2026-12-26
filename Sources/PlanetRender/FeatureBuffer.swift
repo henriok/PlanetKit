@@ -76,9 +76,9 @@ enum FeatureBuffer {
         gpuFeatures(for: spec).contains { $0.kind == 0 && $0.amount > 0 }
     }
 
-    static func make(device: MTLDevice, spec: PlanetSpec) -> MTLBuffer {
+    static func make(device: MTLDevice, spec: PlanetSpec) throws -> MTLBuffer {
         let feats = gpuFeatures(for: spec)
-        let buf = device.makeBuffer(length: max(feats.count, 1) * stride, options: .storageModeShared)!
+        let buf = try device.makeBuffer(length: max(feats.count, 1) * stride, options: .storageModeShared, label: "features")
         let ptr = buf.contents().assumingMemoryBound(to: GPUFeature.self)
         for (i, f) in feats.enumerated() { ptr[i] = f }
         return buf

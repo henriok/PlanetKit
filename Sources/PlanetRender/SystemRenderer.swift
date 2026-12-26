@@ -197,11 +197,11 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public init(device: MTLDevice, system: PlanetSystem, mapWidth: Int = 512) throws {
         self.device = device
         self.system = system
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device, folder: "SystemShaders")
-        (sphere, sphereIndices, sphereIndexCount) = Self.makeSphere(device: device, n: 48)
-        (ring, ringIndices, ringIndexCount) = Self.makeRing(device: device)
-        bodyBuffer = device.makeBuffer(length: MemoryLayout<SysBody>.stride * 64)!
+        (sphere, sphereIndices, sphereIndexCount) = try Self.makeSphere(device: device, n: 48)
+        (ring, ringIndices, ringIndexCount) = try Self.makeRing(device: device)
+        bodyBuffer = try device.makeBuffer(length: MemoryLayout<SysBody>.stride * 64, label: "system bodies")
         super.init()
         try setSystem(system, mapWidth: mapWidth)
         frameSystem()
@@ -386,7 +386,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public func setSummaries(_ list: [PlanetSummary]) throws {
         summaries = list
         if list.count * MemoryLayout<SysBody>.stride > bodyBuffer.length {
-            bodyBuffer = device.makeBuffer(length: MemoryLayout<SysBody>.stride * list.count * 2)!
+            bodyBuffer = try device.makeBuffer(length: MemoryLayout<SysBody>.stride * list.count * 2, label: "system bodies")
         }
         try uploadTextures()
         buildOrbits()

@@ -82,7 +82,7 @@ public final class NeutronStarRenderer: NSObject, MTKViewDelegate {
 
     public init(device: MTLDevice) throws {
         self.device = device
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device, folder: "NeutronStarShaders")
         super.init()
     }
@@ -121,8 +121,8 @@ public final class NeutronStarRenderer: NSObject, MTKViewDelegate {
     func pipeline() throws -> MTLRenderPipelineState {
         if let pso { return pso }
         let d = MTLRenderPipelineDescriptor()
-        d.vertexFunction = library.makeFunction(name: "nsVertex")
-        d.fragmentFunction = library.makeFunction(name: "nsFragment")
+        d.vertexFunction = try library.function("nsVertex")
+        d.fragmentFunction = try library.function("nsFragment")
         d.colorAttachments[0].pixelFormat = hdrSceneFormat
         d.depthAttachmentPixelFormat = .depth32Float
         d.rasterSampleCount = Self.sceneSamples

@@ -82,7 +82,7 @@ public final class NebulaRenderer: NSObject, MTKViewDelegate {
 
     public init(device: MTLDevice) throws {
         self.device = device
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device, folder: "NebulaShaders")
         super.init()
     }
@@ -137,8 +137,8 @@ public final class NebulaRenderer: NSObject, MTKViewDelegate {
     func pipeline() throws -> MTLRenderPipelineState {
         if let pso { return pso }
         let d = MTLRenderPipelineDescriptor()
-        d.vertexFunction = library.makeFunction(name: "nebVertex")
-        d.fragmentFunction = library.makeFunction(name: "nebFragment")
+        d.vertexFunction = try library.function("nebVertex")
+        d.fragmentFunction = try library.function("nebFragment")
         d.colorAttachments[0].pixelFormat = hdrSceneFormat
         d.depthAttachmentPixelFormat = .depth32Float
         d.rasterSampleCount = Self.sceneSamples

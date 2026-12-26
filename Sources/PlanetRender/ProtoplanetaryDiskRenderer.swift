@@ -54,7 +54,7 @@ public final class ProtoplanetaryDiskRenderer: NSObject, MTKViewDelegate {
 
     public init(device: MTLDevice) throws {
         self.device = device
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device, folder: "DiskShaders")
         super.init()
     }
@@ -106,8 +106,8 @@ public final class ProtoplanetaryDiskRenderer: NSObject, MTKViewDelegate {
     func pipeline() throws -> MTLRenderPipelineState {
         if let pso { return pso }
         let desc = MTLRenderPipelineDescriptor()
-        desc.vertexFunction = library.makeFunction(name: "ppdVertex")
-        desc.fragmentFunction = library.makeFunction(name: "ppdFragment")
+        desc.vertexFunction = try library.function("ppdVertex")
+        desc.fragmentFunction = try library.function("ppdFragment")
         desc.colorAttachments[0].pixelFormat = hdrSceneFormat
         desc.depthAttachmentPixelFormat = .depth32Float
         desc.rasterSampleCount = Self.sceneSamples
