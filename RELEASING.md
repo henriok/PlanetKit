@@ -9,6 +9,15 @@
    For the release notes, `GALLERY=1 swift run -c release planet-shots
    builds/gallery 640 400` renders every scene into `builds/gallery/index.html`
    and flags the ones that differ from the goldens.
+   **Local CI and a second GPU (#134):** `scripts/local-ci.sh --report` runs
+   the tests, API check, doc coverage and DocC on a clean checkout and posts
+   the result on the open PR; a green run is required before merging. GitHub
+   Actions has no usable GPU, so there is no hosted CI. Goldens are recorded
+   on an M1; before a release whose rendering changed, run
+   `scripts/gpu-check.sh` on another Apple GPU (an M2 Pro so far) and record
+   the result in `docs/gpu-checks/`. A scene that fails there gets a
+   per-scene tolerance, only when the heat map shows GPU noise and not a
+   visible change.
 2. **Public API:** `scripts/local-ci.sh` fails when the public API differs
    from `docs/api/*.txt` (#130). After an intended API change, run
    `scripts/api-listing.py` and commit the updated listing with the change, so

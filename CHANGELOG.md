@@ -16,6 +16,9 @@ Depend on PlanetKit with `from: "0.5.0"`.
   with a getting-started article (`scripts/docs.sh`). Local CI fails on any
   DocC warning and on any public symbol without a doc comment. Every public
   symbol is now documented (#136).
+- `scripts/gpu-check.sh` runs the tests and golden images on another Mac and
+  packs the per-scene ΔE metrics for review. On an M2 Pro every scene
+  matches the M1 goldens (`docs/gpu-checks/M2-Pro.md`, #134).
 
 ### Removed
 
