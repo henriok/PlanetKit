@@ -27,13 +27,20 @@ public final class SummaryBuilder: @unchecked Sendable {
     let ctx: GPUContext
 
     public init(device: MTLDevice) throws {
-        ctx = GPUContext(device: device, library: try ShaderLibrary.make(device: device))
+        ctx = try GPUContext(device: device, library: try ShaderLibrary.make(device: device))
     }
 
     /// Builds a summary on the calling thread (call from a background task).
+    /// If Metal cannot allocate the buffers, returns `PlanetSummary.placeholder`
+    /// (the look shown while loading) instead of crashing (#133).
     public func buildSync(spec: PlanetSpec, options: SummaryOptions = .standard) -> PlanetSummary {
-        let plates = PlanetCompute.platesBuffer(spec, ctx: ctx)
-        var field = PlanetCompute.emptyField(ctx: ctx)
+        (try? buildOrThrow(spec: spec, options: options))
+            ?? PlanetSummary.placeholder(spec: spec, mapWidth: options.mapWidth)
+    }
+
+    func buildOrThrow(spec: PlanetSpec, options: SummaryOptions) throws -> PlanetSummary {
+        let plates = try PlanetCompute.platesBuffer(spec, ctx: ctx)
+        var field = try PlanetCompute.emptyField(ctx: ctx)
         let sun = SIMD3<Double>(1, 0.15, 0.35)
         var p = PlanetRenderer.params(spec: spec, waterLevel: 0, fieldN: 0, sunDirection: sun)
         let water = PlanetCompute.waterLevel(spec, ctx: ctx, plates: plates, field: field, params: p)
@@ -48,7 +55,7 @@ public final class SummaryBuilder: @unchecked Sendable {
             }
         }
         let w = max(options.mapWidth, 16), h = w / 2
-        let storms = GiantStormBuffer.make(device: ctx.device, spec: spec).buffer
+        let storms = try GiantStormBuffer.make(device: ctx.device, spec: spec).buffer
         let maps = PlanetCompute.summaryMaps(width: w, height: h, ctx: ctx, plates: plates, field: field,
                                              storms: storms, params: p)
         let ring = spec.hasRings && spec.ringOuterRadii > spec.ringInnerRadii

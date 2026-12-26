@@ -2,7 +2,7 @@ import Foundation
 import Metal
 import Testing
 @testable import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 
 @Suite @MainActor struct GiantStormRenderTests {
     @Test(arguments: ["QFA", "SFA", "TFA"])

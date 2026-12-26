@@ -16,7 +16,7 @@ struct ShellMeshes {
     let equatorVertexCount: Int
     let axisVertexCount: Int
 
-    init(device: MTLDevice) {
+    init(device: MTLDevice) throws {
         // Dense UV-free sphere: cube sphere directions, 6 faces x n x n.
         let n = 192
         var dirs: [Float] = []
@@ -37,8 +37,8 @@ struct ShellMeshes {
                 }
             }
         }
-        sphere = device.makeBuffer(bytes: dirs, length: dirs.count * 4)!
-        sphereIndices = device.makeBuffer(bytes: idx, length: idx.count * 4)!
+        sphere = try device.makeBuffer(array: dirs, label: "sphere vertices")
+        sphereIndices = try device.makeBuffer(array: idx, label: "sphere indices")
         sphereIndexCount = idx.count
 
         // Ring annulus: many radial steps so ringlets resolve as vertex colour.
@@ -56,8 +56,8 @@ struct ShellMeshes {
                 ri += [i, i + 1, j + 1, i, j + 1, j]
             }
         }
-        ring = device.makeBuffer(bytes: rv, length: rv.count * 4)!
-        ringIndices = device.makeBuffer(bytes: ri, length: ri.count * 4)!
+        ring = try device.makeBuffer(array: rv, label: "ring vertices")
+        ringIndices = try device.makeBuffer(array: ri, label: "ring indices")
         ringIndexCount = ri.count
 
         // Background stars with a Milky Way band, deterministic.
@@ -74,7 +74,7 @@ struct ShellMeshes {
             let col = c * mag
             sv += [Float(d.x), Float(d.y), Float(d.z), Float(col.x), Float(col.y), Float(col.z)]
         }
-        stars = device.makeBuffer(bytes: sv, length: sv.count * 4)!
+        stars = try device.makeBuffer(array: sv, label: "stars")
         starCount = count
 
         // Guides: equator circle and spin axis as line strips in the planet's
@@ -90,7 +90,7 @@ struct ShellMeshes {
             let y = -1.45 + 2.9 * Double(i) / Double(axisSeg)
             gv += [0, Float(y), 0, y >= 0 ? 1 : -1]
         }
-        guides = device.makeBuffer(bytes: gv, length: gv.count * 4)!
+        guides = try device.makeBuffer(array: gv, label: "guides")
         equatorVertexCount = seg + 1
         axisVertexCount = axisSeg + 1
     }

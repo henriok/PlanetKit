@@ -1,0 +1,42 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "name" : "Betelgeuse",
+    "spectralClass" : "M1Ia",
+    "starId" : "Betelgeuse",
+    "starLuminositySolar" : 126000,
+    "starMassSolar" : 18,
+    "starRadiusSolar" : 764,
+    "starTemperatureK" : 3600,
+    "starWind" : {
+      "density" : 0.15,
+      "dust" : 0.5,
+      "extentRadii" : 4,
+      "kind" : "redSupergiant",
+      "outburstRate" : 0,
+      "pinwheel" : false,
+      "pinwheelPeriodSeconds" : 20,
+      "seed" : 58,
+      "terminalVelocityKmS" : 15
+    },
+    "variability" : {
+      "amplitudeMag" : 0.6,
+      "companionRadiusRatio" : 0,
+      "companionTemperatureK" : 0,
+      "displayCycleSeconds" : 12,
+      "eclipseWidth" : 0.06,
+      "inclinationDeg" : 90,
+      "kind" : "semiRegular",
+      "periodDays" : 420,
+      "primaryDepth" : 0,
+      "radiusSwing" : 0.1,
+      "secondaryDepth" : 0,
+      "separationRadii" : 0,
+      "temperatureSwingK" : 150
+    }
+  },
+  "version" : 4
+}

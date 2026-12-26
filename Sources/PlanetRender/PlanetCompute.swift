@@ -9,8 +9,8 @@ struct GPUContext: @unchecked Sendable {
     let queue: MTLCommandQueue
     let library: MTLLibrary
 
-    init(device: MTLDevice, library: MTLLibrary) {
-        self.init(device: device, queue: device.makeCommandQueue()!, library: library)
+    init(device: MTLDevice, library: MTLLibrary) throws {
+        self.init(device: device, queue: try device.makeQueue(), library: library)
     }
 
     init(device: MTLDevice, queue: MTLCommandQueue, library: MTLLibrary) {
@@ -37,14 +37,14 @@ struct GPUContext: @unchecked Sendable {
 /// GPU and CPU steps behind a planet's look, free of the renderer's main-actor
 /// state so summaries can be built in the background.
 enum PlanetCompute {
-    static func platesBuffer(_ spec: PlanetSpec, ctx: GPUContext) -> MTLBuffer {
-        let buf = ctx.device.makeBuffer(length: FeatureBuffer.platesLength)!
+    static func platesBuffer(_ spec: PlanetSpec, ctx: GPUContext) throws -> MTLBuffer {
+        let buf = try ctx.device.makeBuffer(length: FeatureBuffer.platesLength, label: "plates")
         FeatureBuffer.fill(buf, spec: spec)
         return buf
     }
 
-    static func emptyField(ctx: GPUContext) -> MTLBuffer {
-        ctx.device.makeBuffer(length: 64, options: .storageModeShared)!
+    static func emptyField(ctx: GPUContext) throws -> MTLBuffer {
+        try ctx.device.makeBuffer(length: 64, options: .storageModeShared, label: "global field")
     }
 
     /// Sea level for the requested water coverage, from sampled heights.

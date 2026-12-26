@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// #73, #111: nebula model, format and renderer.

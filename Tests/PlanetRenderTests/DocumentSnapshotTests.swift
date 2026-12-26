@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import Metal
 import PlanetCore
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import Testing
 
 private let examples = URL(fileURLWithPath: #filePath)

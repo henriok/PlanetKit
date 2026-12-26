@@ -2,7 +2,7 @@ import Foundation
 import Metal
 import PlanetCore
 import PlanetGen
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import simd
 
 // Renders reference shots for the visual review without the app UI.

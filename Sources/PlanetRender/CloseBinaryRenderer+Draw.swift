@@ -12,8 +12,8 @@ extension CloseBinaryRenderer {
     func pipeline() throws -> MTLRenderPipelineState {
         if let pso { return pso }
         let d = MTLRenderPipelineDescriptor()
-        d.vertexFunction = library.makeFunction(name: "cbVertex")
-        d.fragmentFunction = library.makeFunction(name: "cbFragment")
+        d.vertexFunction = try library.function("cbVertex")
+        d.fragmentFunction = try library.function("cbFragment")
         d.colorAttachments[0].pixelFormat = hdrSceneFormat
         d.depthAttachmentPixelFormat = .depth32Float
         d.rasterSampleCount = Self.sceneSamples

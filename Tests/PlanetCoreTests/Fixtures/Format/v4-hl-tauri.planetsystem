@@ -1,0 +1,60 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "name" : "HL Tauri",
+    "protoplanetaryDisk" : {
+      "aspectRatio" : 0.08,
+      "dustColor" : [
+        1,
+        0.62,
+        0.38
+      ],
+      "flaring" : 0.25,
+      "flicker" : 0.5,
+      "gaps" : [
+        {
+          "depth" : 0.85,
+          "radiusAU" : 13,
+          "widthAU" : 5
+        },
+        {
+          "depth" : 0.85,
+          "radiusAU" : 32,
+          "widthAU" : 6
+        },
+        {
+          "depth" : 0.7,
+          "radiusAU" : 42,
+          "widthAU" : 5
+        },
+        {
+          "depth" : 0.85,
+          "radiusAU" : 69,
+          "widthAU" : 6
+        },
+        {
+          "depth" : 0.7,
+          "radiusAU" : 80,
+          "widthAU" : 5
+        }
+      ],
+      "inclinationDeg" : 47,
+      "innerAU" : 1,
+      "jets" : true,
+      "name" : "HL Tauri",
+      "outerAU" : 110,
+      "positionAngleDeg" : 138,
+      "seed" : 14
+    },
+    "spectralClass" : "K7Ve",
+    "starId" : "HL Tauri",
+    "starLuminositySolar" : 11,
+    "starMassSolar" : 1.7,
+    "starRadiusSolar" : 7,
+    "starTemperatureK" : 4000
+  },
+  "version" : 4
+}

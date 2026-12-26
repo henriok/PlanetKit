@@ -4,7 +4,7 @@ import Metal
 import Testing
 import simd
 @testable import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 
 /// #26 in the renderer: subsystem members sit around their barycentre.
 @Suite @MainActor struct HierarchyRenderTests {

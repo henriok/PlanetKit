@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import Metal
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 
 /// #91: `GALLERY=1 planet-shots <dir> [w h]` renders every reference scene
 /// into `<dir>/index.html`, grouped like the test matrix. Scenes that drift

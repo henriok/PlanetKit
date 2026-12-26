@@ -61,7 +61,7 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
 
     public init(device: MTLDevice) throws {
         self.device = device
-        queue = device.makeCommandQueue()!
+        queue = try device.makeQueue()
         library = try ShaderLibrary.make(device: device, folder: "BinaryShaders")
         super.init()
     }

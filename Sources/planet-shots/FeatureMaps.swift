@@ -4,7 +4,7 @@ import ImageIO
 import Metal
 import PlanetCore
 import PlanetForge
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import UniformTypeIdentifiers
 
 /// FEATURE_MAPS=<file>: albedo maps (equirectangular, west to east) of every

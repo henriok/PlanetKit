@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 /// 2–3 is visible side by side, above 10 is a different colour. A small
 /// 3 × 3 tolerance window forgives one-pixel shifts of sharp edges (stars,
 /// orbit lines) that the eye does not see as a change.
-public struct ImageDiff: Sendable, CustomStringConvertible {
+@_spi(Diagnostics) public struct ImageDiff: Sendable, CustomStringConvertible {
     /// Mean ΔE over all pixels.
     public let meanDeltaE: Double
     /// 99th-percentile ΔE: what the worst visible region looks like.
@@ -128,7 +128,7 @@ public struct ImageDiff: Sendable, CustomStringConvertible {
     }
 }
 
-public extension CGImage {
+@_spi(Diagnostics) public extension CGImage {
     /// Writes the image as PNG.
     func writePNG(to url: URL) throws {
         guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {

@@ -42,7 +42,7 @@ extension PlanetRenderer {
     }
 
     /// Everything the CPU simulation needs; sampled on the GPU (fast).
-    public struct GlobalInputs: Sendable {
+    struct GlobalInputs: Sendable {
         let grid: CubeGrid
         let raw: [Float]
         let sea: Float
@@ -295,7 +295,7 @@ extension PlanetRenderer {
     /// city whose centre lies in the cell, and its size (negative = coastal);
     /// zero elsewhere. The patch shader measures km to it for downtown and
     /// waterfront districts.
-    public nonisolated static func cityCentres(_ f: GlobalFields) -> [SIMD4<Float>] {
+    @_spi(Diagnostics) public nonisolated static func cityCentres(_ f: GlobalFields) -> [SIMD4<Float>] {
         var out = [SIMD4<Float>](repeating: .zero, count: f.grid.cellCount)
         for city in f.settlements.cities where city.size > 0.01 && out[city.cell].w == 0 {
             out[city.cell] = SIMD4(SIMD3<Float>(city.direction), Float(city.size) * (city.coastal ? -1 : 1))

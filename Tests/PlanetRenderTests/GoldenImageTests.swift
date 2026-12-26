@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import Metal
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// #91: every reference scene against its committed golden image.

@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import PlanetGen
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import simd
 import UniformTypeIdentifiers
 

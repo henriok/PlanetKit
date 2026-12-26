@@ -4,7 +4,7 @@ import Foundation
 import ImageIO
 import PlanetCore
 import PlanetGen
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import UniformTypeIdentifiers
 
 /// Phase 4 exit review: N random seeds per FAB class as albedo maps on one

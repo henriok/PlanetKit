@@ -16,9 +16,9 @@ enum GiantStormBuffer {
     static let stride = MemoryLayout<GPUGiantStorm>.stride
     static let capacity = GiantStorms.maxCount
 
-    static func make(device: MTLDevice, spec: PlanetSpec) -> (buffer: MTLBuffer, count: Int32) {
+    static func make(device: MTLDevice, spec: PlanetSpec) throws -> (buffer: MTLBuffer, count: Int32) {
         let storms = GiantStorms.storms(for: spec)
-        let buf = device.makeBuffer(length: capacity * stride, options: .storageModeShared)!
+        let buf = try device.makeBuffer(length: capacity * stride, options: .storageModeShared, label: "giant storms")
         let ptr = buf.contents().assumingMemoryBound(to: GPUGiantStorm.self)
         for i in 0..<capacity {
             if i < storms.count {

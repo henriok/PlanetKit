@@ -24,6 +24,15 @@ echo "local-ci: testing ${sha} (log: $log)"
 status=success
 ( cd "$dir" && swift build --build-tests && swift test --skip-build ) >"$log" 2>&1 || status=failure
 grep -E "Test run with|recorded an issue|error:" "$log" | tail -20 || true
+# Public API (#130): any change must be deliberate and committed in docs/api/.
+( cd "$dir" && python3 scripts/api-listing.py --check ) >>"$log" 2>&1 || status=failure
+grep -E "^api-listing:" "$log" | tail -20 || true
+# No force-unwrapped Metal allocations (#133): use the throwing helpers in
+# Sources/PlanetRender/RenderError.swift instead.
+if grep -rnE 'make(CommandQueue|Buffer|DepthStencilState|Texture|Function|Library)\(.*\)!' "$dir/Sources" --include='*.swift'; then
+  echo "lint: force-unwrapped Metal allocation in Sources (see RenderError.swift)"
+  status=failure
+fi
 echo "local-ci: $status"
 
 if [ "${1:-}" = "--report" ]; then

@@ -10,6 +10,37 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Changed
+
+- Profiling and tuning hooks are no longer part of the stable API (#130).
+  `PlanetRenderer.liveWeatherNear`, `cloudDetailFactor`, `grazingDetailFloor`,
+  `geomorph`, `maxPatchGenerationsPerFrame`, `onFrame`, `debugSummary`,
+  `simulateMove`, the `fallback…` counters and `lastMoveFrameMs`,
+  `PlanetRenderer.cityCentres`, `ImageDiff`, `ReferenceScene` and the
+  `CGImage` PNG helpers now need `@_spi(Diagnostics) import PlanetRender`.
+  Neither PlanetGen nor Galaxy Simulator uses them.
+  `PlanetRenderer.GlobalInputs` is internal.
+
+### Added
+
+- `docs/api/*.txt`: the public API of each product, checked by
+  `scripts/local-ci.sh` so every API change shows up in review (#130).
+- `RenderError.allocationFailed`, `.missingFunction` and
+  `.shaderCompilation`, with a readable `description` (#133).
+- Format fixtures for `.planet` version 1 and every `.planetsystem` version
+  and feature (1–4), and a written stability promise for 1.x in
+  `docs/PLANET_FORMAT.md`, which now also documents version 4 (#135).
+
+### Fixed
+
+- Renderers no longer crash when Metal cannot allocate a buffer, command
+  queue or depth state, or a shader function is missing: the initialisers
+  throw `RenderError` instead (#133). `SummaryBuilder.buildSync` returns the
+  placeholder summary on such a failure, and `PlanetRenderer.captureImage`,
+  `benchmark` and `simulateMove` prepare their offscreen pipelines
+  themselves instead of crashing when `prepareOffscreen()` was not called.
+  `scripts/local-ci.sh` rejects new force-unwrapped Metal allocations.
+
 ## [0.29.0] - 2026-12-25
 
 ### Added

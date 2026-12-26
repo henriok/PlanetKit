@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 private func lum(_ image: CGImage) -> (w: Int, h: Int, l: [Double], rgb: [SIMD3<Double>]) {

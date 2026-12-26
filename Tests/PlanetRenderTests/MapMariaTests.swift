@@ -1,6 +1,6 @@
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// The flat map must show the same maria as the globe: dark basalt basins on

@@ -1,0 +1,1153 @@
+AsteroidBelt  |  struct AsteroidBelt
+AsteroidBelt.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+AsteroidBelt.Composition  |  enum Composition
+AsteroidBelt.Composition.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+AsteroidBelt.Composition.dusty  |  case dusty
+AsteroidBelt.Composition.encode(to:)  |  func encode(to encoder: any Encoder) throws
+AsteroidBelt.Composition.hash(into:)  |  func hash(into hasher: inout Hasher)
+AsteroidBelt.Composition.icy  |  case icy
+AsteroidBelt.Composition.init(from:)  |  init(from decoder: any Decoder) throws
+AsteroidBelt.Composition.init(rawValue:)  |  init?(rawValue: String)
+AsteroidBelt.Composition.rocky  |  case rocky
+AsteroidBelt.Resonance  |  struct Resonance
+AsteroidBelt.Resonance.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+AsteroidBelt.Resonance.init(_:_:width:)  |  init(_ p: Int, _ q: Int, width: Double = 0.02)
+AsteroidBelt.Resonance.init(from:)  |  init(from decoder: any Decoder) throws
+AsteroidBelt.Resonance.p  |  var p: Int
+AsteroidBelt.Resonance.q  |  var q: Int
+AsteroidBelt.Resonance.width  |  var width: Double
+AsteroidBelt.betaPictorisDisk  |  static let betaPictorisDisk: AsteroidBelt
+AsteroidBelt.composition  |  var composition: Composition
+AsteroidBelt.displayCount  |  var displayCount: Int
+AsteroidBelt.eccentricitySpread  |  var eccentricitySpread: Double
+AsteroidBelt.epsilonEridaniInner  |  static let epsilonEridaniInner: AsteroidBelt
+AsteroidBelt.epsilonEridaniOuter  |  static let epsilonEridaniOuter: AsteroidBelt
+AsteroidBelt.fomalhautRing  |  static let fomalhautRing: AsteroidBelt
+AsteroidBelt.gaps  |  var gaps: [Resonance]
+AsteroidBelt.id  |  var id: String
+AsteroidBelt.inclinationSpreadDeg  |  var inclinationSpreadDeg: Double
+AsteroidBelt.init(from:)  |  init(from decoder: Decoder) throws
+AsteroidBelt.init(id:name:innerAU:outerAU:composition:inclinationSpreadDeg:eccentricitySpread:massEarth:displayCount:resonantBodyId:gaps:)  |  init(id: String, name: String, innerAU: Double, outerAU: Double, composition: Composition = .rocky, inclinationSpreadDeg: Double = 8, eccentricitySpread: Double = 0.1, massEarth: Double = 0.0004, displayCount: Int = 6000, resonantBodyId: String? = nil, gaps: [Resonance] = [])
+AsteroidBelt.innerAU  |  var innerAU: Double
+AsteroidBelt.kuiperBelt  |  static let kuiperBelt: AsteroidBelt
+AsteroidBelt.mainBelt  |  static let mainBelt: AsteroidBelt
+AsteroidBelt.massEarth  |  var massEarth: Double
+AsteroidBelt.name  |  var name: String
+AsteroidBelt.outerAU  |  var outerAU: Double
+AsteroidBelt.resonanceAU(planetAU:p:q:)  |  static func resonanceAU(planetAU: Double, p: Int, q: Int) -> Double
+AsteroidBelt.resonantBodyId  |  var resonantBodyId: String?
+AsteroidBelt.vegaDisk  |  static let vegaDisk: AsteroidBelt
+Barycentre  |  struct Barycentre
+Barycentre.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+Barycentre.argumentOfPeriapsisDeg  |  var argumentOfPeriapsisDeg: Double
+Barycentre.eccentricity  |  var eccentricity: Double
+Barycentre.id  |  var id: String
+Barycentre.inclinationDeg  |  var inclinationDeg: Double
+Barycentre.init(from:)  |  init(from decoder: any Decoder) throws
+Barycentre.init(id:name:parentId:orbitAU:orbitKm:phase:inclinationDeg:eccentricity:argumentOfPeriapsisDeg:longitudeOfAscendingNodeDeg:pairOrbit:)  |  init(id: String, name: String, parentId: String? = nil, orbitAU: Double? = nil, orbitKm: Double? = nil, phase: Double = 0, inclinationDeg: Double = 0, eccentricity: Double = 0, argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0, pairOrbit: PairOrbit? = nil)
+Barycentre.longitudeOfAscendingNodeDeg  |  var longitudeOfAscendingNodeDeg: Double
+Barycentre.name  |  var name: String
+Barycentre.orbitAU  |  var orbitAU: Double?
+Barycentre.orbitKm  |  var orbitKm: Double?
+Barycentre.pairOrbit  |  var pairOrbit: PairOrbit?
+Barycentre.parentId  |  var parentId: String?
+Barycentre.phase  |  var phase: Double
+BeltParticles  |  enum BeltParticles
+BeltParticles.Particle  |  struct Particle
+BeltParticles.Particle.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+BeltParticles.Particle.a  |  var a: Double
+BeltParticles.Particle.e  |  var e: Double
+BeltParticles.Particle.inclination  |  var inclination: Double
+BeltParticles.Particle.meanAnomaly  |  var meanAnomaly: Double
+BeltParticles.Particle.node  |  var node: Double
+BeltParticles.Particle.periapsis  |  var periapsis: Double
+BeltParticles.Particle.size  |  var size: Double
+BeltParticles.generate(_:in:seed:)  |  static func generate(_ belt: AsteroidBelt, in system: PlanetSystem, seed: UInt64 = 0) -> [Particle]
+BlackHoleCompanion  |  struct BlackHoleCompanion
+BlackHoleCompanion.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+BlackHoleCompanion.argumentOfPeriapsisRadians  |  var argumentOfPeriapsisRadians: Double
+BlackHoleCompanion.ballisticStream(massRatio:endRadiusRatio:samples:)  |  static func ballisticStream(massRatio q: Double, endRadiusRatio: Double, samples: Int = 24) -> [SIMD2<Double>]
+BlackHoleCompanion.circularisationRadiusRatio(massRatio:)  |  static func circularisationRadiusRatio(massRatio q: Double) -> Double
+BlackHoleCompanion.displayRadiusRs  |  var displayRadiusRs: Float
+BlackHoleCompanion.eccentricity  |  var eccentricity: Double
+BlackHoleCompanion.enabled  |  var enabled: Bool
+BlackHoleCompanion.encode(to:)  |  func encode(to encoder: Encoder) throws
+BlackHoleCompanion.fillsRocheLobe  |  var fillsRocheLobe: Bool
+BlackHoleCompanion.init(from:)  |  init(from decoder: Decoder) throws
+BlackHoleCompanion.init(massSolar:temperatureK:displayRadiusRs:separationRs:orbitPhaseRadians:orbitalPeriodSeconds:eccentricity:argumentOfPeriapsisRadians:fillsRocheLobe:showMassTransferStream:enabled:)  |  init(massSolar: Double, temperatureK: Float, displayRadiusRs: Float, separationRs: Float, orbitPhaseRadians: Double = 0, orbitalPeriodSeconds: Double = 90, eccentricity: Double = 0, argumentOfPeriapsisRadians: Double = 0, fillsRocheLobe: Bool = false, showMassTransferStream: Bool = false, enabled: Bool = true)
+BlackHoleCompanion.l1DistanceRatio(massRatio:)  |  static func l1DistanceRatio(massRatio q: Double) -> Double
+BlackHoleCompanion.massSolar  |  var massSolar: Double
+BlackHoleCompanion.meanAnomaly(atPlaneAngle:)  |  func meanAnomaly(atPlaneAngle angle: Double) -> Double
+BlackHoleCompanion.orbitPhaseRadians  |  var orbitPhaseRadians: Double
+BlackHoleCompanion.orbitalPeriodSeconds  |  var orbitalPeriodSeconds: Double
+BlackHoleCompanion.planePositionRs(orbitTime:)  |  func planePositionRs(orbitTime: Double) -> SIMD2<Double>
+BlackHoleCompanion.rocheLobeRadiusRatio(massRatio:)  |  static func rocheLobeRadiusRatio(massRatio q: Double) -> Double
+BlackHoleCompanion.rocheLobeRadiusRs(blackHoleMassSolar:)  |  func rocheLobeRadiusRs(blackHoleMassSolar: Double) -> Float
+BlackHoleCompanion.separationRs  |  var separationRs: Float
+BlackHoleCompanion.showMassTransferStream  |  var showMassTransferStream: Bool
+BlackHoleCompanion.temperatureK  |  var temperatureK: Float
+BlackHoleSystem  |  struct BlackHoleSystem
+BlackHoleSystem.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+BlackHoleSystem.companion  |  var companion: BlackHoleCompanion?
+BlackHoleSystem.cygnusX1Like  |  static let cygnusX1Like: BlackHoleSystem
+BlackHoleSystem.diskInclinationDeg  |  var diskInclinationDeg: Float
+BlackHoleSystem.diskInnerRs  |  var diskInnerRs: Float
+BlackHoleSystem.diskOuterRs  |  var diskOuterRs: Float
+BlackHoleSystem.effectiveDiskOuterRs  |  var effectiveDiskOuterRs: Float { get }
+BlackHoleSystem.encode(to:)  |  func encode(to encoder: Encoder) throws
+BlackHoleSystem.exposureBiasEV  |  var exposureBiasEV: Float
+BlackHoleSystem.gaiaBH1Like  |  static let gaiaBH1Like: BlackHoleSystem
+BlackHoleSystem.gaiaBH3Like  |  static let gaiaBH3Like: BlackHoleSystem
+BlackHoleSystem.init(from:)  |  init(from decoder: Decoder) throws
+BlackHoleSystem.init(massSolar:showAccretionDisk:diskInclinationDeg:diskInnerRs:diskOuterRs:companion:exposureBiasEV:)  |  init(massSolar: Double = 10, showAccretionDisk: Bool = true, diskInclinationDeg: Float = 17, diskInnerRs: Float = 3, diskOuterRs: Float = 22, companion: BlackHoleCompanion? = nil, exposureBiasEV: Float = 0)
+BlackHoleSystem.isolated  |  static let isolated: BlackHoleSystem
+BlackHoleSystem.massSolar  |  var massSolar: Double
+BlackHoleSystem.rocheOverflowLike  |  static let rocheOverflowLike: BlackHoleSystem
+BlackHoleSystem.showAccretionDisk  |  var showAccretionDisk: Bool
+BlackHoleSystem.streamPath(samples:)  |  func streamPath(samples: Int = 24) -> [SIMD2<Double>]
+BlackHoleSystem.tidalDiskRadiusRs  |  var tidalDiskRadiusRs: Float? { get }
+BodyFacts  |  struct BodyFacts
+BodyFacts.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+BodyFacts.Rings  |  enum Rings
+BodyFacts.Rings.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+BodyFacts.Rings.init(from:)  |  init(from decoder: any Decoder) throws
+BodyFacts.Rings.none  |  case none
+BodyFacts.Rings.radii(inner:outer:)  |  case radii(inner: Float, outer: Float)
+BodyFacts.argumentOfPeriapsisDeg  |  var argumentOfPeriapsisDeg: Double
+BodyFacts.axialTiltDeg  |  var axialTiltDeg: Double?
+BodyFacts.civilisation  |  var civilisation: Bool?
+BodyFacts.eccentricity  |  var eccentricity: Double
+BodyFacts.fab  |  var fab: FABCode
+BodyFacts.id  |  var id: String
+BodyFacts.inclinationDeg  |  var inclinationDeg: Double
+BodyFacts.init(from:)  |  init(from decoder: Decoder) throws
+BodyFacts.init(id:name:fab:orbitAU:radiusKm:axialTiltDeg:rings:seed:civilisation:phase:inclinationDeg:eccentricity:argumentOfPeriapsisDeg:longitudeOfAscendingNodeDeg:)  |  init(id: String, name: String, fab: FABCode, orbitAU: Double, radiusKm: Double? = nil, axialTiltDeg: Double? = nil, rings: Rings? = nil, seed: UInt64? = nil, civilisation: Bool? = nil, phase: Double = 0, inclinationDeg: Double = 0, eccentricity: Double = 0, argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0)
+BodyFacts.longitudeOfAscendingNodeDeg  |  var longitudeOfAscendingNodeDeg: Double
+BodyFacts.name  |  var name: String
+BodyFacts.orbitAU  |  var orbitAU: Double
+BodyFacts.phase  |  var phase: Double
+BodyFacts.radiusKm  |  var radiusKm: Double?
+BodyFacts.rings  |  var rings: Rings?
+BodyFacts.seed  |  var seed: UInt64?
+Catalogue  |  enum Catalogue
+Catalogue.builtIn  |  static let builtIn: [CatalogueEntry]
+Catalogue.decode(_:)  |  static func decode(_ data: Data) throws -> [CatalogueEntry]
+Catalogue.entries  |  static var entries: [CatalogueEntry] { get }
+Catalogue.entry(named:)  |  static func entry(named name: String) -> CatalogueEntry?
+Catalogue.load(directory:)  |  @discardableResult static func load(directory: URL) throws -> [CatalogueEntry]
+Catalogue.load(from:)  |  @discardableResult static func load(from url: URL) throws -> [CatalogueEntry]
+Catalogue.register(_:)  |  static func register(_ new: [CatalogueEntry])
+Catalogue.removeRegistered()  |  static func removeRegistered()
+Catalogue.systems  |  static var systems: [String] { get }
+CatalogueEntry  |  struct CatalogueEntry
+CatalogueEntry.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+CatalogueEntry.bodyId  |  var bodyId: String { get }
+CatalogueEntry.code  |  let code: FABCode
+CatalogueEntry.debrisRing  |  var debrisRing: Bool
+CatalogueEntry.init(name:system:code:uncertain:note:radiusKm:debrisRing:)  |  init(name: String, system: String, code: FABCode, uncertain: Bool = false, note: String = "", radiusKm: Double? = nil, debrisRing: Bool = false)
+CatalogueEntry.name  |  let name: String
+CatalogueEntry.note  |  let note: String
+CatalogueEntry.radiusKm  |  var radiusKm: Double?
+CatalogueEntry.seed  |  var seed: UInt64 { get }
+CatalogueEntry.spec(seed:)  |  func spec(seed: UInt64? = nil) -> PlanetSpec
+CatalogueEntry.starId  |  var starId: String { get }
+CatalogueEntry.system  |  let system: String
+CatalogueEntry.uncertain  |  let uncertain: Bool
+CelestialPole  |  struct CelestialPole
+CelestialPole.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+CelestialPole.decDeg  |  var decDeg: Double
+CelestialPole.init(from:)  |  init(from decoder: any Decoder) throws
+CelestialPole.init(raDeg:decDeg:)  |  init(raDeg: Double, decDeg: Double)
+CelestialPole.raDeg  |  var raDeg: Double
+CloseBinary  |  struct CloseBinary
+CloseBinary.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+CloseBinary.Kind  |  enum Kind
+CloseBinary.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+CloseBinary.Kind.contact  |  case contact
+CloseBinary.Kind.detached  |  case detached
+CloseBinary.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
+CloseBinary.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
+CloseBinary.Kind.init(from:)  |  init(from decoder: any Decoder) throws
+CloseBinary.Kind.init(rawValue:)  |  init?(rawValue: String)
+CloseBinary.Kind.semiDetached  |  case semiDetached
+CloseBinary.algolRoche  |  static let algolRoche: CloseBinary
+CloseBinary.amplitudeMag(samples:)  |  func amplitudeMag(samples: Int = 64) -> Double
+CloseBinary.awUMa  |  static let awUMa: CloseBinary
+CloseBinary.betaLyrae  |  static let betaLyrae: CloseBinary
+CloseBinary.contactFill  |  var contactFill: Double
+CloseBinary.diskOuterRadius  |  var diskOuterRadius: Double { get }
+CloseBinary.displayCycleSeconds  |  var displayCycleSeconds: Double
+CloseBinary.eggleton(_:)  |  static func eggleton(_ q: Double) -> Double
+CloseBinary.hasCachedLightCurve(samples:grid:)  |  func hasCachedLightCurve(samples: Int = 64, grid: Int = 40) -> Bool
+CloseBinary.inclinationDeg  |  var inclinationDeg: Double
+CloseBinary.init(from:)  |  init(from decoder: Decoder) throws
+CloseBinary.init(kind:massRatio:primaryFill:secondaryFill:contactFill:primaryTemperatureK:secondaryTemperatureK:inclinationDeg:periodDays:displayCycleSeconds:showsStream:showsDisk:)  |  init(kind: Kind = .contact, massRatio: Double = 0.5, primaryFill: Double = 0.8, secondaryFill: Double = 0.8, contactFill: Double = 0.2, primaryTemperatureK: Double = 6000, secondaryTemperatureK: Double = 5800, inclinationDeg: Double = 80, periodDays: Double = 0.33, displayCycleSeconds: Double = 8, showsStream: Bool = false, showsDisk: Bool = false)
+CloseBinary.inside(_:)  |  func inside(_ p: SIMD3<Double>) -> Bool
+CloseBinary.kind  |  var kind: Kind
+CloseBinary.lagrangeX(_:)  |  func lagrangeX(_ point: Int) -> Double
+CloseBinary.lightCurve(samples:grid:)  |  func lightCurve(samples: Int = 64, grid: Int = 40) -> [Double]
+CloseBinary.massRatio  |  var massRatio: Double
+CloseBinary.observerDirection(phase:)  |  func observerDirection(phase: Double) -> SIMD3<Double>
+CloseBinary.periodDays  |  var periodDays: Double
+CloseBinary.phase(seconds:)  |  func phase(seconds: Double) -> Double
+CloseBinary.polarRadius(potential:secondary:)  |  func polarRadius(potential omega: Double, secondary: Bool) -> Double
+CloseBinary.potential(_:)  |  func potential(_ p: SIMD3<Double>) -> Double
+CloseBinary.potentialGradient(_:)  |  func potentialGradient(_ p: SIMD3<Double>) -> SIMD3<Double>
+CloseBinary.potentialL1  |  var potentialL1: Double { get }
+CloseBinary.potentialL2  |  var potentialL2: Double { get }
+CloseBinary.primaryFill  |  var primaryFill: Double
+CloseBinary.primaryLobeRadius  |  var primaryLobeRadius: Double { get }
+CloseBinary.primaryTemperatureK  |  var primaryTemperatureK: Double
+CloseBinary.rawFlux(phase:grid:)  |  func rawFlux(phase: Double, grid: Int = 48) -> Double
+CloseBinary.secondaryFill  |  var secondaryFill: Double
+CloseBinary.secondaryLobeRadius  |  var secondaryLobeRadius: Double { get }
+CloseBinary.secondaryTemperatureK  |  var secondaryTemperatureK: Double
+CloseBinary.shape  |  var shape: RocheShape { get }
+CloseBinary.showsDisk  |  var showsDisk: Bool
+CloseBinary.showsStream  |  var showsStream: Bool
+CloseBinary.spica  |  static let spica: CloseBinary
+CloseBinary.streamPath(samples:)  |  func streamPath(samples: Int = 24) -> [SIMD2<Double>]
+CloseBinary.surfacePotentials  |  var surfacePotentials: (primary: Double, secondary: Double) { get }
+CloseBinary.wUMa  |  static let wUMa: CloseBinary
+Comet  |  struct Comet
+Comet.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+Comet.activity  |  var activity: Double
+Comet.activity(au:luminositySolar:)  |  func activity(au r: Double, luminositySolar: Double = 1) -> Double
+Comet.aphelionAU  |  var aphelionAU: Double { get }
+Comet.argumentOfPeriapsisDeg  |  var argumentOfPeriapsisDeg: Double
+Comet.eccentricity  |  var eccentricity: Double
+Comet.haleBopp  |  static let haleBopp: Comet
+Comet.halley  |  static let halley: Comet
+Comet.id  |  var id: String
+Comet.inclinationDeg  |  var inclinationDeg: Double
+Comet.init(from:)  |  init(from decoder: any Decoder) throws
+Comet.init(id:name:perihelionAU:eccentricity:inclinationDeg:longitudeOfAscendingNodeDeg:argumentOfPeriapsisDeg:phase:nucleusKm:activity:seed:)  |  init(id: String, name: String, perihelionAU: Double, eccentricity: Double, inclinationDeg: Double = 10, longitudeOfAscendingNodeDeg: Double = 0, argumentOfPeriapsisDeg: Double = 0, phase: Double = 0, nucleusKm: Double = 5, activity: Double = 1, seed: UInt64 = 1)
+Comet.longitudeOfAscendingNodeDeg  |  var longitudeOfAscendingNodeDeg: Double
+Comet.name  |  var name: String
+Comet.nucleusKm  |  var nucleusKm: Double
+Comet.orbitBody  |  var orbitBody: SystemBody { get }
+Comet.perihelionAU  |  var perihelionAU: Double
+Comet.phase  |  var phase: Double
+Comet.positionAU(years:starMassSolar:)  |  func positionAU(years: Double, starMassSolar: Double = 1) -> SIMD3<Double>
+Comet.seed  |  var seed: UInt64
+Comet.semiMajorAxisAU  |  var semiMajorAxisAU: Double { get }
+Comet.sungrazer  |  static let sungrazer: Comet
+Comet.tailLength(au:luminositySolar:)  |  func tailLength(au r: Double, luminositySolar: Double = 1) -> Double
+Comet.velocityDirection(years:starMassSolar:)  |  func velocityDirection(years: Double, starMassSolar: Double = 1) -> SIMD3<Double>
+DocumentFact  |  struct DocumentFact
+DocumentFact.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+DocumentFact.bodyList(for:)  |  static func bodyList(for s: PlanetSystem) -> [DocumentFact]
+DocumentFact.init(_:_:)  |  init(_ label: String, _ value: String)
+DocumentFact.label  |  var label: String
+DocumentFact.rows(for:)  |  static func rows(for s: PlanetSpec) -> [DocumentFact]
+DocumentFact.rows(for:)  |  static func rows(for s: PlanetSystem) -> [DocumentFact]
+DocumentFact.value  |  var value: String
+FABCode  |  struct FABCode
+FABCode.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABCode.BodyKind  |  enum BodyKind
+FABCode.BodyKind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABCode.BodyKind.brownDwarf  |  case brownDwarf
+FABCode.BodyKind.gasGiant  |  case gasGiant
+FABCode.BodyKind.iceGiant  |  case iceGiant
+FABCode.BodyKind.micro  |  case micro
+FABCode.BodyKind.solid  |  case solid
+FABCode.ParseError  |  enum ParseError
+FABCode.ParseError.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABCode.ParseError.description  |  var description: String { get }
+FABCode.ParseError.localizedDescription  |  var localizedDescription: String { get }
+FABCode.ParseError.reservedPhysical(_:)  |  case reservedPhysical(Character)
+FABCode.ParseError.unknownAtmosphere(_:)  |  case unknownAtmosphere(Character)
+FABCode.ParseError.unknownBiology(_:)  |  case unknownBiology(Character)
+FABCode.ParseError.unknownPhysical(_:)  |  case unknownPhysical(Character)
+FABCode.ParseError.wrongLength(_:)  |  case wrongLength(Int)
+FABCode.SizeClass  |  enum SizeClass
+FABCode.SizeClass.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABCode.SizeClass.brownDwarf  |  case brownDwarf
+FABCode.SizeClass.gasGiant  |  case gasGiant
+FABCode.SizeClass.iceGiant  |  case iceGiant
+FABCode.SizeClass.micro  |  case micro
+FABCode.SizeClass.mid  |  case mid
+FABCode.SizeClass.mini  |  case mini
+FABCode.SizeClass.protoplanet  |  case protoplanet
+FABCode.SizeClass.superEarth  |  case superEarth
+FABCode.SizeClass.superGas  |  case superGas
+FABCode.atmosphere  |  let atmosphere: Character
+FABCode.atmosphereDescriptions  |  static let atmosphereDescriptions: [Character : String]
+FABCode.atmosphereLetters  |  static let atmosphereLetters: String
+FABCode.biology  |  let biology: Character
+FABCode.biologyDescriptions  |  static let biologyDescriptions: [Character : String]
+FABCode.biologyLetters  |  static let biologyLetters: String
+FABCode.description  |  var description: String { get }
+FABCode.encode(to:)  |  func encode(to encoder: Encoder) throws
+FABCode.explanation  |  var explanation: String { get }
+FABCode.findings  |  var findings: [FABFinding] { get }
+FABCode.init(_:)  |  init?(_ text: String)
+FABCode.init(from:)  |  init(from decoder: Decoder) throws
+FABCode.isGenerated  |  var isGenerated: Bool { get }
+FABCode.isGiant  |  var isGiant: Bool { get }
+FABCode.isProtoplanet  |  var isProtoplanet: Bool { get }
+FABCode.kind  |  var kind: BodyKind { get }
+FABCode.parse(_:)  |  static func parse(_ text: String) -> Result<FABCode, ParseError>
+FABCode.physical  |  let physical: Character
+FABCode.physicalDescriptions  |  static let physicalDescriptions: [Character : String]
+FABCode.physicalLetters  |  static let physicalLetters: String
+FABCode.reservedPhysicalLetters  |  static let reservedPhysicalLetters: String
+FABCode.sizeClass  |  var sizeClass: SizeClass { get }
+FABCode.violation  |  var violation: String? { get }
+FABFinding  |  struct FABFinding
+FABFinding.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABFinding.Severity  |  enum Severity
+FABFinding.Severity.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABFinding.Severity....(_:)  |  static func ... (maximum: Self) -> PartialRangeThrough<Self>
+FABFinding.Severity....(_:)  |  static func ... (minimum: Self) -> PartialRangeFrom<Self>
+FABFinding.Severity....(_:_:)  |  static func ... (minimum: Self, maximum: Self) -> ClosedRange<Self>
+FABFinding.Severity...<(_:)  |  static func ..< (maximum: Self) -> PartialRangeUpTo<Self>
+FABFinding.Severity...<(_:_:)  |  static func ..< (minimum: Self, maximum: Self) -> Range<Self>
+FABFinding.Severity.<(_:_:)  |  static func < (a: Severity, b: Severity) -> Bool
+FABFinding.Severity.<=(_:_:)  |  static func <= (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABFinding.Severity.>(_:_:)  |  static func > (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABFinding.Severity.>=(_:_:)  |  static func >= (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+FABFinding.Severity.error  |  case error
+FABFinding.Severity.hash(into:)  |  func hash(into hasher: inout Hasher)
+FABFinding.Severity.init(rawValue:)  |  init?(rawValue: Int)
+FABFinding.Severity.note  |  case note
+FABFinding.Severity.unlikely  |  case unlikely
+FABFinding.description  |  var description: String { get }
+FABFinding.init(_:_:)  |  init(_ severity: Severity, _ message: String)
+FABFinding.message  |  let message: String
+FABFinding.severity  |  let severity: Severity
+GeoCoordinate  |  struct GeoCoordinate
+GeoCoordinate.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+GeoCoordinate.direction  |  var direction: SIMD3<Double> { get }
+GeoCoordinate.eastNorth  |  var eastNorth: (east: SIMD3<Double>, north: SIMD3<Double>) { get }
+GeoCoordinate.init(direction:)  |  init(direction d: SIMD3<Double>)
+GeoCoordinate.init(from:)  |  init(from decoder: any Decoder) throws
+GeoCoordinate.init(latitudeDeg:longitudeDeg:)  |  init(latitudeDeg: Double, longitudeDeg: Double)
+GeoCoordinate.latitudeDeg  |  var latitudeDeg: Double
+GeoCoordinate.longitudeDeg  |  var longitudeDeg: Double
+GiantStorm  |  struct GiantStorm
+GiantStorm.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+GiantStorm.color  |  var color: SIMD3<Float>
+GiantStorm.colorHi  |  var colorHi: SIMD3<Float>
+GiantStorm.coordinate  |  var coordinate: GeoCoordinate { get }
+GiantStorm.direction  |  var direction: SIMD3<Double>
+GiantStorm.isGreat  |  var isGreat: Bool
+GiantStorm.size  |  var size: Double
+GiantStorm.style  |  var style: GiantStormStyle
+GiantStormStyle  |  enum GiantStormStyle
+GiantStormStyle.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+GiantStormStyle.darkSpot  |  case darkSpot
+GiantStormStyle.encode(to:)  |  func encode(to encoder: any Encoder) throws
+GiantStormStyle.hash(into:)  |  func hash(into hasher: inout Hasher)
+GiantStormStyle.init(from:)  |  init(from decoder: any Decoder) throws
+GiantStormStyle.init(rawValue:)  |  init?(rawValue: Int32)
+GiantStormStyle.oval  |  case oval
+GiantStorms  |  enum GiantStorms
+GiantStorms.maxCount  |  static let maxCount: Int
+GiantStorms.storms(for:)  |  static func storms(for spec: PlanetSpec) -> [GiantStorm]
+HabitableZone  |  struct HabitableZone
+HabitableZone.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+HabitableZone.Limit  |  enum Limit
+HabitableZone.Limit.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+HabitableZone.Limit.earlyMars  |  case earlyMars
+HabitableZone.Limit.maximumGreenhouse  |  case maximumGreenhouse
+HabitableZone.Limit.recentVenus  |  case recentVenus
+HabitableZone.Limit.runawayGreenhouse  |  case runawayGreenhouse
+HabitableZone.conservativeInnerAU  |  var conservativeInnerAU: Double
+HabitableZone.conservativeOuterAU  |  var conservativeOuterAU: Double
+HabitableZone.effectiveFlux(_:temperatureK:)  |  static func effectiveFlux(_ limit: Limit, temperatureK: Double) -> Double
+HabitableZone.habitability(au:)  |  func habitability(au: Double) -> Double
+HabitableZone.init(luminositySolar:temperatureK:)  |  init(luminositySolar l: Double, temperatureK t: Double)
+HabitableZone.optimisticInnerAU  |  var optimisticInnerAU: Double
+HabitableZone.optimisticOuterAU  |  var optimisticOuterAU: Double
+HierarchyError  |  enum HierarchyError
+HierarchyError.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+HierarchyError.code  |  var code: String { get }
+HierarchyError.componentHasDistance(_:)  |  case componentHasDistance(String)
+HierarchyError.componentOutsidePair(_:)  |  case componentOutsidePair(String)
+HierarchyError.cycle(_:)  |  case cycle(String)
+HierarchyError.duplicateId(_:)  |  case duplicateId(String)
+HierarchyError.invalidDistance(_:)  |  case invalidDistance(String)
+HierarchyError.invalidEccentricity(_:)  |  case invalidEccentricity(String)
+HierarchyError.invalidMass(_:)  |  case invalidMass(String)
+HierarchyError.localizedDescription  |  var localizedDescription: String { get }
+HierarchyError.missingMass(_:)  |  case missingMass(String)
+HierarchyError.missingParent(id:parentId:)  |  case missingParent(id: String, parentId: String)
+HierarchyError.orbitDistance(_:)  |  case orbitDistance(String)
+HierarchyError.pairComponents(_:)  |  case pairComponents(String)
+JSONValue  |  enum JSONValue
+JSONValue.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+JSONValue.==(_:_:)  |  static func == (a: JSONValue, b: JSONValue) -> Bool
+JSONValue.array(_:)  |  case array([JSONValue])
+JSONValue.bool(_:)  |  case bool(Bool)
+JSONValue.double(_:)  |  case double(Double)
+JSONValue.encode(to:)  |  func encode(to encoder: Encoder) throws
+JSONValue.init(from:)  |  init(from decoder: Decoder) throws
+JSONValue.int(_:)  |  case int(Int64)
+JSONValue.null  |  case null
+JSONValue.number  |  var number: Double? { get }
+JSONValue.object(_:)  |  case object([String : JSONValue])
+JSONValue.string(_:)  |  case string(String)
+JSONValue.uint(_:)  |  case uint(UInt64)
+Nebula  |  struct Nebula
+Nebula.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+Nebula.Centre  |  enum Centre
+Nebula.Centre.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+Nebula.Centre.encode(to:)  |  func encode(to encoder: any Encoder) throws
+Nebula.Centre.hash(into:)  |  func hash(into hasher: inout Hasher)
+Nebula.Centre.init(from:)  |  init(from decoder: any Decoder) throws
+Nebula.Centre.init(rawValue:)  |  init?(rawValue: String)
+Nebula.Centre.neutronStar  |  case neutronStar
+Nebula.Centre.none  |  case none
+Nebula.Centre.star  |  case star
+Nebula.Centre.whiteDwarf  |  case whiteDwarf
+Nebula.Shape  |  enum Shape
+Nebula.Shape.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+Nebula.Shape.bipolar  |  case bipolar
+Nebula.Shape.encode(to:)  |  func encode(to encoder: any Encoder) throws
+Nebula.Shape.filaments  |  case filaments
+Nebula.Shape.hash(into:)  |  func hash(into hasher: inout Hasher)
+Nebula.Shape.init(from:)  |  init(from decoder: any Decoder) throws
+Nebula.Shape.init(rawValue:)  |  init?(rawValue: String)
+Nebula.Shape.ring  |  case ring
+Nebula.Shape.shell  |  case shell
+Nebula.Shape.windNebula  |  case windNebula
+Nebula.ageYears  |  var ageYears: Double
+Nebula.allPresets  |  static let allPresets: [Nebula]
+Nebula.axisAngleDeg  |  var axisAngleDeg: Double
+Nebula.axisTiltDeg  |  var axisTiltDeg: Double
+Nebula.butterfly  |  static let butterfly: Nebula
+Nebula.casA  |  static let casA: Nebula
+Nebula.catsEye  |  static let catsEye: Nebula
+Nebula.centre  |  var centre: Centre
+Nebula.centreTemperatureK  |  var centreTemperatureK: Double
+Nebula.crab  |  static let crab: Nebula
+Nebula.displayGrowthPerSecond  |  var displayGrowthPerSecond: Double { get }
+Nebula.displayScale(seconds:)  |  func displayScale(seconds: Double) -> Double
+Nebula.emissionColor  |  var emissionColor: SIMD3<Double> { get }
+Nebula.expansionKmS  |  var expansionKmS: Double
+Nebula.hAlpha  |  var hAlpha: Double
+Nebula.helix  |  static let helix: Nebula
+Nebula.homunculus  |  static let homunculus: Nebula
+Nebula.init(from:)  |  init(from decoder: Decoder) throws
+Nebula.init(name:shape:centre:radiusLy:thickness:axisTiltDeg:axisAngleDeg:hAlpha:nitrogen:oxygen:synchrotron:turbulence:expansionKmS:ageYears:centreTemperatureK:seed:)  |  init(name: String = "Nebula", shape: Shape = .shell, centre: Centre = .whiteDwarf, radiusLy: Double = 1, thickness: Double = 0.25, axisTiltDeg: Double = 30, axisAngleDeg: Double = 0, hAlpha: Double = 1, nitrogen: Double = 0.4, oxygen: Double = 0.8, synchrotron: Double = 0, turbulence: Double = 0.5, expansionKmS: Double = 25, ageYears: Double = 10_000, centreTemperatureK: Double = 100_000, seed: UInt64 = 1)
+Nebula.m167  |  static let m167: Nebula
+Nebula.name  |  var name: String
+Nebula.nitrogen  |  var nitrogen: Double
+Nebula.oxygen  |  var oxygen: Double
+Nebula.radiusLy  |  var radiusLy: Double
+Nebula.ring  |  static let ring: Nebula
+Nebula.seed  |  var seed: UInt64
+Nebula.shape  |  var shape: Shape
+Nebula.synchrotron  |  var synchrotron: Double
+Nebula.thickness  |  var thickness: Double
+Nebula.turbulence  |  var turbulence: Double
+Nebula.veil  |  static let veil: Nebula
+NeutronStarKind  |  enum NeutronStarKind
+NeutronStarKind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+NeutronStarKind.encode(to:)  |  func encode(to encoder: any Encoder) throws
+NeutronStarKind.hash(into:)  |  func hash(into hasher: inout Hasher)
+NeutronStarKind.init(from:)  |  init(from decoder: any Decoder) throws
+NeutronStarKind.init(rawValue:)  |  init?(rawValue: String)
+NeutronStarKind.magnetar  |  case magnetar
+NeutronStarKind.millisecond  |  case millisecond
+NeutronStarKind.pulsar  |  case pulsar
+NeutronStarSystem  |  struct NeutronStarSystem
+NeutronStarSystem.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+NeutronStarSystem.b1257  |  static let b1257: NeutronStarSystem
+NeutronStarSystem.beamWidthDeg  |  var beamWidthDeg: Float
+NeutronStarSystem.beamsSweepViewer  |  var beamsSweepViewer: Bool { get }
+NeutronStarSystem.companion  |  var companion: BlackHoleCompanion?
+NeutronStarSystem.crab  |  static let crab: NeutronStarSystem
+NeutronStarSystem.displaySpinPeriodSeconds  |  var displaySpinPeriodSeconds: Double { get }
+NeutronStarSystem.dutyCycle  |  var dutyCycle: Double { get }
+NeutronStarSystem.encode(to:)  |  func encode(to encoder: Encoder) throws
+NeutronStarSystem.exposureBiasEV  |  var exposureBiasEV: Float
+NeutronStarSystem.flareIntensity(seconds:)  |  func flareIntensity(seconds: Double) -> Double
+NeutronStarSystem.init(from:)  |  init(from decoder: Decoder) throws
+NeutronStarSystem.init(kind:massSolar:radiusKm:spinPeriodSeconds:magneticTiltDeg:viewAngleDeg:surfaceTemperatureK:beamWidthDeg:companion:exposureBiasEV:)  |  init(kind: NeutronStarKind = .pulsar, massSolar: Double = 1.4, radiusKm: Double = 12, spinPeriodSeconds: Double = 0.089, magneticTiltDeg: Float = 40, viewAngleDeg: Float = 60, surfaceTemperatureK: Double = 7e5, beamWidthDeg: Float = 12, companion: BlackHoleCompanion? = nil, exposureBiasEV: Float = 0)
+NeutronStarSystem.kind  |  var kind: NeutronStarKind
+NeutronStarSystem.magnetar  |  static let magnetar: NeutronStarSystem
+NeutronStarSystem.magneticTiltDeg  |  var magneticTiltDeg: Float
+NeutronStarSystem.massSolar  |  var massSolar: Double
+NeutronStarSystem.millisecondBinary  |  static let millisecondBinary: NeutronStarSystem
+NeutronStarSystem.pulseIntensity(phase:)  |  func pulseIntensity(phase: Double) -> Double
+NeutronStarSystem.radiusKm  |  var radiusKm: Double
+NeutronStarSystem.radiusRs  |  var radiusRs: Double { get }
+NeutronStarSystem.redshift  |  var redshift: Double { get }
+NeutronStarSystem.schwarzschildRadiusKm  |  var schwarzschildRadiusKm: Double { get }
+NeutronStarSystem.spinPeriodSeconds  |  var spinPeriodSeconds: Double
+NeutronStarSystem.spinPhase(seconds:)  |  func spinPhase(seconds: Double) -> Double
+NeutronStarSystem.surfaceTemperatureK  |  var surfaceTemperatureK: Double
+NeutronStarSystem.vela  |  static let vela: NeutronStarSystem
+NeutronStarSystem.viewAngleDeg  |  var viewAngleDeg: Float
+NeutronStarSystem.visibleSurfaceFraction  |  var visibleSurfaceFraction: Double { get }
+Orbit  |  enum Orbit
+Orbit.distanceAU(of:in:years:)  |  static func distanceAU(of b: SystemBody, in system: PlanetSystem, years: Double) -> Double
+Orbit.eccentricAnomaly(meanAnomaly:eccentricity:)  |  static func eccentricAnomaly(meanAnomaly m: Double, eccentricity e: Double) -> Double
+Orbit.positionAU(of:in:years:)  |  static func positionAU(of b: SystemBody, in system: PlanetSystem, years: Double) -> SIMD3<Double>
+Orbit.positionAU(of:meanAnomaly:)  |  static func positionAU(of b: SystemBody, meanAnomaly: Double) -> SIMD3<Double>
+PairComponent  |  enum PairComponent
+PairComponent.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PairComponent.encode(to:)  |  func encode(to encoder: any Encoder) throws
+PairComponent.hash(into:)  |  func hash(into hasher: inout Hasher)
+PairComponent.init(from:)  |  init(from decoder: any Decoder) throws
+PairComponent.init(rawValue:)  |  init?(rawValue: String)
+PairComponent.primary  |  case primary
+PairComponent.secondary  |  case secondary
+PairOrbit  |  struct PairOrbit
+PairOrbit.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PairOrbit.argumentOfPeriapsisDeg  |  var argumentOfPeriapsisDeg: Double
+PairOrbit.eccentricity  |  var eccentricity: Double
+PairOrbit.inclinationDeg  |  var inclinationDeg: Double
+PairOrbit.init(from:)  |  init(from decoder: any Decoder) throws
+PairOrbit.init(separationKm:phase:inclinationDeg:eccentricity:argumentOfPeriapsisDeg:longitudeOfAscendingNodeDeg:)  |  init(separationKm: Double, phase: Double = 0, inclinationDeg: Double = 0, eccentricity: Double = 0, argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0)
+PairOrbit.longitudeOfAscendingNodeDeg  |  var longitudeOfAscendingNodeDeg: Double
+PairOrbit.phase  |  var phase: Double
+PairOrbit.separationKm  |  var separationKm: Double
+PlanetDocument  |  struct PlanetDocument
+PlanetDocument.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetDocument.LoadError  |  enum LoadError
+PlanetDocument.LoadError.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetDocument.LoadError.description  |  var description: String { get }
+PlanetDocument.LoadError.invalid(_:)  |  case invalid(String)
+PlanetDocument.LoadError.localizedDescription  |  var localizedDescription: String { get }
+PlanetDocument.LoadError.notAPlanetFile(_:)  |  case notAPlanetFile(String)
+PlanetDocument.LoadError.unsupportedVersion(_:)  |  case unsupportedVersion(Int)
+PlanetDocument.currentVersion  |  static let currentVersion: Int
+PlanetDocument.decode(_:)  |  static func decode(_ data: Data) throws -> PlanetDocument
+PlanetDocument.encoded()  |  func encoded() throws -> Data
+PlanetDocument.fileExtension  |  static let fileExtension: String
+PlanetDocument.format  |  var format: String
+PlanetDocument.formatIdentifier  |  static let formatIdentifier: String
+PlanetDocument.init(from:)  |  init(from decoder: any Decoder) throws
+PlanetDocument.init(spec:)  |  init(spec: PlanetSpec)
+PlanetDocument.legacyFormatIdentifiers  |  static let legacyFormatIdentifiers: Set<String>
+PlanetDocument.read(from:)  |  static func read(from url: URL) throws -> PlanetDocument
+PlanetDocument.spec  |  var spec: PlanetSpec
+PlanetDocument.typeIdentifier  |  static let typeIdentifier: String
+PlanetDocument.version  |  var version: Int
+PlanetDocument.write(to:)  |  func write(to url: URL) throws
+PlanetFeature  |  struct PlanetFeature
+PlanetFeature.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetFeature.Kind  |  enum Kind
+PlanetFeature.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetFeature.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
+PlanetFeature.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
+PlanetFeature.Kind.iceCap  |  case iceCap
+PlanetFeature.Kind.init(from:)  |  init(from decoder: any Decoder) throws
+PlanetFeature.Kind.init(rawValue:)  |  init?(rawValue: String)
+PlanetFeature.Kind.landmass  |  case landmass
+PlanetFeature.Kind.range  |  case range
+PlanetFeature.Kind.region  |  case region
+PlanetFeature.Kind.storm  |  case storm
+PlanetFeature.Shape  |  struct Shape
+PlanetFeature.Shape.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetFeature.Shape.blobs  |  var blobs: [[Double]]?
+PlanetFeature.Shape.center  |  var center: [Double]?
+PlanetFeature.Shape.extentDeg  |  var extentDeg: Double?
+PlanetFeature.Shape.init(blobs:path:center:extentDeg:)  |  init(blobs: [[Double]]? = nil, path: [[Double]]? = nil, center: [Double]? = nil, extentDeg: Double? = nil)
+PlanetFeature.Shape.init(from:)  |  init(from decoder: any Decoder) throws
+PlanetFeature.Shape.path  |  var path: [[Double]]?
+PlanetFeature.biome  |  var biome: String?
+PlanetFeature.color  |  var color: SIMD3<Float>?
+PlanetFeature.elevation  |  var elevation: Double?
+PlanetFeature.height  |  var height: Double?
+PlanetFeature.id  |  var id: String
+PlanetFeature.init(from:)  |  init(from decoder: any Decoder) throws
+PlanetFeature.init(id:kind:name:note:shape:elevation:height:widthDeg:biome:color:latitudeDeg:)  |  init(id: String, kind: Kind, name: String, note: String? = nil, shape: Shape = Shape(), elevation: Double? = nil, height: Double? = nil, widthDeg: Double? = nil, biome: String? = nil, color: SIMD3<Float>? = nil, latitudeDeg: Double? = nil)
+PlanetFeature.kind  |  var kind: Kind
+PlanetFeature.latitudeDeg  |  var latitudeDeg: Double?
+PlanetFeature.location  |  var location: GeoCoordinate? { get }
+PlanetFeature.name  |  var name: String
+PlanetFeature.note  |  var note: String?
+PlanetFeature.shape  |  var shape: Shape
+PlanetFeature.widthDeg  |  var widthDeg: Double?
+PlanetFileContent  |  enum PlanetFileContent
+PlanetFileContent.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetFileContent.LoadError  |  enum LoadError
+PlanetFileContent.LoadError.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetFileContent.LoadError.description  |  var description: String { get }
+PlanetFileContent.LoadError.localizedDescription  |  var localizedDescription: String { get }
+PlanetFileContent.LoadError.unknownFormat(_:)  |  case unknownFormat(String)
+PlanetFileContent.decode(_:)  |  static func decode(_ data: Data) throws -> PlanetFileContent
+PlanetFileContent.facts  |  var facts: [DocumentFact] { get }
+PlanetFileContent.name  |  var name: String { get }
+PlanetFileContent.planet(_:)  |  case planet(PlanetSpec)
+PlanetFileContent.read(from:)  |  static func read(from url: URL) throws -> PlanetFileContent
+PlanetFileContent.system(_:)  |  case system(PlanetSystem)
+PlanetSeed  |  enum PlanetSeed
+PlanetSeed.currentVersion  |  static let currentVersion: UInt64
+PlanetSeed.derive(starId:bodyId:version:)  |  static func derive(starId: String, bodyId: String, version: UInt64 = currentVersion) -> UInt64
+PlanetSeed.fnv1a(_:)  |  static func fnv1a(_ text: String) -> UInt64
+PlanetSeed.system(starId:version:)  |  static func system(starId: String, version: UInt64) -> UInt64
+PlanetSpec  |  struct PlanetSpec
+PlanetSpec.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetSpec.applyCivilisationDefaults()  |  mutating func applyCivilisationDefaults()
+PlanetSpec.atmosphereColor  |  var atmosphereColor: SIMD3<Float>
+PlanetSpec.atmosphereDensity  |  var atmosphereDensity: Float
+PlanetSpec.aurora  |  var aurora: Float
+PlanetSpec.axialTiltDeg  |  var axialTiltDeg: Float
+PlanetSpec.bandColorA  |  var bandColorA: SIMD3<Float>
+PlanetSpec.bandColorB  |  var bandColorB: SIMD3<Float>
+PlanetSpec.bandColors  |  var bandColors: [SIMD3<Float>]?
+PlanetSpec.bandCount  |  var bandCount: Int?
+PlanetSpec.bandTurbulence  |  var bandTurbulence: Float?
+PlanetSpec.cloudColor  |  var cloudColor: SIMD3<Float>
+PlanetSpec.cloudCoverage  |  var cloudCoverage: Float
+PlanetSpec.craterDensity  |  var craterDensity: Float
+PlanetSpec.defaultSeed  |  static let defaultSeed: UInt64
+PlanetSpec.encode(to:)  |  func encode(to encoder: Encoder) throws
+PlanetSpec.fab  |  var fab: FABCode
+PlanetSpec.features  |  var features: [PlanetFeature]
+PlanetSpec.findings  |  var findings: [FABFinding] { get }
+PlanetSpec.hasGreatStorm  |  var hasGreatStorm: Bool
+PlanetSpec.hasRings  |  var hasRings: Bool
+PlanetSpec.haze  |  var haze: Float
+PlanetSpec.highlandColor  |  var highlandColor: SIMD3<Float>?
+PlanetSpec.iceCoverage  |  var iceCoverage: Float
+PlanetSpec.init(from:)  |  init(from decoder: Decoder) throws
+PlanetSpec.insolation  |  var insolation: Float
+PlanetSpec.mountainHeightKm  |  var mountainHeightKm: Float
+PlanetSpec.name  |  var name: String
+PlanetSpec.oceanColor  |  var oceanColor: SIMD3<Float>
+PlanetSpec.ovalColor  |  var ovalColor: SIMD3<Float>
+PlanetSpec.plateCount  |  var plateCount: Int
+PlanetSpec.population  |  var population: Float
+PlanetSpec.preset(_:seed:civilisation:)  |  static func preset(_ fab: FABCode, seed: UInt64 = defaultSeed, civilisation: Bool = true) -> PlanetSpec
+PlanetSpec.radiusKm  |  var radiusKm: Double
+PlanetSpec.ringColor  |  var ringColor: SIMD3<Float>?
+PlanetSpec.ringGaps  |  var ringGaps: [[Float]]?
+PlanetSpec.ringInnerRadii  |  var ringInnerRadii: Float
+PlanetSpec.ringNote  |  var ringNote: String?
+PlanetSpec.ringOpacity  |  var ringOpacity: Float?
+PlanetSpec.ringOuterRadii  |  var ringOuterRadii: Float
+PlanetSpec.rockColor  |  var rockColor: SIMD3<Float>
+PlanetSpec.roughness  |  var roughness: Float?
+PlanetSpec.seed  |  var seed: UInt64
+PlanetSpec.shallowOceanColor  |  var shallowOceanColor: SIMD3<Float>?
+PlanetSpec.starAngularDiameterDeg  |  var starAngularDiameterDeg: Float
+PlanetSpec.starTemperatureK  |  var starTemperatureK: Float
+PlanetSpec.stormColor  |  var stormColor: SIMD3<Float>
+PlanetSpec.stormCount  |  var stormCount: Int?
+PlanetSpec.techLevel  |  var techLevel: Float
+PlanetSpec.vegetation  |  var vegetation: Float
+PlanetSpec.vegetationColor  |  var vegetationColor: SIMD3<Float>
+PlanetSpec.volcanism  |  var volcanism: Float
+PlanetSpec.waterCoverage  |  var waterCoverage: Float
+PlanetSystem  |  struct PlanetSystem
+PlanetSystem.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetSystem.Node  |  enum Node
+PlanetSystem.Node.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetSystem.Node.barycentre(_:)  |  case barycentre(Barycentre)
+PlanetSystem.Node.body(_:)  |  case body(SystemBody)
+PlanetSystem.Node.id  |  var id: String { get }
+PlanetSystem.Node.parentId  |  var parentId: String? { get }
+PlanetSystem.algol  |  static var algol: PlanetSystem { get }
+PlanetSystem.algolRoche  |  static var algolRoche: PlanetSystem { get }
+PlanetSystem.antares  |  static var antares: PlanetSystem { get }
+PlanetSystem.applying(_:input:)  |  func applying(_ star: ResolvedStar, input: StellarInput? = nil) -> PlanetSystem
+PlanetSystem.barycentres  |  var barycentres: [Barycentre]
+PlanetSystem.belts  |  var belts: [AsteroidBelt]
+PlanetSystem.betaLyrae  |  static var betaLyrae: PlanetSystem { get }
+PlanetSystem.betaPictoris  |  static var betaPictoris: PlanetSystem { get }
+PlanetSystem.betelgeuse  |  static var betelgeuse: PlanetSystem { get }
+PlanetSystem.betelgeuseSupergiant  |  static var betelgeuseSupergiant: PlanetSystem { get }
+PlanetSystem.blackHole  |  var blackHole: BlackHoleSystem?
+PlanetSystem.bodies  |  var bodies: [SystemBody]
+PlanetSystem.bodiesWithStar  |  var bodiesWithStar: [SystemBody] { get }
+PlanetSystem.butterflyNebula  |  static var butterflyNebula: PlanetSystem { get }
+PlanetSystem.cassiopeiaA  |  static var cassiopeiaA: PlanetSystem { get }
+PlanetSystem.catsEyeNebula  |  static var catsEyeNebula: PlanetSystem { get }
+PlanetSystem.checkStar(stage:tolerance:)  |  func checkStar(stage: StellarStage? = nil, tolerance: Double = StellarModel.catalogueTolerance) -> ResolvedStar?
+PlanetSystem.children(of:)  |  func children(of id: String?) -> [String]
+PlanetSystem.closeBinary  |  var closeBinary: CloseBinary?
+PlanetSystem.closeBinary(_:name:temperatureK:radiusSolar:luminositySolar:massSolar:spectralClass:)  |  static func closeBinary(_ b: CloseBinary, name: String, temperatureK: Float, radiusSolar: Double, luminositySolar: Double, massSolar: Double, spectralClass: String) -> PlanetSystem
+PlanetSystem.comets  |  var comets: [Comet]
+PlanetSystem.crabNebula  |  static var crabNebula: PlanetSystem { get }
+PlanetSystem.deltaCephei  |  static var deltaCephei: PlanetSystem { get }
+PlanetSystem.descendants(of:)  |  func descendants(of id: String) -> [String]
+PlanetSystem.enclosedMassKg(of:)  |  func enclosedMassKg(of id: String) throws -> Double
+PlanetSystem.encode(to:)  |  func encode(to encoder: Encoder) throws
+PlanetSystem.epsilonEridani  |  static var epsilonEridani: PlanetSystem { get }
+PlanetSystem.etaCarinae  |  static var etaCarinae: PlanetSystem { get }
+PlanetSystem.extensions  |  var extensions: [String : JSONValue]
+PlanetSystem.fomalhaut  |  static var fomalhaut: PlanetSystem { get }
+PlanetSystem.gaiaBH1  |  static var gaiaBH1: PlanetSystem { get }
+PlanetSystem.habitability(of:)  |  func habitability(of body: SystemBody) -> Double
+PlanetSystem.habitableZone  |  var habitableZone: HabitableZone { get }
+PlanetSystem.hasNeutronStar  |  var hasNeutronStar: Bool { get }
+PlanetSystem.heliocentricAU(of:)  |  func heliocentricAU(of body: SystemBody) -> Double
+PlanetSystem.helixNebula  |  static var helixNebula: PlanetSystem { get }
+PlanetSystem.hlTauri  |  static var hlTauri: PlanetSystem { get }
+PlanetSystem.id  |  var id: String?
+PlanetSystem.init(from:)  |  init(from decoder: Decoder) throws
+PlanetSystem.init(name:starId:starTemperatureK:starRadiusSolar:starLuminositySolar:starMassSolar:spectralClass:facts:)  |  init(name: String, starId: String?, starTemperatureK: Float, starRadiusSolar: Double, starLuminositySolar: Double, starMassSolar: Double, spectralClass: String? = nil, facts: [BodyFacts])
+PlanetSystem.init(name:starId:starTemperatureK:starRadiusSolar:starLuminositySolar:starMassSolar:spectralClass:starProvenance:bodies:)  |  init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1, starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil, starProvenance: StarProvenance? = nil, bodies: [SystemBody])
+PlanetSystem.insolation(of:)  |  func insolation(of body: SystemBody) -> Double
+PlanetSystem.isHierarchical  |  var isHierarchical: Bool { get }
+PlanetSystem.localPositionKm(ofId:relativeTo:years:)  |  func localPositionKm(ofId id: String, relativeTo ancestor: String?, years: Double) throws -> SIMD3<Double>
+PlanetSystem.magnetarSGR1806  |  static var magnetarSGR1806: PlanetSystem { get }
+PlanetSystem.massiveStarPresets  |  static var massiveStarPresets: [PlanetSystem] { get }
+PlanetSystem.millisecondBinary  |  static var millisecondBinary: PlanetSystem { get }
+PlanetSystem.mira  |  static var mira: PlanetSystem { get }
+PlanetSystem.name  |  var name: String
+PlanetSystem.nebula  |  var nebula: Nebula?
+PlanetSystem.nebula(_:)  |  static func nebula(_ n: Nebula) -> PlanetSystem
+PlanetSystem.neutronStar  |  var neutronStar: NeutronStarSystem?
+PlanetSystem.neutronStar(_:name:starId:bodies:)  |  static func neutronStar(_ ns: NeutronStarSystem, name: String, starId: String? = nil, bodies: [SystemBody] = []) -> PlanetSystem
+PlanetSystem.node(_:)  |  func node(_ id: String) -> Node?
+PlanetSystem.observedStarFlux(seconds:viewDirection:)  |  func observedStarFlux(seconds: Double, viewDirection: SIMD3<Double>) -> Double?
+PlanetSystem.orbitPeriodYears(ofId:)  |  func orbitPeriodYears(ofId id: String) throws -> (years: Double, usesTestParticle: Bool)
+PlanetSystem.parent(of:)  |  func parent(of id: String) -> String?
+PlanetSystem.periodYears(of:)  |  func periodYears(of body: SystemBody) -> Double
+PlanetSystem.plutoCharon  |  static var plutoCharon: PlanetSystem { get }
+PlanetSystem.positionAU(ofId:years:)  |  func positionAU(ofId id: String, years: Double) throws -> SIMD3<Double>
+PlanetSystem.protoplanetaryDisk  |  var protoplanetaryDisk: ProtoplanetaryDisk?
+PlanetSystem.psrB1257  |  static var psrB1257: PlanetSystem { get }
+PlanetSystem.rigel  |  static var rigel: PlanetSystem { get }
+PlanetSystem.ringNebula  |  static var ringNebula: PlanetSystem { get }
+PlanetSystem.rrLyrae  |  static var rrLyrae: PlanetSystem { get }
+PlanetSystem.sol  |  static var sol: PlanetSystem { get }
+PlanetSystem.solStarId  |  static let solStarId: String
+PlanetSystem.solWithBelts  |  static var solWithBelts: PlanetSystem { get }
+PlanetSystem.solWithComets  |  static var solWithComets: PlanetSystem { get }
+PlanetSystem.solarRadiusAU  |  static let solarRadiusAU: Double
+PlanetSystem.spec(of:)  |  func spec(of body: SystemBody) -> PlanetSpec
+PlanetSystem.spectralClass  |  var spectralClass: String?
+PlanetSystem.spica  |  static var spica: PlanetSystem { get }
+PlanetSystem.starAngularDiameter(of:)  |  func starAngularDiameter(of body: SystemBody) -> Double
+PlanetSystem.starId  |  var starId: String?
+PlanetSystem.starLuminositySolar  |  var starLuminositySolar: Double
+PlanetSystem.starMassSolar  |  var starMassSolar: Double
+PlanetSystem.starName  |  var starName: String?
+PlanetSystem.starNorthPole  |  var starNorthPole: CelestialPole?
+PlanetSystem.starProvenance  |  var starProvenance: StarProvenance?
+PlanetSystem.starRadiusSolar  |  var starRadiusSolar: Double
+PlanetSystem.starTemperatureK  |  var starTemperatureK: Float
+PlanetSystem.starWind  |  var starWind: StarWind?
+PlanetSystem.transitionDisk  |  static var transitionDisk: PlanetSystem { get }
+PlanetSystem.twHydrae  |  static var twHydrae: PlanetSystem { get }
+PlanetSystem.validateHierarchy()  |  func validateHierarchy() throws
+PlanetSystem.variability  |  var variability: StarVariability?
+PlanetSystem.variableState(seconds:)  |  func variableState(seconds: Double) -> StarVariability.State?
+PlanetSystem.vega  |  static var vega: PlanetSystem { get }
+PlanetSystem.veilNebula  |  static var veilNebula: PlanetSystem { get }
+PlanetSystem.velaPulsar  |  static var velaPulsar: PlanetSystem { get }
+PlanetSystem.wUrsaeMajoris  |  static var wUrsaeMajoris: PlanetSystem { get }
+PlanetSystem.wr104  |  static var wr104: PlanetSystem { get }
+PlanetSystem.wr124  |  static var wr124: PlanetSystem { get }
+PlanetSystem.youngStar(_:temperatureK:radiusSolar:luminositySolar:massSolar:)  |  static func youngStar(_ d: ProtoplanetaryDisk, temperatureK: Float = 4000, radiusSolar: Double = 2, luminositySolar: Double = 1, massSolar: Double = 0.8) -> PlanetSystem
+PlanetSystemDocument  |  struct PlanetSystemDocument
+PlanetSystemDocument.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetSystemDocument.currentVersion  |  static let currentVersion: Int
+PlanetSystemDocument.decode(_:)  |  static func decode(_ data: Data) throws -> PlanetSystemDocument
+PlanetSystemDocument.encoded()  |  func encoded() throws -> Data
+PlanetSystemDocument.fileExtension  |  static let fileExtension: String
+PlanetSystemDocument.format  |  var format: String
+PlanetSystemDocument.formatIdentifier  |  static let formatIdentifier: String
+PlanetSystemDocument.init(from:)  |  init(from decoder: any Decoder) throws
+PlanetSystemDocument.init(system:)  |  init(system: PlanetSystem)
+PlanetSystemDocument.read(from:)  |  static func read(from url: URL) throws -> PlanetSystemDocument
+PlanetSystemDocument.system  |  var system: PlanetSystem
+PlanetSystemDocument.typeIdentifier  |  static let typeIdentifier: String
+PlanetSystemDocument.version  |  var version: Int
+PlanetSystemDocument.write(to:)  |  func write(to url: URL) throws
+ProtoplanetaryDisk  |  struct ProtoplanetaryDisk
+ProtoplanetaryDisk.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+ProtoplanetaryDisk.Gap  |  struct Gap
+ProtoplanetaryDisk.Gap.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+ProtoplanetaryDisk.Gap.depth  |  var depth: Double
+ProtoplanetaryDisk.Gap.init(_:width:depth:)  |  init(_ radiusAU: Double, width: Double, depth: Double = 0.85)
+ProtoplanetaryDisk.Gap.init(from:)  |  init(from decoder: any Decoder) throws
+ProtoplanetaryDisk.Gap.radiusAU  |  var radiusAU: Double
+ProtoplanetaryDisk.Gap.widthAU  |  var widthAU: Double
+ProtoplanetaryDisk.allPresets  |  static let allPresets: [ProtoplanetaryDisk]
+ProtoplanetaryDisk.aspectRatio  |  var aspectRatio: Double
+ProtoplanetaryDisk.dustColor  |  var dustColor: SIMD3<Double>
+ProtoplanetaryDisk.flaring  |  var flaring: Double
+ProtoplanetaryDisk.flicker  |  var flicker: Double
+ProtoplanetaryDisk.flickerFactor(seconds:)  |  func flickerFactor(seconds t: Double) -> Double
+ProtoplanetaryDisk.gaps  |  var gaps: [Gap]
+ProtoplanetaryDisk.hlTauri  |  static let hlTauri: ProtoplanetaryDisk
+ProtoplanetaryDisk.inclinationDeg  |  var inclinationDeg: Double
+ProtoplanetaryDisk.init(from:)  |  init(from decoder: Decoder) throws
+ProtoplanetaryDisk.init(name:innerAU:outerAU:aspectRatio:flaring:gaps:inclinationDeg:positionAngleDeg:dustColor:jets:flicker:seed:)  |  init(name: String = "Disk", innerAU: Double = 0.1, outerAU: Double = 100, aspectRatio: Double = 0.1, flaring: Double = 0.25, gaps: [Gap] = [], inclinationDeg: Double = 45, positionAngleDeg: Double = 0, dustColor: SIMD3<Double> = SIMD3(1, 0.72, 0.48), jets: Bool = true, flicker: Double = 0.4, seed: UInt64 = 1)
+ProtoplanetaryDisk.innerAU  |  var innerAU: Double
+ProtoplanetaryDisk.jets  |  var jets: Bool
+ProtoplanetaryDisk.name  |  var name: String
+ProtoplanetaryDisk.outerAU  |  var outerAU: Double
+ProtoplanetaryDisk.positionAngleDeg  |  var positionAngleDeg: Double
+ProtoplanetaryDisk.scaleHeight(au:)  |  func scaleHeight(au r: Double) -> Double
+ProtoplanetaryDisk.seed  |  var seed: UInt64
+ProtoplanetaryDisk.singleGap  |  static let singleGap: ProtoplanetaryDisk
+ProtoplanetaryDisk.surfaceDensity(au:)  |  func surfaceDensity(au r: Double) -> Double
+ProtoplanetaryDisk.twHydrae  |  static let twHydrae: ProtoplanetaryDisk
+RenderContract  |  enum RenderContract
+RenderContract.body(_:starId:)  |  static func body(_ facts: BodyFacts, starId: String?) -> SystemBody
+RenderContract.bodySpec(_:starId:)  |  static func bodySpec(_ facts: BodyFacts, starId: String?) -> PlanetSpec
+RenderContract.catalogueEntry(for:starId:)  |  static func catalogueEntry(for facts: BodyFacts, starId: String?) -> CatalogueEntry?
+RenderContract.spec(_:in:)  |  static func spec(_ facts: BodyFacts, in system: PlanetSystem) -> PlanetSpec
+RenderContract.version  |  static let version: Int
+RenderContractFixtures  |  struct RenderContractFixtures
+RenderContractFixtures.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderContractFixtures.BodyCase  |  struct BodyCase
+RenderContractFixtures.BodyCase.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderContractFixtures.BodyCase.expected  |  var expected: Expected
+RenderContractFixtures.BodyCase.facts  |  var facts: BodyFacts
+RenderContractFixtures.BodyCase.init(from:)  |  init(from decoder: any Decoder) throws
+RenderContractFixtures.BodyCase.init(star:facts:expected:)  |  init(star: Star, facts: BodyFacts, expected: Expected)
+RenderContractFixtures.BodyCase.star  |  var star: Star
+RenderContractFixtures.Expected  |  struct Expected
+RenderContractFixtures.Expected.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderContractFixtures.Expected.axialTiltDeg  |  var axialTiltDeg: Float
+RenderContractFixtures.Expected.differences(from:)  |  func differences(from other: Expected) -> [String]
+RenderContractFixtures.Expected.fab  |  var fab: String
+RenderContractFixtures.Expected.hasRings  |  var hasRings: Bool
+RenderContractFixtures.Expected.init(_:)  |  init(_ s: PlanetSpec)
+RenderContractFixtures.Expected.init(from:)  |  init(from decoder: any Decoder) throws
+RenderContractFixtures.Expected.insolation  |  var insolation: Float
+RenderContractFixtures.Expected.population  |  var population: Float
+RenderContractFixtures.Expected.radiusKm  |  var radiusKm: Double
+RenderContractFixtures.Expected.seed  |  var seed: UInt64
+RenderContractFixtures.Expected.starAngularDiameterDeg  |  var starAngularDiameterDeg: Float
+RenderContractFixtures.Expected.starTemperatureK  |  var starTemperatureK: Float
+RenderContractFixtures.ForgeCase  |  struct ForgeCase
+RenderContractFixtures.ForgeCase.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderContractFixtures.ForgeCase.init(from:)  |  init(from decoder: any Decoder) throws
+RenderContractFixtures.ForgeCase.init(star:planets:)  |  init(star: Star, planets: [ForgedBody])
+RenderContractFixtures.ForgeCase.planets  |  var planets: [ForgedBody]
+RenderContractFixtures.ForgeCase.star  |  var star: Star
+RenderContractFixtures.ForgedBody  |  struct ForgedBody
+RenderContractFixtures.ForgedBody.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderContractFixtures.ForgedBody.fab  |  var fab: String
+RenderContractFixtures.ForgedBody.id  |  var id: String
+RenderContractFixtures.ForgedBody.init(from:)  |  init(from decoder: any Decoder) throws
+RenderContractFixtures.ForgedBody.init(id:fab:seed:orbitAU:)  |  init(id: String, fab: String, seed: UInt64, orbitAU: Double)
+RenderContractFixtures.ForgedBody.orbitAU  |  var orbitAU: Double
+RenderContractFixtures.ForgedBody.seed  |  var seed: UInt64
+RenderContractFixtures.Star  |  struct Star
+RenderContractFixtures.Star.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderContractFixtures.Star.id  |  var id: String
+RenderContractFixtures.Star.init(from:)  |  init(from decoder: any Decoder) throws
+RenderContractFixtures.Star.init(id:name:teffK:radiusSolar:luminositySolar:massSolar:spectralClass:)  |  init(id: String, name: String, teffK: Double, radiusSolar: Double, luminositySolar: Double, massSolar: Double, spectralClass: String? = nil)
+RenderContractFixtures.Star.luminositySolar  |  var luminositySolar: Double
+RenderContractFixtures.Star.massSolar  |  var massSolar: Double
+RenderContractFixtures.Star.name  |  var name: String
+RenderContractFixtures.Star.radiusSolar  |  var radiusSolar: Double
+RenderContractFixtures.Star.spectralClass  |  var spectralClass: String?
+RenderContractFixtures.Star.teffK  |  var teffK: Double
+RenderContractFixtures.actual(_:)  |  static func actual(_ c: BodyCase) -> Expected
+RenderContractFixtures.bodies  |  var bodies: [BodyCase]
+RenderContractFixtures.bundled  |  static var bundled: RenderContractFixtures { get throws }
+RenderContractFixtures.check(_:)  |  static func check(_ fixtures: RenderContractFixtures) -> [String]
+RenderContractFixtures.contractVersion  |  var contractVersion: Int
+RenderContractFixtures.forged  |  var forged: [ForgeCase]
+RenderContractFixtures.init(contractVersion:bodies:forged:)  |  init(contractVersion: Int, bodies: [BodyCase], forged: [ForgeCase])
+RenderContractFixtures.init(from:)  |  init(from decoder: any Decoder) throws
+RenderContractFixtures.system(for:)  |  static func system(for star: Star) -> PlanetSystem
+ResolvedStar  |  struct ResolvedStar
+ResolvedStar.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+ResolvedStar.derived  |  var derived: Set<StellarField>
+ResolvedStar.luminositySolar  |  var luminositySolar: Double
+ResolvedStar.massSolar  |  var massSolar: Double
+ResolvedStar.modelVersion  |  var modelVersion: Int
+ResolvedStar.radiusSolar  |  var radiusSolar: Double
+ResolvedStar.stage  |  var stage: StellarStage
+ResolvedStar.temperatureClass  |  var temperatureClass: TemperatureClass?
+ResolvedStar.temperatureK  |  var temperatureK: Double
+ResolvedStar.warnings  |  var warnings: [StellarWarning]
+RocheShape  |  struct RocheShape
+RocheShape.binary  |  let binary: CloseBinary
+RocheShape.contains(_:)  |  func contains(_ p: SIMD3<Double>) -> Bool
+RocheShape.crossRadius  |  let crossRadius: Double
+RocheShape.l1  |  let l1: Double
+RocheShape.primary  |  let primary: Double
+RocheShape.secondary  |  let secondary: Double
+RocheShape.xMax  |  let xMax: Double
+RocheShape.xMin  |  let xMin: Double
+StarProvenance  |  struct StarProvenance
+StarProvenance.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarProvenance.Mode  |  enum Mode
+StarProvenance.Mode.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarProvenance.Mode.catalogue  |  case catalogue
+StarProvenance.Mode.encode(to:)  |  func encode(to encoder: any Encoder) throws
+StarProvenance.Mode.hash(into:)  |  func hash(into hasher: inout Hasher)
+StarProvenance.Mode.init(from:)  |  init(from decoder: any Decoder) throws
+StarProvenance.Mode.init(rawValue:)  |  init?(rawValue: String)
+StarProvenance.Mode.modelled  |  case modelled
+StarProvenance.init(from:)  |  init(from decoder: any Decoder) throws
+StarProvenance.init(mode:stage:input:modelVersion:)  |  init(mode: Mode, stage: StellarStage? = nil, input: StellarInput? = nil, modelVersion: Int? = nil)
+StarProvenance.input  |  var input: StellarInput?
+StarProvenance.mode  |  var mode: Mode
+StarProvenance.modelVersion  |  var modelVersion: Int?
+StarProvenance.recompute()  |  func recompute() throws -> ResolvedStar
+StarProvenance.stage  |  var stage: StellarStage?
+StarSurface  |  struct StarSurface
+StarSurface.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarSurface.activity  |  var activity: Double
+StarSurface.altair  |  static var altair: StarSurface { get }
+StarSurface.convective  |  var convective: Bool
+StarSurface.cyclePhase  |  var cyclePhase: Double
+StarSurface.differentialRotation  |  var differentialRotation: Double
+StarSurface.encode(to:)  |  func encode(to encoder: Encoder) throws
+StarSurface.flareRate  |  var flareRate: Double
+StarSurface.giantGranulationScale(radiusSolar:)  |  static func giantGranulationScale(radiusSolar r: Double) -> Double
+StarSurface.granulationScale  |  var granulationScale: Double
+StarSurface.gravityDarkening(latitude:)  |  func gravityDarkening(latitude: Double) -> Double
+StarSurface.init(activity:cyclePhase:rotationPeriodSeconds:differentialRotation:convective:granulationScale:flareRate:seed:rotationFraction:)  |  init(activity: Double = 0.5, cyclePhase: Double = 0.35, rotationPeriodSeconds: Double = 60, differentialRotation: Double = 0.2, convective: Bool = true, granulationScale: Double = 1, flareRate: Double = 0.5, seed: UInt64 = 1, rotationFraction: Double = 0)
+StarSurface.init(from:)  |  init(from decoder: Decoder) throws
+StarSurface.maxGranulationScale  |  static let maxGranulationScale: Double
+StarSurface.maxRotationFraction  |  static let maxRotationFraction: Double
+StarSurface.meanGravityDarkening  |  var meanGravityDarkening: Double { get }
+StarSurface.oblateness  |  var oblateness: Double { get }
+StarSurface.oblateness(_:)  |  static func oblateness(_ omega: Double) -> Double
+StarSurface.prominenceCount  |  var prominenceCount: Int { get }
+StarSurface.regulus  |  static var regulus: StarSurface { get }
+StarSurface.rotationFraction  |  var rotationFraction: Double
+StarSurface.rotationPeriodSeconds  |  var rotationPeriodSeconds: Double
+StarSurface.rotationRate(latitude:)  |  func rotationRate(latitude: Double) -> Double
+StarSurface.seed  |  var seed: UInt64
+StarSurface.spotGroupCount  |  var spotGroupCount: Int { get }
+StarSurface.spotLatitudeRadians  |  var spotLatitudeRadians: Double { get }
+StarSurface.typical(temperatureK:radiusSolar:seed:)  |  static func typical(temperatureK t: Float, radiusSolar: Double = 1, seed: UInt64 = 1) -> StarSurface
+StarSurface.vega  |  static var vega: StarSurface { get }
+StarVariability  |  struct StarVariability
+StarVariability.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarVariability.Kind  |  enum Kind
+StarVariability.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarVariability.Kind.cepheid  |  case cepheid
+StarVariability.Kind.eclipsing  |  case eclipsing
+StarVariability.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
+StarVariability.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
+StarVariability.Kind.init(from:)  |  init(from decoder: any Decoder) throws
+StarVariability.Kind.init(rawValue:)  |  init?(rawValue: String)
+StarVariability.Kind.mira  |  case mira
+StarVariability.Kind.rrLyrae  |  case rrLyrae
+StarVariability.Kind.semiRegular  |  case semiRegular
+StarVariability.State  |  struct State
+StarVariability.State.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarVariability.State.companionPhase  |  var companionPhase: Double
+StarVariability.State.luminosity  |  var luminosity: Double
+StarVariability.State.radius  |  var radius: Double
+StarVariability.State.temperatureOffsetK  |  var temperatureOffsetK: Double
+StarVariability.algol  |  static let algol: StarVariability
+StarVariability.amplitudeMag  |  var amplitudeMag: Double
+StarVariability.betelgeuse  |  static let betelgeuse: StarVariability
+StarVariability.companionOffset(phase:)  |  func companionOffset(phase: Double) -> SIMD3<Double>?
+StarVariability.companionRadiusRatio  |  var companionRadiusRatio: Double
+StarVariability.companionTemperatureK  |  var companionTemperatureK: Double
+StarVariability.deltaCephei  |  static let deltaCephei: StarVariability
+StarVariability.discOverlap(_:_:_:)  |  static func discOverlap(_ r1: Double, _ r2: Double, _ d: Double) -> Double
+StarVariability.displayCycleSeconds  |  var displayCycleSeconds: Double
+StarVariability.displayPhase(seconds:)  |  func displayPhase(seconds: Double) -> Double
+StarVariability.eclipseFactor(phase:)  |  func eclipseFactor(phase x: Double) -> Double
+StarVariability.eclipseWidth  |  var eclipseWidth: Double
+StarVariability.hasCompanion  |  var hasCompanion: Bool { get }
+StarVariability.inclinationDeg  |  var inclinationDeg: Double
+StarVariability.init(from:)  |  init(from decoder: Decoder) throws
+StarVariability.init(kind:periodDays:amplitudeMag:temperatureSwingK:radiusSwing:primaryDepth:secondaryDepth:eclipseWidth:displayCycleSeconds:)  |  init(kind: Kind, periodDays: Double, amplitudeMag: Double, temperatureSwingK: Double = 0, radiusSwing: Double = 0, primaryDepth: Double = 0, secondaryDepth: Double = 0, eclipseWidth: Double = 0.06, displayCycleSeconds: Double = 6)
+StarVariability.kind  |  var kind: Kind
+StarVariability.lightCurve(samples:)  |  func lightCurve(samples: Int = 128) -> [Double]
+StarVariability.lightCurve(samples:viewDirection:primaryTemperatureK:)  |  func lightCurve(samples: Int = 128, viewDirection: SIMD3<Double>, primaryTemperatureK: Double) -> [Double]
+StarVariability.mira  |  static let mira: StarVariability
+StarVariability.observedFlux(phase:viewDirection:primaryTemperatureK:)  |  func observedFlux(phase: Double, viewDirection: SIMD3<Double>, primaryTemperatureK: Double) -> Double
+StarVariability.observerDirection  |  static let observerDirection: SIMD3<Double>
+StarVariability.periodDays  |  var periodDays: Double
+StarVariability.primaryDepth  |  var primaryDepth: Double
+StarVariability.radiusSwing  |  var radiusSwing: Double
+StarVariability.rrLyrae  |  static let rrLyrae: StarVariability
+StarVariability.secondaryDepth  |  var secondaryDepth: Double
+StarVariability.separationRadii  |  var separationRadii: Double
+StarVariability.shape(phase:)  |  func shape(phase x: Double) -> Double
+StarVariability.state(phase:)  |  func state(phase: Double) -> State
+StarVariability.temperatureSwingK  |  var temperatureSwingK: Double
+StarWind  |  struct StarWind
+StarWind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarWind.Kind  |  enum Kind
+StarWind.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarWind.Kind.blueSupergiant  |  case blueSupergiant
+StarWind.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
+StarWind.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
+StarWind.Kind.init(from:)  |  init(from decoder: any Decoder) throws
+StarWind.Kind.init(rawValue:)  |  init?(rawValue: String)
+StarWind.Kind.luminousBlueVariable  |  case luminousBlueVariable
+StarWind.Kind.redSupergiant  |  case redSupergiant
+StarWind.Kind.wolfRayet  |  case wolfRayet
+StarWind.antares  |  static let antares: StarWind
+StarWind.betelgeuse  |  static let betelgeuse: StarWind
+StarWind.density  |  var density: Double
+StarWind.dust  |  var dust: Double
+StarWind.etaCarinae  |  static let etaCarinae: StarWind
+StarWind.extentRadii  |  var extentRadii: Double
+StarWind.fluxFactor(seconds:)  |  func fluxFactor(seconds: Double) -> Double
+StarWind.hidesSurface  |  var hidesSurface: Bool { get }
+StarWind.init(from:)  |  init(from decoder: Decoder) throws
+StarWind.init(kind:density:extentRadii:terminalVelocityKmS:dust:pinwheel:pinwheelPeriodSeconds:outburstRate:seed:)  |  init(kind: Kind, density: Double = 0.3, extentRadii: Double = 3, terminalVelocityKmS: Double = 1000, dust: Double = 0, pinwheel: Bool = false, pinwheelPeriodSeconds: Double = 20, outburstRate: Double = 0, seed: UInt64 = 1)
+StarWind.kind  |  var kind: Kind
+StarWind.outburst(seconds:)  |  func outburst(seconds: Double) -> Double
+StarWind.outburstRate  |  var outburstRate: Double
+StarWind.pinwheel  |  var pinwheel: Bool
+StarWind.pinwheelPeriodSeconds  |  var pinwheelPeriodSeconds: Double
+StarWind.rigel  |  static let rigel: StarWind
+StarWind.seed  |  var seed: UInt64
+StarWind.terminalVelocityKmS  |  var terminalVelocityKmS: Double
+StarWind.wr104  |  static let wr104: StarWind
+StarWind.wr124  |  static let wr124: StarWind
+StellarField  |  enum StellarField
+StellarField.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarField.encode(to:)  |  func encode(to encoder: any Encoder) throws
+StellarField.hash(into:)  |  func hash(into hasher: inout Hasher)
+StellarField.init(from:)  |  init(from decoder: any Decoder) throws
+StellarField.init(rawValue:)  |  init?(rawValue: String)
+StellarField.luminosity  |  case luminosity
+StellarField.mass  |  case mass
+StellarField.radius  |  case radius
+StellarField.temperature  |  case temperature
+StellarFixtures  |  struct StellarFixtures
+StellarFixtures.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarFixtures.Case  |  struct Case
+StellarFixtures.Case.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarFixtures.Case.angularDiameterDegAt1AU  |  var angularDiameterDegAt1AU: Double?
+StellarFixtures.Case.derived  |  var derived: [StellarField]?
+StellarFixtures.Case.error  |  var error: String?
+StellarFixtures.Case.init(from:)  |  init(from decoder: any Decoder) throws
+StellarFixtures.Case.init(name:stage:input:temperatureK:radiusSolar:luminositySolar:massSolar:temperatureClass:derived:insolationAt1AU:angularDiameterDegAt1AU:periodYearsAt1AU:error:)  |  init(name: String, stage: StellarStage, input: StellarInput, temperatureK: Double? = nil, radiusSolar: Double? = nil, luminositySolar: Double? = nil, massSolar: Double? = nil, temperatureClass: String? = nil, derived: [StellarField]? = nil, insolationAt1AU: Double? = nil, angularDiameterDegAt1AU: Double? = nil, periodYearsAt1AU: Double? = nil, error: String? = nil)
+StellarFixtures.Case.input  |  var input: StellarInput
+StellarFixtures.Case.insolationAt1AU  |  var insolationAt1AU: Double?
+StellarFixtures.Case.luminositySolar  |  var luminositySolar: Double?
+StellarFixtures.Case.massSolar  |  var massSolar: Double?
+StellarFixtures.Case.name  |  var name: String
+StellarFixtures.Case.periodYearsAt1AU  |  var periodYearsAt1AU: Double?
+StellarFixtures.Case.radiusSolar  |  var radiusSolar: Double?
+StellarFixtures.Case.stage  |  var stage: StellarStage
+StellarFixtures.Case.temperatureClass  |  var temperatureClass: String?
+StellarFixtures.Case.temperatureK  |  var temperatureK: Double?
+StellarFixtures.bundled  |  static var bundled: StellarFixtures { get throws }
+StellarFixtures.cases  |  var cases: [Case]
+StellarFixtures.check(_:)  |  static func check(_ f: StellarFixtures) -> [String]
+StellarFixtures.init(from:)  |  init(from decoder: any Decoder) throws
+StellarFixtures.init(modelVersion:cases:)  |  init(modelVersion: Int, cases: [Case])
+StellarFixtures.make(_:_:_:)  |  static func make(_ name: String, _ stage: StellarStage, _ input: StellarInput) -> Case
+StellarFixtures.modelVersion  |  var modelVersion: Int
+StellarFixtures.referenceCases  |  static var referenceCases: [Case] { get }
+StellarInput  |  enum StellarInput
+StellarInput.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarInput.init(from:)  |  init(from decoder: any Decoder) throws
+StellarInput.mainSequenceMass(massSolar:)  |  case mainSequenceMass(massSolar: Double)
+StellarInput.radiative(_:first:second:massSolar:)  |  case radiative(StellarRadiation.Pair, first: Double, second: Double, massSolar: Double)
+StellarInput.whiteDwarfMass(massSolar:temperatureK:)  |  case whiteDwarfMass(massSolar: Double, temperatureK: Double)
+StellarModel  |  enum StellarModel
+StellarModel.catalogueTolerance  |  static let catalogueTolerance: Double
+StellarModel.check(stage:temperatureK:radiusSolar:luminositySolar:massSolar:tolerance:)  |  static func check(stage: StellarStage, temperatureK t: Double, radiusSolar r: Double, luminositySolar l: Double, massSolar m: Double, tolerance: Double = catalogueTolerance) -> ResolvedStar?
+StellarModel.mainSequenceLuminosity(massSolar:)  |  static func mainSequenceLuminosity(massSolar m: Double) -> Double
+StellarModel.mainSequenceMassRange  |  static let mainSequenceMassRange: ClosedRange<Double>
+StellarModel.mainSequenceRadius(massSolar:)  |  static func mainSequenceRadius(massSolar m: Double) -> Double
+StellarModel.resolve(stage:input:)  |  static func resolve(stage: StellarStage, input: StellarInput) throws -> ResolvedStar
+StellarModel.version  |  static let version: Int
+StellarModel.whiteDwarfMassRange  |  static let whiteDwarfMassRange: ClosedRange<Double>
+StellarModel.whiteDwarfRadius(massSolar:)  |  static func whiteDwarfRadius(massSolar m: Double) -> Double
+StellarModelError  |  enum StellarModelError
+StellarModelError.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarModelError.code  |  var code: String { get }
+StellarModelError.inputNotForStage(_:)  |  case inputNotForStage(StellarStage)
+StellarModelError.localizedDescription  |  var localizedDescription: String { get }
+StellarModelError.notModelled  |  case notModelled
+StellarModelError.outOfRange(field:value:range:)  |  case outOfRange(field: StellarField, value: Double, range: ClosedRange<Double>)
+StellarModelError.radiation(_:)  |  case radiation(StellarRadiation.Failure)
+StellarModelError.unsupportedModelVersion(_:)  |  case unsupportedModelVersion(Int)
+StellarRadiation  |  enum StellarRadiation
+StellarRadiation.Failure  |  enum Failure
+StellarRadiation.Failure.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarRadiation.Failure.localizedDescription  |  var localizedDescription: String { get }
+StellarRadiation.Failure.notFinitePositive(field:)  |  case notFinitePositive(field: StellarField)
+StellarRadiation.Failure.unrepresentable(field:)  |  case unrepresentable(field: StellarField)
+StellarRadiation.Pair  |  enum Pair
+StellarRadiation.Pair.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarRadiation.Pair.encode(to:)  |  func encode(to encoder: any Encoder) throws
+StellarRadiation.Pair.hash(into:)  |  func hash(into hasher: inout Hasher)
+StellarRadiation.Pair.init(from:)  |  init(from decoder: any Decoder) throws
+StellarRadiation.Pair.init(rawValue:)  |  init?(rawValue: String)
+StellarRadiation.Pair.radiusLuminosity  |  case radiusLuminosity
+StellarRadiation.Pair.temperatureLuminosity  |  case temperatureLuminosity
+StellarRadiation.Pair.temperatureRadius  |  case temperatureRadius
+StellarRadiation.luminosity(temperatureK:radiusSolar:)  |  static func luminosity(temperatureK t: Double, radiusSolar r: Double) throws -> Double
+StellarRadiation.mismatch(temperatureK:radiusSolar:luminositySolar:)  |  static func mismatch(temperatureK t: Double, radiusSolar r: Double, luminositySolar l: Double) -> Double?
+StellarRadiation.radius(temperatureK:luminositySolar:)  |  static func radius(temperatureK t: Double, luminositySolar l: Double) throws -> Double
+StellarRadiation.solarTemperatureK  |  static let solarTemperatureK: Double
+StellarRadiation.temperature(radiusSolar:luminositySolar:)  |  static func temperature(radiusSolar r: Double, luminositySolar l: Double) throws -> Double
+StellarStage  |  enum StellarStage
+StellarStage.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarStage.encode(to:)  |  func encode(to encoder: any Encoder) throws
+StellarStage.giant  |  case giant
+StellarStage.hash(into:)  |  func hash(into hasher: inout Hasher)
+StellarStage.init(from:)  |  init(from decoder: any Decoder) throws
+StellarStage.init(rawValue:)  |  init?(rawValue: String)
+StellarStage.mainSequence  |  case mainSequence
+StellarStage.supergiant  |  case supergiant
+StellarStage.whiteDwarf  |  case whiteDwarf
+StellarWarning  |  struct StellarWarning
+StellarWarning.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarWarning.Kind  |  enum Kind
+StellarWarning.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarWarning.Kind.approximate  |  case approximate
+StellarWarning.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
+StellarWarning.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
+StellarWarning.Kind.init(from:)  |  init(from decoder: any Decoder) throws
+StellarWarning.Kind.init(rawValue:)  |  init?(rawValue: String)
+StellarWarning.Kind.noTemperatureClass  |  case noTemperatureClass
+StellarWarning.Kind.radiativeMismatch  |  case radiativeMismatch
+StellarWarning.field  |  var field: StellarField?
+StellarWarning.init(_:field:_:)  |  init(_ kind: Kind, field: StellarField? = nil, _ message: String)
+StellarWarning.init(from:)  |  init(from decoder: any Decoder) throws
+StellarWarning.kind  |  var kind: Kind
+StellarWarning.message  |  var message: String
+SystemBody  |  struct SystemBody
+SystemBody.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+SystemBody.argumentOfPeriapsisDeg  |  var argumentOfPeriapsisDeg: Double
+SystemBody.component  |  var component: PairComponent?
+SystemBody.description  |  var description: String?
+SystemBody.eccentricity  |  var eccentricity: Double
+SystemBody.encode(to:)  |  func encode(to encoder: Encoder) throws
+SystemBody.extensions  |  var extensions: [String : JSONValue]
+SystemBody.id  |  var id: String
+SystemBody.inclinationDeg  |  var inclinationDeg: Double
+SystemBody.init(from:)  |  init(from decoder: Decoder) throws
+SystemBody.init(id:spec:orbitAU:phase:inclinationDeg:eccentricity:argumentOfPeriapsisDeg:longitudeOfAscendingNodeDeg:)  |  init(id: String? = nil, spec: PlanetSpec, orbitAU: Double, phase: Double = 0, inclinationDeg: Double = 0, eccentricity: Double = 0, argumentOfPeriapsisDeg: Double = 0, longitudeOfAscendingNodeDeg: Double = 0)
+SystemBody.longitudeOfAscendingNodeDeg  |  var longitudeOfAscendingNodeDeg: Double
+SystemBody.massKg  |  var massKg: Double?
+SystemBody.northPole  |  var northPole: CelestialPole?
+SystemBody.orbitAU  |  var orbitAU: Double
+SystemBody.orbitKm  |  var orbitKm: Double?
+SystemBody.parentId  |  var parentId: String?
+SystemBody.periodYears  |  var periodYears: Double { get }
+SystemBody.phase  |  var phase: Double
+SystemBody.rotationHours  |  var rotationHours: Double?
+SystemBody.slug(_:)  |  static func slug(_ name: String) -> String
+SystemBody.spec  |  var spec: PlanetSpec
+SystemLayout  |  enum SystemLayout
+SystemLayout.au(displayRadius:)  |  static func au(displayRadius r: Double) -> Double
+SystemLayout.displayPosition(ofId:in:years:)  |  static func displayPosition(ofId id: String, in s: PlanetSystem, years: Double) -> SIMD3<Double>
+SystemLayout.displayRadius(ofId:in:)  |  static func displayRadius(ofId id: String, in s: PlanetSystem) -> Double
+SystemLayout.localOffset(ofId:in:years:)  |  static func localOffset(ofId id: String, in s: PlanetSystem, years: Double) -> SIMD3<Double>
+SystemLayout.orbitPath(ofId:in:years:segments:)  |  static func orbitPath(ofId id: String, in s: PlanetSystem, years: Double, segments: Int) -> [SIMD3<Double>]
+SystemLayout.orbitRadius(au:)  |  static func orbitRadius(au: Double) -> Double
+SystemLayout.planetRadius(km:)  |  static func planetRadius(km: Double) -> Double
+SystemLayout.position(of:in:years:)  |  static func position(of b: SystemBody, in system: PlanetSystem, years: Double) -> SIMD3<Double>
+SystemLayout.position(of:years:)  |  static func position(of b: SystemBody, years: Double) -> SIMD3<Double>
+SystemLayout.starRadius(solar:)  |  static func starRadius(solar: Double) -> Double
+SystemLayout.subsystemReach(_:in:)  |  static func subsystemReach(_ id: String, in s: PlanetSystem) -> Double
+TemperatureClass  |  struct TemperatureClass
+TemperatureClass.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+TemperatureClass.description  |  var description: String { get }
+TemperatureClass.init(from:)  |  init(from decoder: any Decoder) throws
+TemperatureClass.init(temperatureK:)  |  init?(temperatureK t: Double)
+TemperatureClass.letter  |  var letter: String
+TemperatureClass.subclass  |  var subclass: Double
+TemperatureClass.tableVersion  |  static let tableVersion: Int
+Units  |  enum Units
+Units.G  |  static let G: Double
+Units.earthMassKg  |  static let earthMassKg: Double
+Units.kmPerAU  |  static let kmPerAU: Double
+Units.secondsPerYear  |  static let secondsPerYear: Double
+Units.solarMassKg  |  static let solarMassKg: Double

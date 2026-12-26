@@ -9,7 +9,7 @@ extension PlanetRenderer {
     public func albedoMap(width: Int, height: Int) -> [UInt8] {
         let count = width * height * 4
         guard let out = device.makeBuffer(length: count, options: .storageModeShared),
-              let pso = try? device.makeComputePipelineState(function: library.makeFunction(name: "albedoMap")!),
+              let pso = try? device.makeComputePipelineState(function: library.function("albedoMap")),
               let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else { return [] }
         var p = baseParams()
         var size = SIMD2<UInt32>(UInt32(width), UInt32(height))

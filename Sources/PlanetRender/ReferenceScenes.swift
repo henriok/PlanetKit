@@ -8,7 +8,7 @@ import PlanetCore
 /// Golden-image tests compare against these; `planet-shots GALLERY=1`
 /// writes them as a browsable gallery.
 @MainActor
-public struct ReferenceScene: Sendable, Identifiable {
+@_spi(Diagnostics) public struct ReferenceScene: Sendable, Identifiable {
     public enum Group: String, Sendable, CaseIterable {
         case planets, stars, exotic, systems
     }

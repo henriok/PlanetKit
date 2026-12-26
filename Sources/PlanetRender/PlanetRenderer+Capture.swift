@@ -25,7 +25,7 @@ extension PlanetRenderer {
             let before = cache.entryCount
             guard let cmd = queue.makeCommandBuffer() else { break }
             try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
-                          size: CGSize(width: width, height: height), using: offscreen!, tonemap: true)
+                          size: CGSize(width: width, height: height), using: try offscreenPipelines(), tonemap: true)
             cmd.commit(); cmd.waitUntilCompleted()
             while !cache.isIdle { usleep(1000) }
             stable = cache.entryCount == before ? stable + 1 : 0
@@ -70,7 +70,7 @@ extension PlanetRenderer {
         for _ in 0..<frames {
             guard let cmd = queue.makeCommandBuffer() else { break }
             try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
-                          size: CGSize(width: width, height: height), using: offscreen!, tonemap: true)
+                          size: CGSize(width: width, height: height), using: try offscreenPipelines(), tonemap: true)
             cmd.commit(); cmd.waitUntilCompleted()
             total += (cmd.gpuEndTime - cmd.gpuStartTime) * 1000
         }
@@ -80,7 +80,7 @@ extension PlanetRenderer {
     /// Simulates a camera move in real time: `step` is applied before each
     /// frame and frames are not held back for patch generation, as in the app.
     /// Returns per-frame (fallback patches, summed missing depth levels, screen-weighted stand-ins).
-    public func simulateMove(width: Int, height: Int, frames: Int,
+    @_spi(Diagnostics) public func simulateMove(width: Int, height: Int, frames: Int,
                              step: (inout OrbitCamera, Int) -> Void) throws -> [(Int, Int, Double)] {
         let (pass, _) = try displayTarget(width: width, height: height)
         var out: [(Int, Int, Double)] = []
@@ -89,7 +89,7 @@ extension PlanetRenderer {
             step(&camera, i)
             guard let cmd = queue.makeCommandBuffer() else { break }
             try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
-                          size: CGSize(width: width, height: height), using: offscreen!, tonemap: true)
+                          size: CGSize(width: width, height: height), using: try offscreenPipelines(), tonemap: true)
             cmd.commit(); cmd.waitUntilCompleted()
             out.append((fallbackCount, fallbackDepthDeficit, fallbackScreenWeight))
             lastMoveFrameMs.append((cmd.gpuEndTime - cmd.gpuStartTime) * 1000)
@@ -102,6 +102,14 @@ extension PlanetRenderer {
     /// Creates pipelines for offscreen use without an MTKView. The scene is
     /// always rendered with `sceneSamples` MSAA into the HDR target (#24);
     /// `sampleCount` is kept for source compatibility.
+    /// Offscreen pipelines, created on first use so a capture without
+    /// `prepareOffscreen` throws on failure instead of crashing (#133).
+    func offscreenPipelines() throws -> Pipelines {
+        if let offscreen { return offscreen }
+        try prepareOffscreen()
+        return offscreen!
+    }
+
     public func prepareOffscreen(sampleCount: Int = 4) throws {
         offscreen = try Pipelines(device: device, library: library, colorFormat: hdrSceneFormat, depthFormat: .depth32Float,
                                   sampleCount: Self.sceneSamples)

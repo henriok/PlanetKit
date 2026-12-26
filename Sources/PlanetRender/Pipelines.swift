@@ -29,9 +29,9 @@ struct Pipelines {
     init(device: MTLDevice, library: MTLLibrary, colorFormat: MTLPixelFormat, depthFormat: MTLPixelFormat, sampleCount: Int) throws {
         func make(_ v: String, _ f: String, blend: Blend, constants: MTLFunctionConstantValues? = nil) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
-            d.vertexFunction = library.makeFunction(name: v)
+            d.vertexFunction = try library.function(v)
             d.fragmentFunction = try constants.map { try library.makeFunction(name: f, constantValues: $0) }
-                ?? library.makeFunction(name: f)
+                ?? library.function(f)
             d.colorAttachments[0].pixelFormat = colorFormat
             d.depthAttachmentPixelFormat = depthFormat
             d.rasterSampleCount = sampleCount
@@ -75,15 +75,15 @@ struct Pipelines {
         let dw = MTLDepthStencilDescriptor()
         dw.depthCompareFunction = .greater   // reversed-Z for precision
         dw.isDepthWriteEnabled = true
-        depthWrite = device.makeDepthStencilState(descriptor: dw)!
+        depthWrite = try device.makeDepthState(dw)
         let dr = MTLDepthStencilDescriptor()
         dr.depthCompareFunction = .greater
         dr.isDepthWriteEnabled = false
-        depthRead = device.makeDepthStencilState(descriptor: dr)!
+        depthRead = try device.makeDepthState(dr)
         let nd = MTLDepthStencilDescriptor()
         nd.depthCompareFunction = .always
-        noDepth = device.makeDepthStencilState(descriptor: nd)!
-        sampleHeights = try device.makeComputePipelineState(function: library.makeFunction(name: "sampleHeights")!)
+        noDepth = try device.makeDepthState(nd)
+        sampleHeights = try device.makeComputePipelineState(function: library.function("sampleHeights"))
     }
 
     enum Blend { case opaque, premultiplied, additive }

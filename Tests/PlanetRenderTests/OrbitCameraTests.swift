@@ -1,4 +1,4 @@
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import simd
 import XCTest
 
