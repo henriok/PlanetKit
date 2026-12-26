@@ -1,9 +1,31 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.30.0"`. The rendering basics (renderers, host mode,
+Depend on `.upToNextMinor(from: "0.30.0")` until 1.0 (see below). The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
+
+## API stability (#139)
+
+- **0.x:** a patch release (0.30.x) never breaks source. A minor release
+  (0.31) may; every break is listed under "Changed" or "Removed" in the
+  [changelog](../CHANGELOG.md) with a migration note, and CI checks the
+  public API against the previous tag (`docs/api/*.txt`,
+  `diagnose-api-breaking-changes`). Pin with `.upToNextMinor(from:)`:
+  SwiftPM's `from:` alone accepts every 0.x minor.
+- **1.x:** Semantic Versioning. No source breaks before 2.0; depend on
+  `from: "1.0.0"`.
+- **File formats:** every `.planet` and `.planetsystem` version stays
+  readable, already in 0.x ([PLANET_FORMAT.md](PLANET_FORMAT.md#stability-10)).
+- **Enums that grow:** cases may be added in minor releases, also in 1.x.
+  That is not counted as a break, so switch over them with
+  `@unknown default`, or show the name PlanetKit provides instead of
+  switching: `Biome.name`, and `displayName` on `StellarStage`,
+  `NeutronStarKind`, `Nebula.Shape`, `Nebula.Centre`, `StarWind.Kind`,
+  `CloseBinary.Kind`, `StarVariability.Kind`, `AsteroidBelt.Composition`,
+  `PlanetFeature.Kind` and `GiantStormStyle`. Their doc comments say so.
+- `@_spi(Diagnostics)` symbols are test and benchmark hooks with no
+  stability promise.
 
 ## Renderer contract (#131, #132)
 

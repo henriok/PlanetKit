@@ -7,6 +7,8 @@ import simd
 // to the patch shader, and PlanetGen places markers from the same list.
 
 /// How a giant storm looks.
+/// New cases may be added in minor releases; switch with `@unknown default`
+/// or show `displayName`.
 public enum GiantStormStyle: Int32, Sendable, Codable, CaseIterable {
     /// Bright oval with a swirl (Jupiter's white ovals, Saturn's white spots).
     case oval = 0
@@ -134,4 +136,14 @@ private struct StormRNG {
         return z ^ (z >> 31)
     }
     mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
+}
+
+extension GiantStormStyle {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .oval: "Oval"
+        case .darkSpot: "Dark spot"
+        }
+    }
 }

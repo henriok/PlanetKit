@@ -2,6 +2,7 @@ AsteroidBelt  |  struct AsteroidBelt
 AsteroidBelt.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 AsteroidBelt.Composition  |  enum Composition
 AsteroidBelt.Composition.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+AsteroidBelt.Composition.displayName  |  var displayName: String { get }
 AsteroidBelt.Composition.dusty  |  case dusty
 AsteroidBelt.Composition.encode(to:)  |  func encode(to encoder: any Encoder) throws
 AsteroidBelt.Composition.hash(into:)  |  func hash(into hasher: inout Hasher)
@@ -165,6 +166,7 @@ CloseBinary.Kind  |  enum Kind
 CloseBinary.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 CloseBinary.Kind.contact  |  case contact
 CloseBinary.Kind.detached  |  case detached
+CloseBinary.Kind.displayName  |  var displayName: String { get }
 CloseBinary.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
 CloseBinary.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
 CloseBinary.Kind.init(from:)  |  init(from decoder: any Decoder) throws
@@ -337,6 +339,7 @@ GiantStorm.style  |  var style: GiantStormStyle
 GiantStormStyle  |  enum GiantStormStyle
 GiantStormStyle.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 GiantStormStyle.darkSpot  |  case darkSpot
+GiantStormStyle.displayName  |  var displayName: String { get }
 GiantStormStyle.encode(to:)  |  func encode(to encoder: any Encoder) throws
 GiantStormStyle.hash(into:)  |  func hash(into hasher: inout Hasher)
 GiantStormStyle.init(from:)  |  init(from decoder: any Decoder) throws
@@ -393,6 +396,7 @@ Nebula  |  struct Nebula
 Nebula.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 Nebula.Centre  |  enum Centre
 Nebula.Centre.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+Nebula.Centre.displayName  |  var displayName: String { get }
 Nebula.Centre.encode(to:)  |  func encode(to encoder: any Encoder) throws
 Nebula.Centre.hash(into:)  |  func hash(into hasher: inout Hasher)
 Nebula.Centre.init(from:)  |  init(from decoder: any Decoder) throws
@@ -404,6 +408,7 @@ Nebula.Centre.whiteDwarf  |  case whiteDwarf
 Nebula.Shape  |  enum Shape
 Nebula.Shape.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 Nebula.Shape.bipolar  |  case bipolar
+Nebula.Shape.displayName  |  var displayName: String { get }
 Nebula.Shape.encode(to:)  |  func encode(to encoder: any Encoder) throws
 Nebula.Shape.filaments  |  case filaments
 Nebula.Shape.hash(into:)  |  func hash(into hasher: inout Hasher)
@@ -445,6 +450,7 @@ Nebula.turbulence  |  var turbulence: Double
 Nebula.veil  |  static let veil: Nebula
 NeutronStarKind  |  enum NeutronStarKind
 NeutronStarKind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+NeutronStarKind.displayName  |  var displayName: String { get }
 NeutronStarKind.encode(to:)  |  func encode(to encoder: any Encoder) throws
 NeutronStarKind.hash(into:)  |  func hash(into hasher: inout Hasher)
 NeutronStarKind.init(from:)  |  init(from decoder: any Decoder) throws
@@ -532,6 +538,7 @@ PlanetFeature  |  struct PlanetFeature
 PlanetFeature.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 PlanetFeature.Kind  |  enum Kind
 PlanetFeature.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+PlanetFeature.Kind.displayName  |  var displayName: String { get }
 PlanetFeature.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
 PlanetFeature.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
 PlanetFeature.Kind.iceCap  |  case iceCap
@@ -917,6 +924,7 @@ StarVariability.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing
 StarVariability.Kind  |  enum Kind
 StarVariability.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 StarVariability.Kind.cepheid  |  case cepheid
+StarVariability.Kind.displayName  |  var displayName: String { get }
 StarVariability.Kind.eclipsing  |  case eclipsing
 StarVariability.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
 StarVariability.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
@@ -967,6 +975,7 @@ StarWind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) 
 StarWind.Kind  |  enum Kind
 StarWind.Kind.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 StarWind.Kind.blueSupergiant  |  case blueSupergiant
+StarWind.Kind.displayName  |  var displayName: String { get }
 StarWind.Kind.encode(to:)  |  func encode(to encoder: any Encoder) throws
 StarWind.Kind.hash(into:)  |  func hash(into hasher: inout Hasher)
 StarWind.Kind.init(from:)  |  init(from decoder: any Decoder) throws
@@ -1078,6 +1087,7 @@ StellarRadiation.solarTemperatureK  |  static let solarTemperatureK: Double
 StellarRadiation.temperature(radiusSolar:luminositySolar:)  |  static func temperature(radiusSolar r: Double, luminositySolar l: Double) throws -> Double
 StellarStage  |  enum StellarStage
 StellarStage.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StellarStage.displayName  |  var displayName: String { get }
 StellarStage.encode(to:)  |  func encode(to encoder: any Encoder) throws
 StellarStage.giant  |  case giant
 StellarStage.hash(into:)  |  func hash(into hasher: inout Hasher)

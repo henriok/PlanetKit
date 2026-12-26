@@ -17,6 +17,15 @@ Depend on PlanetKit with `from: "0.5.0"`.
   PlanetGen fails in PlanetKit's own CI (#140).
 - `docs/PLANET_FORMAT.md` has a complete version 4 example (HL Tauri), and
   every complete JSON sample in it is decoded by the tests (#140).
+- `displayName` on the enums that grow (`StellarStage`, `NeutronStarKind`,
+  `Nebula.Shape`, `Nebula.Centre`, `StarWind.Kind`, `CloseBinary.Kind`,
+  `StarVariability.Kind`, `AsteroidBelt.Composition`, `PlanetFeature.Kind`,
+  `GiantStormStyle`), so hosts can label them without an exhaustive switch.
+  Their docs, and `Biome`'s, say that new cases may come in minor releases
+  (#139).
+- An "API stability" section in `docs/INTEGRATION.md`: what 0.x minor and
+  patch releases may change, SemVer from 1.0, the file-format promise, and
+  how to depend (`.upToNextMinor(from:)` in 0.x) (#139).
 
 ### Changed
 

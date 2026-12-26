@@ -10,6 +10,8 @@ import simd
 /// Frame: separation a = 1, primary (mass 1) at the origin, secondary
 /// (mass q) at +x, orbit in the x–y plane, rotation about +z.
 public struct CloseBinary: Codable, Sendable, Hashable {
+    /// New cases may be added in minor releases; switch with `@unknown default`
+    /// or show `displayName`.
     public enum Kind: String, Codable, Sendable, CaseIterable { case detached, semiDetached, contact }
 
     public var kind: Kind
@@ -100,5 +102,16 @@ public extension CloseBinary {
     static func eggleton(_ q: Double) -> Double {
         let c = pow(q, 1.0 / 3)
         return 0.49 * c * c / (0.6 * c * c + log(1 + c))
+    }
+}
+
+extension CloseBinary.Kind {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .detached: "Detached"
+        case .semiDetached: "Semi-detached"
+        case .contact: "Contact"
+        }
     }
 }

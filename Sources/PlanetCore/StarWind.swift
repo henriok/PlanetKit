@@ -5,6 +5,8 @@ import Foundation
 /// own wind, the WR 104 dust pinwheel and luminous blue variable outbursts.
 /// Carried in `PlanetSystem.starWind`; drawn by `StarSurfaceRenderer`.
 public struct StarWind: Codable, Sendable, Equatable {
+    /// New cases may be added in minor releases; switch with `@unknown default`
+    /// or show `displayName`.
     public enum Kind: String, Codable, Sendable, CaseIterable {
         /// Red supergiant (Betelgeuse, Antares): faint dust envelope, lumpy limb.
         case redSupergiant
@@ -84,5 +86,17 @@ public struct StarWind: Codable, Sendable, Equatable {
                   terminalVelocityKmS: try v(.terminalVelocityKmS, 1000), dust: try v(.dust, 0),
                   pinwheel: try v(.pinwheel, false), pinwheelPeriodSeconds: try v(.pinwheelPeriodSeconds, 20),
                   outburstRate: try v(.outburstRate, 0), seed: try v(.seed, 1))
+    }
+}
+
+extension StarWind.Kind {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .redSupergiant: "Red supergiant"
+        case .blueSupergiant: "Blue supergiant"
+        case .wolfRayet: "Wolf-Rayet"
+        case .luminousBlueVariable: "Luminous blue variable"
+        }
     }
 }

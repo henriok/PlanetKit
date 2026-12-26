@@ -112,7 +112,7 @@ public extension DocumentFact {
             }
         }
         if let ns = s.neutronStar {
-            let kind = ["pulsar": "Pulsar", "magnetar": "Magnetar", "millisecond": "Millisecond pulsar"][ns.kind.rawValue] ?? "Neutron star"
+            let kind = ns.kind.displayName
             let period = ns.spinPeriodSeconds < 1 ? String(format: "%.1f ms", ns.spinPeriodSeconds * 1000)
                                                   : String(format: "%.2f s", ns.spinPeriodSeconds)
             out.append(.init(kind, String(format: "%.2f M☉, %.0f km, ", ns.massSolar, ns.radiusKm) + period))
@@ -121,7 +121,7 @@ public extension DocumentFact {
             }
         }
         if let cb = s.closeBinary {
-            let kind = ["detached": "Detached", "semiDetached": "Semi-detached", "contact": "Contact"][cb.kind.rawValue] ?? ""
+            let kind = cb.kind.displayName
             out.append(.init("Close binary", String(format: "%@, q = %.2f, %.3g d", kind, cb.massRatio, cb.periodDays)))
             out.append(.init("Companion", String(format: "%d K", Int(cb.secondaryTemperatureK))))
         }
@@ -133,14 +133,12 @@ public extension DocumentFact {
                              + (d.jets ? ", jets" : "")))
         }
         if let w = s.starWind {
-            let kind = ["redSupergiant": "Red supergiant", "blueSupergiant": "Blue supergiant",
-                        "wolfRayet": "Wolf-Rayet", "luminousBlueVariable": "Luminous blue variable"][w.kind.rawValue] ?? "Wind"
+            let kind = w.kind.displayName
             out.append(.init("Wind", "\(kind), \(Int(w.terminalVelocityKmS).formatted()) km/s"
                              + (w.pinwheel ? ", dust pinwheel" : "")))
         }
         if let n = s.nebula {
-            let shape = ["shell": "Shell", "ring": "Ring", "bipolar": "Bipolar", "filaments": "Filaments",
-                         "windNebula": "Pulsar wind nebula"][n.shape.rawValue] ?? "Nebula"
+            let shape = n.shape.displayName
             out.append(.init("Nebula", String(format: "%@, %.2g ly, %@ yr", shape, n.radiusLy * 2,
                                                Int(n.ageYears).formatted())))
         }
