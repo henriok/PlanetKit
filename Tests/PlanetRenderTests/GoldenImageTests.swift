@@ -27,6 +27,13 @@ import Testing
         let only = env["GOLDEN"]
         try FileManager.default.createDirectory(at: Self.goldenDir, withIntermediateDirectories: true)
         var failures: [String] = []
+        // GOLDEN_REPORT=<file>: metrics for every scene, to tune tolerances on another GPU (#134).
+        var report = ["scene\tmeanDeltaE\tp99DeltaE\tchangedPercent\tpasses"]
+        defer {
+            if let path = env["GOLDEN_REPORT"] {
+                try? (report.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)
+            }
+        }
         for scene in ReferenceScene.all where only.map({ scene.id.hasPrefix($0) }) ?? true {
             let image = try scene.image(device: device, width: Self.width, height: Self.height)
             let url = Self.goldenDir.appendingPathComponent("\(scene.id).png")
@@ -36,6 +43,8 @@ import Testing
                 continue
             }
             let diff = ImageDiff(expected: golden, actual: image)
+            report.append(String(format: "%@\t%.3f\t%.2f\t%.3f\t%@", scene.id, diff.meanDeltaE, diff.p99DeltaE,
+                                 diff.changedFraction * 100, diff.passes() ? "yes" : "no"))
             if !diff.passes() {
                 failures.append("\(scene.id): \(diff)")
                 try FileManager.default.createDirectory(at: Self.diffDir, withIntermediateDirectories: true)
