@@ -12,8 +12,9 @@ extension ProtoplanetaryDiskRenderer {
     func encodeHDR(cmd: MTLCommandBuffer, destination: MTLRenderPassDescriptor, format: MTLPixelFormat,
                    depth: MTLPixelFormat = .invalid, samples: Int, size: CGSize, tonemap: Bool) throws {
         let post = try postProcessor()
-        let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
-        var params = frameParams(size: size)
+        let inner = quality.sceneSize(for: size)
+        let scene = try post.scenePass(size: inner, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
+        var params = frameParams(size: inner)
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: scene) else { return }
         enc.setRenderPipelineState(try pipeline())
         enc.setFragmentBytes(&params, length: MemoryLayout<PPDGPUParams>.stride, index: 0)
@@ -43,6 +44,9 @@ extension ProtoplanetaryDiskRenderer {
         let dt = min(now - lastTime, 0.1)
         lastTime = now
         advance(dt: dt)
+        frameTimes.append(dt)
+        if frameTimes.count > 60 { frameTimes.removeFirst() }
+        fps = Double(frameTimes.count) / max(frameTimes.reduce(0, +), 1e-6)
         try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
                        size: view.drawableSize, tonemap: true)
         cmd.present(drawable)

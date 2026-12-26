@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// One quality setting shared by every PlanetKit renderer (#132, #90).
@@ -22,6 +23,14 @@ public enum RenderQuality: String, Sendable, CaseIterable, Comparable {
 
     /// Fraction of the output resolution ray marchers run at.
     var renderScale: Double { pick(0.5, 0.75, 1, 1) }
+
+    /// Ray-march target size for an output of `size`; the composite
+    /// upsamples it bilinearly before bloom and tone mapping.
+    func sceneSize(for size: CGSize) -> CGSize {
+        let s = renderScale
+        guard s < 0.999 else { return size }
+        return CGSize(width: max((size.width * s).rounded(), 1), height: max((size.height * s).rounded(), 1))
+    }
 
     /// One value per level, in ladder order (per-renderer tables).
     func pick<T>(_ battery: T, _ balanced: T, _ high: T, _ ultra: T) -> T {

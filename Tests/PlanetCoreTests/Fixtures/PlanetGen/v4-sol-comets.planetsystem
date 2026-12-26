@@ -1,0 +1,712 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+      {
+        "argumentOfPeriapsisDeg" : 29.12,
+        "eccentricity" : 0.2056,
+        "id" : "mercury",
+        "inclinationDeg" : 7,
+        "longitudeOfAscendingNodeDeg" : 48.33,
+        "orbitAU" : 0.387,
+        "phase" : 3.050660999560888,
+        "spec" : {
+          "atmosphereColor" : [
+            0.3,
+            0.55,
+            1
+          ],
+          "atmosphereDensity" : 0,
+          "aurora" : 0,
+          "axialTiltDeg" : 0.03,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0.9,
+          "fab" : "ACA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0,
+          "insolation" : 1,
+          "mountainHeightKm" : 4,
+          "name" : "Mercury",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 0,
+          "population" : 0,
+          "radiusKm" : 2440,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.21,
+            0.195,
+            0.175
+          ],
+          "seed" : 16055872752179697751,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 54.85,
+        "eccentricity" : 0.0068,
+        "id" : "venus",
+        "inclinationDeg" : 3.39,
+        "longitudeOfAscendingNodeDeg" : 76.68,
+        "orbitAU" : 0.723,
+        "phase" : 0.8805186076311393,
+        "spec" : {
+          "atmosphereColor" : [
+            0.95,
+            0.8,
+            0.5
+          ],
+          "atmosphereDensity" : 4,
+          "aurora" : 0,
+          "axialTiltDeg" : 177,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            0.92,
+            0.7
+          ],
+          "cloudCoverage" : 1,
+          "craterDensity" : 0.3,
+          "fab" : "EEA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0.4,
+          "iceCoverage" : 0.03,
+          "insolation" : 1,
+          "mountainHeightKm" : 7,
+          "name" : "Venus",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 12,
+          "population" : 0,
+          "radiusKm" : 6052,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.55,
+            0.3,
+            0.17
+          ],
+          "seed" : 7384127384447742159,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 102.95,
+        "eccentricity" : 0.0167,
+        "id" : "earth",
+        "inclinationDeg" : 0,
+        "longitudeOfAscendingNodeDeg" : 0,
+        "orbitAU" : 1,
+        "phase" : 6.2397266088049275,
+        "spec" : {
+          "atmosphereColor" : [
+            0.3,
+            0.55,
+            1
+          ],
+          "atmosphereDensity" : 1,
+          "aurora" : 0.35,
+          "axialTiltDeg" : 23.4,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0.55,
+          "craterDensity" : 0.02,
+          "fab" : "FAC",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0.12,
+          "insolation" : 1,
+          "mountainHeightKm" : 7,
+          "name" : "Earth",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 12,
+          "population" : 0.45,
+          "radiusKm" : 6371,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.3,
+            0.26,
+            0.21
+          ],
+          "seed" : 3429852551241017134,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0.6,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0.68
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 286.5,
+        "eccentricity" : 0.0934,
+        "id" : "mars",
+        "inclinationDeg" : 1.85,
+        "longitudeOfAscendingNodeDeg" : 49.56,
+        "orbitAU" : 1.524,
+        "phase" : 0.3387684078120993,
+        "spec" : {
+          "atmosphereColor" : [
+            0.85,
+            0.6,
+            0.45
+          ],
+          "atmosphereDensity" : 0.12,
+          "aurora" : 0,
+          "axialTiltDeg" : 25.2,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0.04,
+          "craterDensity" : 0.35,
+          "fab" : "EBA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0.04,
+          "insolation" : 1,
+          "mountainHeightKm" : 21,
+          "name" : "Mars",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 7,
+          "population" : 0,
+          "radiusKm" : 3390,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.5,
+            0.26,
+            0.14
+          ],
+          "seed" : 527319989477484043,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 274.29,
+        "eccentricity" : 0.0484,
+        "id" : "jupiter",
+        "inclinationDeg" : 1.3,
+        "longitudeOfAscendingNodeDeg" : 100.46,
+        "orbitAU" : 5.203,
+        "phase" : 0.34295719801688573,
+        "spec" : {
+          "atmosphereColor" : [
+            0.55,
+            0.6,
+            0.8
+          ],
+          "atmosphereDensity" : 1,
+          "aurora" : 0.5,
+          "axialTiltDeg" : 3,
+          "bandColorA" : [
+            0.85,
+            0.78,
+            0.65
+          ],
+          "bandColorB" : [
+            0.62,
+            0.4,
+            0.25
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0,
+          "fab" : "TFA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0,
+          "insolation" : 1,
+          "mountainHeightKm" : 7,
+          "name" : "Jupiter",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.96,
+            0.93,
+            0.88
+          ],
+          "plateCount" : 12,
+          "population" : 0,
+          "radiusKm" : 69911,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.3,
+            0.26,
+            0.21
+          ],
+          "seed" : 372722631076277215,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.62,
+            0.28,
+            0.18
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 338.76,
+        "eccentricity" : 0.0539,
+        "id" : "saturn",
+        "inclinationDeg" : 2.49,
+        "longitudeOfAscendingNodeDeg" : 113.67,
+        "orbitAU" : 9.537,
+        "phase" : 5.541594908007196,
+        "spec" : {
+          "atmosphereColor" : [
+            0.55,
+            0.6,
+            0.8
+          ],
+          "atmosphereDensity" : 1,
+          "aurora" : 0.5,
+          "axialTiltDeg" : 26.7,
+          "bandColorA" : [
+            0.88,
+            0.8,
+            0.62
+          ],
+          "bandColorB" : [
+            0.74,
+            0.62,
+            0.42
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0,
+          "fab" : "SFA",
+          "hasGreatStorm" : true,
+          "hasRings" : true,
+          "haze" : 0,
+          "iceCoverage" : 0,
+          "insolation" : 1,
+          "mountainHeightKm" : 7,
+          "name" : "Saturn",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.98,
+            0.96,
+            0.92
+          ],
+          "plateCount" : 12,
+          "population" : 0,
+          "radiusKm" : 58232,
+          "ringInnerRadii" : 1.24,
+          "ringOuterRadii" : 2.27,
+          "rockColor" : [
+            0.3,
+            0.26,
+            0.21
+          ],
+          "seed" : 1881949044285437349,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.92,
+            0.88,
+            0.82
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 96.94,
+        "eccentricity" : 0.0473,
+        "id" : "uranus",
+        "inclinationDeg" : 0.77,
+        "longitudeOfAscendingNodeDeg" : 74.02,
+        "orbitAU" : 19.19,
+        "phase" : 2.4830799268123327,
+        "spec" : {
+          "atmosphereColor" : [
+            0.4,
+            0.7,
+            1
+          ],
+          "atmosphereDensity" : 1,
+          "aurora" : 0.5,
+          "axialTiltDeg" : 97.8,
+          "bandColorA" : [
+            0.66,
+            0.86,
+            0.89
+          ],
+          "bandColorB" : [
+            0.58,
+            0.8,
+            0.85
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0,
+          "fab" : "QFA",
+          "hasGreatStorm" : true,
+          "hasRings" : true,
+          "haze" : 0,
+          "iceCoverage" : 0.12,
+          "insolation" : 1,
+          "mountainHeightKm" : 7,
+          "name" : "Uranus",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.95,
+            0.97,
+            1
+          ],
+          "plateCount" : 12,
+          "population" : 0,
+          "radiusKm" : 25559,
+          "ringInnerRadii" : 1.64,
+          "ringOuterRadii" : 2,
+          "rockColor" : [
+            0.3,
+            0.26,
+            0.21
+          ],
+          "seed" : 3738032423740268806,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.12,
+            0.22,
+            0.42
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      },
+      {
+        "argumentOfPeriapsisDeg" : 273.19,
+        "eccentricity" : 0.0086,
+        "id" : "neptune",
+        "inclinationDeg" : 1.77,
+        "longitudeOfAscendingNodeDeg" : 131.78,
+        "orbitAU" : 30.07,
+        "phase" : 4.536285258858462,
+        "spec" : {
+          "atmosphereColor" : [
+            0.4,
+            0.7,
+            1
+          ],
+          "atmosphereDensity" : 1,
+          "aurora" : 0.5,
+          "axialTiltDeg" : 28.3,
+          "bandColorA" : [
+            0.55,
+            0.78,
+            0.86
+          ],
+          "bandColorB" : [
+            0.38,
+            0.6,
+            0.8
+          ],
+          "cloudColor" : [
+            1,
+            1,
+            1
+          ],
+          "cloudCoverage" : 0,
+          "craterDensity" : 0,
+          "fab" : "QFA",
+          "hasGreatStorm" : true,
+          "hasRings" : false,
+          "haze" : 0,
+          "iceCoverage" : 0.12,
+          "insolation" : 1,
+          "mountainHeightKm" : 7,
+          "name" : "Neptune",
+          "oceanColor" : [
+            0.01,
+            0.05,
+            0.13
+          ],
+          "ovalColor" : [
+            0.95,
+            0.97,
+            1
+          ],
+          "plateCount" : 12,
+          "population" : 0,
+          "radiusKm" : 24622,
+          "ringInnerRadii" : 1.3,
+          "ringOuterRadii" : 2.3,
+          "rockColor" : [
+            0.3,
+            0.26,
+            0.21
+          ],
+          "seed" : 17770614713096184767,
+          "starAngularDiameterDeg" : 0.53,
+          "starTemperatureK" : 5778,
+          "stormColor" : [
+            0.12,
+            0.22,
+            0.42
+          ],
+          "stormCount" : null,
+          "techLevel" : 1,
+          "vegetation" : 0,
+          "vegetationColor" : [
+            0.06,
+            0.1,
+            0.035
+          ],
+          "volcanism" : 0,
+          "waterCoverage" : 0
+        }
+      }
+    ],
+    "comets" : [
+      {
+        "activity" : 1,
+        "argumentOfPeriapsisDeg" : 112,
+        "eccentricity" : 0.967,
+        "id" : "halley",
+        "inclinationDeg" : 162.2,
+        "longitudeOfAscendingNodeDeg" : 59.4,
+        "name" : "1P/Halley",
+        "nucleusKm" : 5.5,
+        "perihelionAU" : 0.586,
+        "phase" : -0.12,
+        "seed" : 1
+      },
+      {
+        "activity" : 2,
+        "argumentOfPeriapsisDeg" : 130.6,
+        "eccentricity" : 0.995,
+        "id" : "hale-bopp",
+        "inclinationDeg" : 89.4,
+        "longitudeOfAscendingNodeDeg" : 282.5,
+        "name" : "C/1995 O1 Hale–Bopp",
+        "nucleusKm" : 30,
+        "perihelionAU" : 0.914,
+        "phase" : -0.0006,
+        "seed" : 3
+      },
+      {
+        "activity" : 1.6,
+        "argumentOfPeriapsisDeg" : 80,
+        "eccentricity" : 0.999,
+        "id" : "sungrazer",
+        "inclinationDeg" : 144,
+        "longitudeOfAscendingNodeDeg" : 0,
+        "name" : "Kreutz sungrazer",
+        "nucleusKm" : 1,
+        "perihelionAU" : 0.006,
+        "phase" : -0.002,
+        "seed" : 2
+      }
+    ],
+    "name" : "Sol",
+    "spectralClass" : "G2V",
+    "starId" : "Sol",
+    "starLuminositySolar" : 1,
+    "starMassSolar" : 1,
+    "starRadiusSolar" : 1,
+    "starTemperatureK" : 5772
+  },
+  "version" : 4
+}

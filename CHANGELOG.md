@@ -10,6 +10,44 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- `fps` on every renderer and in `PlanetKitRenderer` (with a default of 0
+  for outside conformers): close binaries, nebulae and protoplanetary disks
+  now count their own frames too, so hosts no longer wrap the view delegate
+  to drive adaptive resolution (#130, PlanetGen's audit note).
+
+- PlanetGen's frozen sample files (`.planet` v1, `.planetsystem` v1–v4)
+  are part of the format tests, so a change that breaks files written by
+  PlanetGen fails in PlanetKit's own CI (#140).
+- `docs/PLANET_FORMAT.md` has a complete version 4 example (HL Tauri), and
+  every complete JSON sample in it is decoded by the tests (#140).
+- `displayName` on the enums that grow (`StellarStage`, `NeutronStarKind`,
+  `Nebula.Shape`, `Nebula.Centre`, `StarWind.Kind`, `CloseBinary.Kind`,
+  `StarVariability.Kind`, `AsteroidBelt.Composition`, `PlanetFeature.Kind`,
+  `GiantStormStyle`), so hosts can label them without an exhaustive switch.
+  Their docs, and `Biome`'s, say that new cases may come in minor releases
+  (#139).
+- An "API stability" section in `docs/INTEGRATION.md`: what 0.x minor and
+  patch releases may change, SemVer from 1.0, the file-format promise, and
+  how to depend (`.upToNextMinor(from:)` in 0.x) (#139).
+- `StartupTests` measure shader compile time (cold and warm) and time to
+  first frame per renderer, with budgets (#137). On M1 in Release, a cold
+  compile of all shaders takes about 1 s once after install, warm under
+  1 ms; ray-marched renderers draw their first frame in 7–25 ms. The source
+  path stays; a precompiled `.metallib` would only shorten the first launch.
+
+### Changed
+
+- Protoplanetary disks and neutron stars also render at a lower resolution
+  on `.battery` (half) and `.balanced` (three quarters), like black holes
+  and nebulae (#141). At PlanetGen's window size (1425 × 845) on M1 the
+  HL Tauri disk takes 8 ms on `.battery` instead of 37 ms, and a neutron
+  star 10 ms instead of 36 ms.
+- Protoplanetary disks are about a quarter faster at every level, with
+  the same picture: the ray march skips empty gas before the costly noise
+  (`.high` 75 → 55 ms at 1425 × 845 on M1).
+
 ## [0.30.0] - 2026-12-26
 
 ### Changed

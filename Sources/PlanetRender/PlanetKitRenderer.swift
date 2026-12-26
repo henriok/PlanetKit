@@ -21,6 +21,8 @@ public protocol PlanetKitRenderer: AnyObject, MTKViewDelegate {
     var quality: RenderQuality { get set }
     /// Exposure and bloom. Presentation only; never stored in documents.
     var presentation: PresentationSettings { get set }
+    /// Frames per second of the renderer's own view (`draw(in:)`); 0 in host mode.
+    var fps: Double { get }
 
     /// Moves the renderer's clocks on by `dt` wall seconds.
     func advance(dt: Double)
@@ -39,6 +41,9 @@ public protocol PlanetKitRenderer: AnyObject, MTKViewDelegate {
 }
 
 extension PlanetKitRenderer {
+    /// Default for conformers outside PlanetKit that do not count frames.
+    public var fps: Double { 0 }
+
     public func prepareHost() throws { try prepareHost(format: .standard) }
 
     public func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws {

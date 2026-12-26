@@ -30,6 +30,7 @@ import Testing
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         for (name, r) in try Self.all(device) {
+            #expect(r.fps == 0, "\(name): fps before any own-view frame")
             #expect(r.quality == .high, "\(name) defaults to .high")
             r.time = 2
             r.advance(dt: 0.5)

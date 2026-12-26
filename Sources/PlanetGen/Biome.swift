@@ -1,4 +1,6 @@
 /// Whittaker-style biome per cell from annual temperature and precipitation.
+/// New cases may be added in minor releases (`magma` and `lavaCrust` came in
+/// 0.x); switch with `@unknown default` or show `name`.
 public enum Biome: UInt8, CaseIterable, Sendable {
     case ocean, seaIce, iceSheet, tundra, borealForest, temperateForest, temperateRainforest,
          grassland, shrubland, desert, savanna, tropicalForest, tropicalRainforest, alpine, barren,

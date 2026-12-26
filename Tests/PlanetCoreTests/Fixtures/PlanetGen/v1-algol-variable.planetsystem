@@ -1,0 +1,31 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "name" : "Algol",
+    "spectralClass" : "B8V",
+    "starId" : "Algol",
+    "starLuminositySolar" : 182,
+    "starMassSolar" : 3.17,
+    "starRadiusSolar" : 2.73,
+    "starTemperatureK" : 12500,
+    "variability" : {
+      "amplitudeMag" : 1.3,
+      "companionRadiusRatio" : 1.2747252747252746,
+      "companionTemperatureK" : 4500,
+      "displayCycleSeconds" : 6,
+      "eclipseWidth" : 0.08,
+      "inclinationDeg" : 98.6,
+      "kind" : "eclipsing",
+      "periodDays" : 2.867,
+      "primaryDepth" : 0.68,
+      "radiusSwing" : 0,
+      "secondaryDepth" : 0.05,
+      "separationRadii" : 5.128205128205129,
+      "temperatureSwingK" : 0
+    }
+  },
+  "version" : 1
+}

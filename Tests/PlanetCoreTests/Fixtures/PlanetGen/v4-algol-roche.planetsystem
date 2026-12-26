@@ -1,0 +1,30 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "closeBinary" : {
+      "contactFill" : 0.2,
+      "displayCycleSeconds" : 10,
+      "inclinationDeg" : 98.6,
+      "kind" : "semiDetached",
+      "massRatio" : 0.22,
+      "periodDays" : 2.867,
+      "primaryFill" : 0.55,
+      "primaryTemperatureK" : 12500,
+      "secondaryFill" : 0.8,
+      "secondaryTemperatureK" : 4500,
+      "showsDisk" : false,
+      "showsStream" : true
+    },
+    "name" : "Algol (Roche)",
+    "spectralClass" : "B8V",
+    "starId" : "Algol (Roche)",
+    "starLuminositySolar" : 182,
+    "starMassSolar" : 3.17,
+    "starRadiusSolar" : 2.73,
+    "starTemperatureK" : 12500
+  },
+  "version" : 4
+}

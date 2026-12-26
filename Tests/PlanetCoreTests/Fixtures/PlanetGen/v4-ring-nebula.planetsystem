@@ -1,0 +1,34 @@
+{
+  "format" : "planetgen.system",
+  "system" : {
+    "bodies" : [
+
+    ],
+    "name" : "Ring Nebula",
+    "nebula" : {
+      "ageYears" : 7000,
+      "axisAngleDeg" : 30,
+      "axisTiltDeg" : 20,
+      "centre" : "whiteDwarf",
+      "centreTemperatureK" : 125000,
+      "expansionKmS" : 20,
+      "hAlpha" : 1,
+      "name" : "Ring Nebula",
+      "nitrogen" : 0.9,
+      "oxygen" : 1.2,
+      "radiusLy" : 1.3,
+      "seed" : 57,
+      "shape" : "ring",
+      "synchrotron" : 0,
+      "thickness" : 0.45,
+      "turbulence" : 0.35
+    },
+    "spectralClass" : "DA",
+    "starId" : "Ring Nebula",
+    "starLuminositySolar" : 31.673587357138512,
+    "starMassSolar" : 0.6,
+    "starRadiusSolar" : 0.012,
+    "starTemperatureK" : 125000
+  },
+  "version" : 4
+}

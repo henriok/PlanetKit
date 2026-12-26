@@ -5,6 +5,8 @@ import Foundation
 /// Selectable states, not events: the gas only expands slowly in display
 /// time. Rendered by `NebulaRenderer`; carried in `PlanetSystem.nebula`.
 public struct Nebula: Codable, Sendable, Equatable {
+    /// New cases may be added in minor releases; switch with `@unknown default`
+    /// or show `displayName`.
     public enum Shape: String, Codable, Sendable, CaseIterable {
         /// Thin spherical shell (Cas A, young remnants).
         case shell
@@ -19,6 +21,8 @@ public struct Nebula: Codable, Sendable, Equatable {
     }
 
     /// What sits at the centre.
+    /// New cases may be added in minor releases; switch with `@unknown default`
+    /// or show `displayName`.
     public enum Centre: String, Codable, Sendable { case none, whiteDwarf, neutronStar, star }
 
     public var name: String
@@ -88,5 +92,30 @@ public struct Nebula: Codable, Sendable, Equatable {
             + SIMD3(0.12, 0.85, 0.75) * oxygen + SIMD3(0.65, 0.78, 1.0) * synchrotron
         let m = max(c.x, c.y, c.z, 1e-6)
         return c / m
+    }
+}
+
+extension Nebula.Shape {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .shell: "Shell"
+        case .ring: "Ring"
+        case .bipolar: "Bipolar"
+        case .filaments: "Filaments"
+        case .windNebula: "Pulsar wind nebula"
+        }
+    }
+}
+
+extension Nebula.Centre {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .none: "None"
+        case .whiteDwarf: "White dwarf"
+        case .neutronStar: "Neutron star"
+        case .star: "Star"
+        }
     }
 }

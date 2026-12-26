@@ -94,14 +94,23 @@ fragment float4 ppdFragment(PPDOut in [[stage_in]], constant PPDParams &P [[buff
         float t = t0 + dt * pHash(float3(in.ndc * 777.0, 1.0));
         for (int i = 0; i < n && t < t1 && trans > 0.01; i++, t += dt) {
             float3 p = ro + rd * t;
-            float d = ppdDensity(p, P) * 5.0;
-            if (d < 1e-4) continue;
+            // Same values as ppdDensity, computed once per step (#141). The
+            // clumping noise is at most 1.15, so samples whose bound is below
+            // the cut are skipped before the noise, with identical results.
             float r = length(p.xz);
+            float sr = ppdSurface(r, P);
+            if (sr <= 0.0) continue;
             float h = ppdHeight(r, P);
+            float zz = abs(p.y) / h;
+            float vert = exp(-0.5 * zz * zz);
+            float base = sr / h * vert * 5.0;
+            if (base * 1.15 < 1e-4) continue;
+            float ang = atan2(p.z, p.x);
+            float d = base * (0.85 + 0.3 * pNoise(float3(r * 30.0, ang * 3.0 - r * 6.0, P.seed)));
+            if (d < 1e-4) continue;
             // Starlight reaches the gas above ~2 H along a grazing ray;
             // optical depth from the star ∝ surface density × exp(−z²/2).
-            float zz = abs(p.y) / h;
-            float tauStar = ppdSurface(r, P) * 6.0 * exp(-0.5 * zz * zz) / max(r, 0.05);
+            float tauStar = sr * 6.0 * vert / max(r, 0.05);
             // Shown with the r² scaling of scattered-light images, so rings far
             // out stay visible next to the bright inner disk.
             float lit = exp(-tauStar * 0.6) * P.flicker / (r * 2.0 + 0.1);

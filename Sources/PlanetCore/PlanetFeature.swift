@@ -17,6 +17,8 @@ import Foundation
 /// - `storm` places a storm on a giant (`GiantStorms`).
 /// - `iceCap` sets the polar caps' edge to `latitudeDeg`.
 public struct PlanetFeature: Sendable, Equatable, Codable {
+    /// New cases may be added in minor releases; switch with `@unknown default`
+    /// or show `displayName`.
     public enum Kind: String, Sendable, Codable, CaseIterable {
         /// Raised land (`elevation`), drawn from `shape.blobs`.
         case landmass
@@ -97,4 +99,17 @@ public struct CelestialPole: Sendable, Equatable, Codable {
     public var raDeg: Double
     public var decDeg: Double
     public init(raDeg: Double, decDeg: Double) { self.raDeg = raDeg; self.decDeg = decDeg }
+}
+
+extension PlanetFeature.Kind {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .landmass: "Landmass"
+        case .range: "Mountain range"
+        case .region: "Region"
+        case .storm: "Storm"
+        case .iceCap: "Ice cap"
+        }
+    }
 }

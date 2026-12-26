@@ -82,4 +82,55 @@ import Testing
         json = json.replacingOccurrences(of: "\"version\" : 1", with: "\"version\" : \(PlanetSystemDocument.currentVersion + 1)")
         #expect(throws: PlanetDocument.LoadError.self) { _ = try PlanetSystemDocument.decode(Data(json.utf8)) }
     }
+
+    /// Files written by PlanetGen (#140), copied from its frozen
+    /// `Tests/Fixtures`. They must open in PlanetKit too, keep the version in
+    /// their name and survive a save, so a format break fails here first.
+    static let planetGenDir = dir.deletingLastPathComponent().appendingPathComponent("PlanetGen")
+
+    static var planetGenFiles: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: planetGenDir.path)) ?? []).sorted()
+    }
+
+    @Test func planetGenFixturesArePresent() {
+        #expect(Self.planetGenFiles.count >= 14)
+        let versions = Set(Self.planetGenFiles.compactMap { name in
+            name.hasSuffix(".planetsystem") ? Int(name.dropFirst().prefix { $0.isNumber }) : nil
+        })
+        #expect(versions == Set(1...PlanetSystemDocument.currentVersion))
+    }
+
+    @Test(arguments: planetGenFiles)
+    func planetGenFixtureOpens(_ file: String) throws {
+        let data = try Data(contentsOf: Self.planetGenDir.appendingPathComponent(file))
+        let version = try #require(Int(file.dropFirst().prefix { $0.isNumber }), "name must start with vN-")
+        if file.hasSuffix(".planet") {
+            let doc = try PlanetDocument.decode(data)
+            #expect(doc.version == version)
+            #expect(try PlanetDocument.decode(doc.encoded()) == doc)
+        } else {
+            let doc = try PlanetSystemDocument.decode(data)
+            #expect(doc.version == version, "\(file) must stay a version \(version) file")
+            let again = try PlanetSystemDocument.decode(doc.encoded())
+            #expect(again == doc)
+            #expect(again.version == version)
+        }
+    }
+
+    /// Every complete JSON sample in `docs/PLANET_FORMAT.md` opens (#140).
+    @Test func formatDocExamplesDecode() throws {
+        let doc = Self.dir.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("docs/PLANET_FORMAT.md")
+        let text = try String(contentsOf: doc, encoding: .utf8)
+        let blocks = text.components(separatedBy: "```json\n").dropFirst()
+            .compactMap { $0.components(separatedBy: "\n```").first }
+        var systems: Set<Int> = []
+        // Samples that shorten a body to `"spec": { }` show structure only.
+        for json in blocks where json.contains("\"format\": \"planetgen.system\"") && !json.contains("\"spec\": { }") {
+            let d = try PlanetSystemDocument.decode(Data(json.utf8))
+            systems.insert(d.version)
+        }
+        #expect(systems.count >= 3)
+        #expect(systems.contains(PlanetSystemDocument.currentVersion), "document an example of the newest version")
+    }
 }

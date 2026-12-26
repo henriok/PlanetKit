@@ -1,9 +1,31 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `from: "0.30.0"`. The rendering basics (renderers, host mode,
+Depend on `.upToNextMinor(from: "0.30.0")` until 1.0 (see below). The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
+
+## API stability (#139)
+
+- **0.x:** a patch release (0.30.x) never breaks source. A minor release
+  (0.31) may; every break is listed under "Changed" or "Removed" in the
+  [changelog](../CHANGELOG.md) with a migration note, and CI checks the
+  public API against the previous tag (`docs/api/*.txt`,
+  `diagnose-api-breaking-changes`). Pin with `.upToNextMinor(from:)`:
+  SwiftPM's `from:` alone accepts every 0.x minor.
+- **1.x:** Semantic Versioning. No source breaks before 2.0; depend on
+  `from: "1.0.0"`.
+- **File formats:** every `.planet` and `.planetsystem` version stays
+  readable, already in 0.x ([PLANET_FORMAT.md](PLANET_FORMAT.md#stability-10)).
+- **Enums that grow:** cases may be added in minor releases, also in 1.x.
+  That is not counted as a break, so switch over them with
+  `@unknown default`, or show the name PlanetKit provides instead of
+  switching: `Biome.name`, and `displayName` on `StellarStage`,
+  `NeutronStarKind`, `Nebula.Shape`, `Nebula.Centre`, `StarWind.Kind`,
+  `CloseBinary.Kind`, `StarVariability.Kind`, `AsteroidBelt.Composition`,
+  `PlanetFeature.Kind` and `GiantStormStyle`. Their doc comments say so.
+- `@_spi(Diagnostics)` symbols are test and benchmark hooks with no
+  stability promise.
 
 ## Renderer contract (#131, #132)
 
@@ -33,6 +55,15 @@ What each level costs, at 640×400 on an M-series Mac (capture wall time,
 | Close binary | 8 ms | 10 ms | 13 ms | 15 ms |
 | Nebula | 10 ms | 16 ms | 30 ms | 42 ms |
 | Protoplanetary disk | 16 ms | 20 ms | 26 ms | 35 ms |
+
+At PlanetGen's window size (1425 × 845, GPU time on M1,
+`CloseUpPerfTests`):
+
+| Renderer | battery | balanced | high | ultra |
+|---|---|---|---|---|
+| Protoplanetary disk (HL Tauri) | 8 ms | 25 ms | 55 ms | 80 ms |
+| Neutron star (Vela) | 10 ms | 22 ms | 37 ms | 37 ms |
+| Close binary (W UMa) | 9 ms | 13 ms | 18 ms | 25 ms |
 
 Small frames are dominated by fixed cost; the ray marchers (black hole,
 nebula, disk) save most at full-screen sizes. Planets save most from

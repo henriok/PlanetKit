@@ -1,6 +1,8 @@
 import Foundation
 
 /// Evolutionary stage, chosen explicitly by the user or host (#27).
+/// New cases may be added in minor releases; switch with `@unknown default`
+/// or show `displayName`.
 public enum StellarStage: String, Codable, Sendable, CaseIterable {
     case mainSequence, giant, whiteDwarf
     /// Supergiants and Wolf-Rayet stars (#112): like giants, catalogue values only.
@@ -80,4 +82,16 @@ public struct ResolvedStar: Sendable, Equatable {
     public var derived: Set<StellarField>
     public var warnings: [StellarWarning]
     public var modelVersion: Int
+}
+
+extension StellarStage {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .mainSequence: "Main sequence"
+        case .giant: "Giant"
+        case .whiteDwarf: "White dwarf"
+        case .supergiant: "Supergiant"
+        }
+    }
 }

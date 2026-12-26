@@ -4,6 +4,8 @@ import simd
 /// Asteroid belt, Kuiper belt or debris disk around the star (#46).
 /// Distances are physical (AU); the renderer compresses them like orbits.
 public struct AsteroidBelt: Codable, Sendable, Equatable, Identifiable {
+    /// New cases may be added in minor releases; switch with `@unknown default`
+    /// or show `displayName`.
     public enum Composition: String, Codable, Sendable, CaseIterable {
         /// Silicate / carbonaceous rock (main belt): grey-brown, dark.
         case rocky
@@ -214,5 +216,16 @@ public extension PlanetSystem {
                              starLuminositySolar: 8.7, starMassSolar: 1.75, spectralClass: "A6V", bodies: [])
         s.belts = [.betaPictorisDisk]
         return s
+    }
+}
+
+extension AsteroidBelt.Composition {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .rocky: "Rocky"
+        case .icy: "Icy"
+        case .dusty: "Dusty"
+        }
     }
 }

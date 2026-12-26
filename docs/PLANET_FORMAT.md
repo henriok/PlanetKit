@@ -280,6 +280,16 @@ version 4; without them it keeps version 1, 2 or 3 with exactly the same keys.
 Readers that only know versions 1–3 reject version 4 files, and any of these
 keys in a file marked version 1–3 is rejected.
 
+```json
+{ "format": "planetgen.system", "version": 4,
+  "system": { "name": "HL Tauri", "starTemperatureK": 4000, "starMassSolar": 1.7, "bodies": [],
+    "protoplanetaryDisk": { "name": "HL Tauri", "innerAU": 1, "outerAU": 110,
+      "aspectRatio": 0.08, "flaring": 0.25, "inclinationDeg": 47, "positionAngleDeg": 138,
+      "gaps": [ { "radiusAU": 13, "widthAU": 5, "depth": 0.85 },
+                { "radiusAU": 32, "widthAU": 6, "depth": 0.85 } ],
+      "jets": true, "dustColor": [1, 0.62, 0.38], "flicker": 0.5, "seed": 14 } } }
+```
+
 | Key | Type | Sample fixture |
 | --- | --- | --- |
 | `system.neutronStar` | `NeutronStarSystem`: `kind` (`pulsar`, `magnetar`, `millisecond`), mass, radius, spin, beam, magnetic tilt, view angle | `v4-vela-pulsar` |
@@ -302,6 +312,11 @@ From PlanetKit 1.0 the file formats are stable for the whole 1.x series
   in `Tests/PlanetCoreTests/Fixtures/Format`; `FormatFixtureTests` fails if
   any of them stops opening or loses its content. Fixtures are never
   re-recorded, only added.
+- Files written by PlanetGen are checked too (#140): copies of PlanetGen's
+  frozen `Tests/Fixtures` live in `Tests/PlanetCoreTests/Fixtures/PlanetGen`
+  and must open, keep the version in their name (`vN-…`) and read back the
+  same after a save. Add new PlanetGen fixtures there when PlanetGen adds
+  them.
 - 1.x may add optional fields and keys. Older 1.x readers ignore unknown
   fields, so a file with a new optional field still opens there.
 - Anything an older reader must not silently drop (a new kind of primary,

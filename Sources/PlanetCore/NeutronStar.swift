@@ -1,6 +1,8 @@
 import Foundation
 
 /// Kind of neutron star (#75), which sets the look: spin, beams and flares.
+/// New cases may be added in minor releases; switch with `@unknown default`
+/// or show `displayName`.
 public enum NeutronStarKind: String, Codable, Sendable, CaseIterable {
     /// Rotation-powered radio pulsar (Vela, Crab): two beams sweeping.
     case pulsar
@@ -51,5 +53,16 @@ public struct NeutronStarSystem: Codable, Sendable, Equatable {
         self.beamWidthDeg = min(max(beamWidthDeg, 2), 45)
         self.companion = companion
         self.exposureBiasEV = exposureBiasEV
+    }
+}
+
+extension NeutronStarKind {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .pulsar: "Pulsar"
+        case .magnetar: "Magnetar"
+        case .millisecond: "Millisecond pulsar"
+        }
     }
 }

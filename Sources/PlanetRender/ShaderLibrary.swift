@@ -6,6 +6,21 @@ import simd
 /// Files are concatenated in name order, so shared helpers come first.
 enum ShaderLibrary {
     static func make(device: MTLDevice, folder: String = "Shaders") throws -> MTLLibrary {
+        try compile(device: device, source: source(folder: folder), folder: folder)
+    }
+
+    static func compile(device: MTLDevice, source: String, folder: String) throws -> MTLLibrary {
+        let options = MTLCompileOptions()
+        options.mathMode = .fast
+        options.languageVersion = .version3_2
+        do {
+            return try device.makeLibrary(source: source, options: options)
+        } catch {
+            throw RenderError.shaderCompilation(folder: folder, message: error.localizedDescription)
+        }
+    }
+
+    static func source(folder: String) throws -> String {
         guard let dir = Bundle.module.url(forResource: folder, withExtension: nil) else {
             throw RenderError.missingShaders
         }
@@ -18,14 +33,7 @@ enum ShaderLibrary {
             // Each file repeats the standard includes for editor tooling; that is harmless.
             source += try String(contentsOf: f, encoding: .utf8) + "\n"
         }
-        let options = MTLCompileOptions()
-        options.mathMode = .fast
-        options.languageVersion = .version3_2
-        do {
-            return try device.makeLibrary(source: source, options: options)
-        } catch {
-            throw RenderError.shaderCompilation(folder: folder, message: error.localizedDescription)
-        }
+        return source
     }
 }
 

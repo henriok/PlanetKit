@@ -6,6 +6,8 @@ import simd
 /// time to phase (one cycle in `displayCycleSeconds`), since real periods
 /// span hours to years and would strobe or freeze at the system clock.
 public struct StarVariability: Codable, Sendable, Equatable {
+    /// New cases may be added in minor releases; switch with `@unknown default`
+    /// or show `displayName`.
     public enum Kind: String, Codable, Sendable, CaseIterable {
         /// Classical Cepheid: sawtooth (fast rise, slow decline), radius and T_eff pulsate.
         case cepheid
@@ -270,5 +272,18 @@ public extension PlanetSystem {
     func observedStarFlux(seconds: Double, viewDirection: SIMD3<Double>) -> Double? {
         variability.map { $0.observedFlux(phase: $0.displayPhase(seconds: seconds), viewDirection: viewDirection,
                                           primaryTemperatureK: Double(starTemperatureK)) }
+    }
+}
+
+extension StarVariability.Kind {
+    /// English name for labels; covers every case, so hosts need no switch.
+    public var displayName: String {
+        switch self {
+        case .cepheid: "Cepheid"
+        case .rrLyrae: "RR Lyrae"
+        case .mira: "Mira"
+        case .semiRegular: "Semi-regular"
+        case .eclipsing: "Eclipsing binary"
+        }
     }
 }
