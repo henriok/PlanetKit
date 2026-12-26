@@ -104,10 +104,13 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     public static let defaultSeed: UInt64 = 0x5EED
 
     /// Default parameters for a FAB code.
-    /// - Parameter civilisation: When `true` (default), `population` and
-    ///   `techLevel` follow the B code, as in the editor. When `false`, the
-    ///   planet has no settlements, roads or night lights (`population = 0`);
-    ///   biology (vegetation, biomes) is unchanged.
+    /// - Parameters:
+    ///   - fab: The planet class; every other parameter follows from it.
+    ///   - seed: Picks one world of that class; the same seed gives the same world.
+    ///   - civilisation: When `true` (default), `population` and
+    ///     `techLevel` follow the B code, as in the editor. When `false`, the
+    ///     planet has no settlements, roads or night lights (`population = 0`);
+    ///     biology (vegetation, biomes) is unchanged.
     public static func preset(_ fab: FABCode, seed: UInt64 = defaultSeed, civilisation: Bool = true) -> PlanetSpec {
         var s = PlanetSpec(
             name: fab.description, fab: fab, seed: seed,

@@ -10,6 +10,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Added
+
+- A DocC API reference for `PlanetCore`, `PlanetForge` and `PlanetRender`,
+  with a getting-started article (`scripts/docs.sh`). Local CI fails on any
+  DocC warning and on any new public symbol without a doc comment; the ones
+  still missing are listed in `docs/api/undocumented.txt` (#136).
+
 ## [0.31.0] - 2026-12-26
 
 ### Added
