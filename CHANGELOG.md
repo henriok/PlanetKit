@@ -15,6 +15,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 - PlanetGen's frozen sample files (`.planet` v1, `.planetsystem` v1–v4)
   are part of the format tests, so a change that breaks files written by
   PlanetGen fails in PlanetKit's own CI (#140).
+- `docs/PLANET_FORMAT.md` has a complete version 4 example (HL Tauri), and
+  every complete JSON sample in it is decoded by the tests (#140).
 
 ### Changed
 

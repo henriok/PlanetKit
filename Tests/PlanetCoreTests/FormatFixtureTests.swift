@@ -116,4 +116,21 @@ import Testing
             #expect(again.version == version)
         }
     }
+
+    /// Every complete JSON sample in `docs/PLANET_FORMAT.md` opens (#140).
+    @Test func formatDocExamplesDecode() throws {
+        let doc = Self.dir.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("docs/PLANET_FORMAT.md")
+        let text = try String(contentsOf: doc, encoding: .utf8)
+        let blocks = text.components(separatedBy: "```json\n").dropFirst()
+            .compactMap { $0.components(separatedBy: "\n```").first }
+        var systems: Set<Int> = []
+        // Samples that shorten a body to `"spec": { }` show structure only.
+        for json in blocks where json.contains("\"format\": \"planetgen.system\"") && !json.contains("\"spec\": { }") {
+            let d = try PlanetSystemDocument.decode(Data(json.utf8))
+            systems.insert(d.version)
+        }
+        #expect(systems.count >= 3)
+        #expect(systems.contains(PlanetSystemDocument.currentVersion), "document an example of the newest version")
+    }
 }
