@@ -2,7 +2,7 @@ import Foundation
 import Metal
 import Testing
 @testable import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 
 /// #94 step 2: authored features, band palettes, ring colours and gaps
 /// shape the render; without them, output is unchanged.

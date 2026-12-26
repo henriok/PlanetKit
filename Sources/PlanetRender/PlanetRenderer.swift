@@ -24,7 +24,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public var weatherDays: Double?
     /// Cloud patches closer than this (planet radii) keep their cached clouds;
     /// moving weather fades in out to twice the distance (#62).
-    public var liveWeatherNear: Double = 0.05
+    @_spi(Diagnostics) public var liveWeatherNear: Double = 0.05
     /// Surface detail from afar (#100). `.low` also drops the per-pixel road
     /// line and per-pixel city lights on patches whose pixels are wider than
     /// ~0.8 km: faster, but roads then show only as night light strings and
@@ -52,27 +52,27 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public internal(set) var patchCount = 0
     public internal(set) var cloudPatchCount = 0
     /// Cloud patch detail relative to the ground (1 = same patches as the ground).
-    public var cloudDetailFactor: Double = 0.35
+    @_spi(Diagnostics) public var cloudDetailFactor: Double = 0.35
     /// Detail kept for patches seen edge-on, relative to face-on (1 = off).
-    public var grazingDetailFloor: Double = 0.4
+    @_spi(Diagnostics) public var grazingDetailFloor: Double = 0.4
     /// Blend each patch towards its parent's shape near the split distance (no popping).
-    public var geomorph = true
+    @_spi(Diagnostics) public var geomorph = true
     /// Profiling only: passes left out of the frame, to measure each pass's cost.
     public var skippedPasses: Set<RenderPass> = []
     /// Ground patches drawn with a coarser stand-in in the last frame.
-    public internal(set) var fallbackCount = 0
+    @_spi(Diagnostics) public internal(set) var fallbackCount = 0
     /// Sum of missing depth levels over those stand-ins.
-    public internal(set) var fallbackDepthDeficit = 0
+    @_spi(Diagnostics) public internal(set) var fallbackDepthDeficit = 0
     /// Screen-size weighted stand-ins in the last frame (lower is better).
-    public internal(set) var fallbackScreenWeight = 0.0
+    @_spi(Diagnostics) public internal(set) var fallbackScreenWeight = 0.0
     /// Render GPU time per frame of the last `simulateMove` run.
-    public internal(set) var lastMoveFrameMs: [Double] = []
+    @_spi(Diagnostics) public internal(set) var lastMoveFrameMs: [Double] = []
     /// Upper bound on patches generated per frame.
-    public var maxPatchGenerationsPerFrame: Int {
+    @_spi(Diagnostics) public var maxPatchGenerationsPerFrame: Int {
         get { cache.maxGenerationsPerFrame }
         set { cache.maxGenerationsPerFrame = newValue }
     }
-    public var onFrame: ((PlanetRenderer) -> Void)?
+    @_spi(Diagnostics) public var onFrame: ((PlanetRenderer) -> Void)?
 
     let device: MTLDevice
     let queue: MTLCommandQueue
@@ -217,7 +217,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
 
     public func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
-    public var debugSummary: String {
+    @_spi(Diagnostics) public var debugSummary: String {
         let plates = PlateBuilder.plates(for: spec)
         let cont = plates.filter { $0.centre.w > 0.5 }.count
         return "waterLevel=\(waterLevel) plates=\(plates.count) continental=\(cont) mountainScale=\(mountainScale)"

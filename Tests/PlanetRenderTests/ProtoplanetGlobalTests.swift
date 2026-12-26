@@ -2,7 +2,7 @@ import Foundation
 import Metal
 import PlanetCore
 import PlanetGen
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// Magma-ocean geography of solid protoplanets (F:N, #105).

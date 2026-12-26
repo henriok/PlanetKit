@@ -1,7 +1,7 @@
 import Foundation
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 import simd
 

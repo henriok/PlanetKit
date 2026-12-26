@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// #75 step 2: neutron star renderer smoke test and contact sheet.

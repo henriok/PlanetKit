@@ -2,7 +2,7 @@ import Foundation
 import Metal
 import QuartzCore
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 import simd
 

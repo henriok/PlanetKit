@@ -1,0 +1,72 @@
+Classify  |  enum Classify
+Classify.atmosphere(physical:radius:teq:starTeff:orbitAU:rng:)  |  static func atmosphere(physical f: Character, radius r: Double, teq: Double, starTeff: Double, orbitAU: Double, rng: inout SplitMix64) -> Character
+Classify.biology(physical:atmosphere:teq:rng:)  |  static func biology(physical f: Character, atmosphere a: Character, teq: Double, rng: inout SplitMix64) -> Character
+Classify.physical(radius:mass:teq:beyondSnow:rng:)  |  static func physical(radius r: Double, mass: Double, teq: Double, beyondSnow: Bool, rng: inout SplitMix64) -> Character
+Classify.repaired(_:)  |  static func repaired(_ code: String) -> String
+ForgedPlanet  |  struct ForgedPlanet
+ForgedPlanet.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+ForgedPlanet.axialTiltDeg  |  var axialTiltDeg: Double { get }
+ForgedPlanet.equilibriumK  |  var equilibriumK: Double
+ForgedPlanet.fab  |  var fab: String
+ForgedPlanet.facts(name:axialTiltDeg:rings:)  |  func facts(name: String, axialTiltDeg tilt: Double? = nil, rings: BodyFacts.Rings? = nil) -> BodyFacts
+ForgedPlanet.id  |  var id: String { get }
+ForgedPlanet.inclinationDeg  |  var inclinationDeg: Double
+ForgedPlanet.index  |  var index: Int
+ForgedPlanet.init(from:)  |  init(from decoder: any Decoder) throws
+ForgedPlanet.massEarth  |  var massEarth: Double
+ForgedPlanet.orbitAU  |  var orbitAU: Double
+ForgedPlanet.periodDays  |  var periodDays: Double
+ForgedPlanet.phase  |  var phase: Double
+ForgedPlanet.radiusEarth  |  var radiusEarth: Double
+ForgedPlanet.seed  |  var seed: UInt64
+ForgedSystem  |  struct ForgedSystem
+ForgedSystem.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+ForgedSystem.init(from:)  |  init(from decoder: any Decoder) throws
+ForgedSystem.planets  |  var planets: [ForgedPlanet]
+ForgedSystem.seed  |  var seed: UInt64
+ForgedSystem.starId  |  var starId: String
+ForgedSystem.version  |  var version: UInt64
+Formation  |  enum Formation
+Formation.equilibriumK(luminositySolar:orbitAU:)  |  static func equilibriumK(luminositySolar: Double, orbitAU: Double) -> Double
+Formation.snowLineAU(luminositySolar:)  |  static func snowLineAU(luminositySolar: Double) -> Double
+GalaxySimulatorLegacy  |  enum GalaxySimulatorLegacy
+GalaxySimulatorLegacy.MigrationError  |  enum MigrationError
+GalaxySimulatorLegacy.MigrationError.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+GalaxySimulatorLegacy.MigrationError.invalidFAB(body:code:)  |  case invalidFAB(body: String, code: String)
+GalaxySimulatorLegacy.MigrationError.localizedDescription  |  var localizedDescription: String { get }
+GalaxySimulatorLegacy.MigrationError.notJSON(_:)  |  case notJSON(String)
+GalaxySimulatorLegacy.MigrationError.unsupportedSchema(_:)  |  case unsupportedSchema(Int)
+GalaxySimulatorLegacy.atmosphereDensity(thickness:)  |  static func atmosphereDensity(thickness t: Float) -> Float
+GalaxySimulatorLegacy.system(from:)  |  static func system(from data: Data) throws -> PlanetSystem
+PlanetForge  |  enum PlanetForge
+PlanetForge.classify(radiusEarth:massEarth:equilibriumK:orbitAU:star:seed:)  |  static func classify(radiusEarth radius: Double, massEarth mass: Double?, equilibriumK teq: Double, orbitAU: Double, star: StarInput, seed: UInt64) -> FABCode
+PlanetForge.forge(_:version:)  |  static func forge(_ star: StarInput, version: UInt64 = planetForgeVersion) -> ForgedSystem
+SplitMix64  |  struct SplitMix64
+SplitMix64.chance(_:)  |  mutating func chance(_ p: Double) -> Bool
+SplitMix64.child(_:)  |  func child(_ index: Int) -> SplitMix64
+SplitMix64.init(_:)  |  init(_ seed: UInt64)
+SplitMix64.logRange(_:_:)  |  mutating func logRange(_ low: Double, _ high: Double) -> Double
+SplitMix64.next()  |  mutating func next() -> Double
+SplitMix64.nextUInt64()  |  mutating func nextUInt64() -> UInt64
+SplitMix64.normal(_:_:)  |  mutating func normal(_ mean: Double = 0, _ sd: Double = 1) -> Double
+SplitMix64.range(_:_:)  |  mutating func range(_ low: Double, _ high: Double) -> Double
+StarInput  |  struct StarInput
+StarInput.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarInput.Stage  |  enum Stage
+StarInput.Stage.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+StarInput.Stage.giant  |  case giant
+StarInput.Stage.mainSequence  |  case mainSequence
+StarInput.Stage.whiteDwarf  |  case whiteDwarf
+StarInput.explicitStage  |  var explicitStage: Stage?
+StarInput.id  |  var id: String
+StarInput.init(id:resolved:spectralClass:)  |  init(id: String, resolved s: ResolvedStar, spectralClass: String? = nil)
+StarInput.init(id:teffK:luminositySolar:massSolar:spectralClass:stage:)  |  init(id: String, teffK: Double, luminositySolar: Double, massSolar: Double, spectralClass: String? = nil, stage: Stage? = nil)
+StarInput.luminositySolar  |  var luminositySolar: Double
+StarInput.massSolar  |  var massSolar: Double
+StarInput.radiusSolar  |  var radiusSolar: Double { get }
+StarInput.spectralClass  |  var spectralClass: String?
+StarInput.stage  |  var stage: Stage { get }
+StarInput.teffK  |  var teffK: Double
+fnv1a(_:)  |  func fnv1a(_ text: String) -> UInt64
+planetForgeVersion  |  let planetForgeVersion: UInt64
+systemSeed(starId:version:)  |  func systemSeed(starId: String, version: UInt64 = planetForgeVersion) -> UInt64

@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// Mean chromaticity (r, g, b over their sum) of the pixels in a centred

@@ -1,6 +1,6 @@
 import Metal
 import PlanetCore
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import Testing
 import simd
 

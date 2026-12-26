@@ -1,7 +1,7 @@
 import Foundation
 import Metal
 import PlanetCore
-import PlanetRender
+@_spi(Diagnostics) import PlanetRender
 import simd
 
 /// Surface view (#4): eye-height reference shots and an orbit-to-ground

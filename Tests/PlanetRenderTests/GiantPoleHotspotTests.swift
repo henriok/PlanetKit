@@ -2,7 +2,7 @@ import Foundation
 import Metal
 import Testing
 @testable import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 
 /// #34: pole vertices of gas/ice giants hit atan2(0, 0), which is NaN under
 /// Metal fast math. The giant colour became fp16-max at the pole, and bloom

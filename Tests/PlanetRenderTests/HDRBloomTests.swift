@@ -4,7 +4,7 @@ import Metal
 import Testing
 import simd
 @testable import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 
 /// #24: shared HDR pipeline, occlusion-aware bloom, host ownership.
 @Suite @MainActor struct HDRBloomTests {

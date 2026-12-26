@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// #112: Roche flattening and von Zeipel gravity darkening.

@@ -80,7 +80,7 @@ extension PlanetRenderer {
     /// Simulates a camera move in real time: `step` is applied before each
     /// frame and frames are not held back for patch generation, as in the app.
     /// Returns per-frame (fallback patches, summed missing depth levels, screen-weighted stand-ins).
-    public func simulateMove(width: Int, height: Int, frames: Int,
+    @_spi(Diagnostics) public func simulateMove(width: Int, height: Int, frames: Int,
                              step: (inout OrbitCamera, Int) -> Void) throws -> [(Int, Int, Double)] {
         let (pass, _) = try displayTarget(width: width, height: height)
         var out: [(Int, Int, Double)] = []

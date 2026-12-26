@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Metal
 import PlanetCore
-@testable import PlanetRender
+@_spi(Diagnostics) @testable import PlanetRender
 import Testing
 
 /// Non-blocking setup (#12): opening a planet does not run the global-layer
