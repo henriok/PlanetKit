@@ -56,9 +56,9 @@ def main() -> int:
     check = "--check" in sys.argv
     graphs = ROOT / ".build" / "out" / "symbolgraph"
     now = set().union(*(undocumented(graphs, m) for m in PRODUCTS))
-    old = set(BASELINE.read_text().splitlines()) if BASELINE.exists() else set()
+    old = {l for l in BASELINE.read_text().splitlines() if l.strip()} if BASELINE.exists() else set()
     if not check:
-        BASELINE.write_text("\n".join(sorted(now)) + "\n")
+        BASELINE.write_text("".join(f"{l}\n" for l in sorted(now)))
         print(f"doc-coverage: {len(now)} undocumented symbols listed")
         return 0
     new, fixed = sorted(now - old), sorted(old - now)
