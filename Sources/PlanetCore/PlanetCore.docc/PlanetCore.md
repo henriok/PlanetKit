@@ -79,7 +79,6 @@ Every `.planet` and `.planetsystem` version stays readable.
 - ``NeutronStarSystem``
 - ``NeutronStarKind``
 - ``CloseBinary``
-- ``RocheShape``
 - ``Nebula``
 - ``ProtoplanetaryDisk``
 
