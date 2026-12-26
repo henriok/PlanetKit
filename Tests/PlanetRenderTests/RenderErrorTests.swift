@@ -39,7 +39,7 @@ import Testing
     @Test func captureWithoutPrepareWorks() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { return }
         let r = try PlanetRenderer(device: device, spec: .preset(FABCode("DAA")!, seed: 1), globalFieldResolution: 32)
-        let image = try r.captureImage(width: 32, height: 32, sampleCount: 1, maxFrames: 2)
+        let image = try r.capture(width: 32, height: 32, maxFrames: 2)
         #expect(image.width == 32)
     }
 }

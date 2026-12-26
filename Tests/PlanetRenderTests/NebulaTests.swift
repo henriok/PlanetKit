@@ -67,13 +67,13 @@ import Testing
 }
 
 extension NebulaTests {
-    /// #123: `.fast` is much cheaper and still looks like the same nebula.
+    /// #123: `.battery` is much cheaper and still looks like the same nebula.
     @MainActor @Test func fastQualityIsCheapAndClose() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { return }
         let r = try NebulaRenderer(device: device)
         r.nebula = .ring
         r.presentation = .off
-        func timed(_ q: NebulaQuality) throws -> (CGImage, Double) {
+        func timed(_ q: RenderQuality) throws -> (CGImage, Double) {
             r.quality = q
             _ = try r.capture(width: 64, height: 40)          // warm up pipelines and targets
             let t0 = Date()
@@ -81,8 +81,8 @@ extension NebulaTests {
             for _ in 0..<2 { img = try r.capture(width: 960, height: 600) }
             return (img, Date().timeIntervalSince(t0) / 3 * 1000)
         }
-        let (full, fullMs) = try timed(.full)
-        let (fast, fastMs) = try timed(.fast)
+        let (full, fullMs) = try timed(.high)
+        let (fast, fastMs) = try timed(.battery)
         #expect(r.steps == 72)
         #expect(fastMs < fullMs * 0.6, "fast \(fastMs) ms vs full \(fullMs) ms")
         let diff = ImageDiff(expected: full, actual: fast)

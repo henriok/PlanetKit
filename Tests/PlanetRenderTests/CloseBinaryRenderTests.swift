@@ -43,10 +43,10 @@ extension CloseBinaryRenderTests {
         r.presentation = .off
         r.frameSystem()
         let cycle = CloseBinary.wUMa.displayCycleSeconds
-        r.variabilityTime = 0.25 * cycle
-        let bright = try r.capture(width: 96, height: 72).image
-        r.variabilityTime = 0
-        let dim = try r.capture(width: 96, height: 72).image
+        r.time = 0.25 * cycle
+        let bright = try r.capture(width: 96, height: 72)
+        r.time = 0
+        let dim = try r.capture(width: 96, height: 72)
         #expect(luminance(bright, x: 48, y: 36) > luminance(dim, x: 48, y: 36))
     }
 }

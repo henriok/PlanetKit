@@ -38,7 +38,7 @@ private func chroma(_ img: CGImage, box: Double = 0.06) -> SIMD3<Double> {
         let s = try SystemRenderer(device: device, system: sys, mapWidth: 64)
         s.presentation = .standard
         s.camera.distance = 12; s.camera.pitch = 0
-        let sysImg = try s.capture(width: 300, height: 300).image
+        let sysImg = try s.capture(width: 300, height: 300)
         let star = try StarSurfaceRenderer(device: device)
         star.temperatureK = k
         star.camera.distanceRadii = 4.5

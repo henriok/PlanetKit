@@ -44,7 +44,7 @@ extension PlanetRenderer {
         let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
         encode(cmd: cmd, pass: scene, size: size, using: pipelines)
         try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationSamples: samples,
-                        settings: presentation, tonemap: tonemap)
+                        settings: presentation.at(quality), tonemap: tonemap)
     }
 
     /// Smoothly coarsens geometry when the GPU is over budget and refines it

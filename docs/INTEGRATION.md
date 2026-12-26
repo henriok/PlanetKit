@@ -5,6 +5,40 @@ Depend on `from: "0.29.0"`. The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
+## Renderer contract (#131, #132)
+
+Every renderer conforms to `PlanetKitRenderer`, so one integration path
+works for all eight:
+
+| Step | Call |
+|---|---|
+| Create | `try XRenderer(device:)` (planet and system also take the spec / system) |
+| `MTKView` mode | `try r.configure(view:)`; the renderer advances its own clock |
+| Host mode | `try r.prepareHost(format:)` once, then per frame `try r.encode(into:pass:size:options:)` and `r.advance(dt:)` |
+| Clock | `r.time` in display seconds (`Double`) |
+| Quality | `r.quality`: `.battery`, `.balanced`, `.high` (default, golden look), `.ultra` |
+| Look | `r.presentation` (exposure, bloom; never stored in documents) |
+| Capture | `try r.capture(width:height:)` → 8-bit sRGB `CGImage`; `capturePNG(to:width:height:)` |
+
+What each level costs, at 640×400 on an M-series Mac (capture wall time,
+`RendererContractTests.qualityLadderLowersCost`):
+
+| Renderer | battery | balanced | high | ultra |
+|---|---|---|---|---|
+| Planet | 8 ms | 10 ms | 10 ms | 13 ms |
+| System | 2 ms | 2 ms | 2 ms | 2 ms |
+| Star surface | 5 ms | 5 ms | 6 ms | 9 ms |
+| Black hole | 8 ms | 12 ms | 15 ms | 14 ms |
+| Neutron star | 17 ms | 15 ms | 17 ms | 16 ms |
+| Close binary | 8 ms | 10 ms | 13 ms | 15 ms |
+| Nebula | 10 ms | 16 ms | 30 ms | 42 ms |
+| Protoplanetary disk | 16 ms | 20 ms | 26 ms | 35 ms |
+
+Small frames are dominated by fixed cost; the ray marchers (black hole,
+nebula, disk) save most at full-screen sizes. Planets save most from
+orbit, where `.balanced` and `.battery` also drop per-pixel roads and city
+lights on far patches.
+
 ## File format at a glance
 
 | Feature | Key in `system` | File version |
@@ -45,7 +79,7 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
   `spinTimeScale`, `receivedPulse`), same view, host and capture API as
   `BlackHoleRenderer`.
 - System view: the central point flashes with `pulseIntensity` on
-  `variabilityTime`. QuickLook shows a lone neutron star as the close-up.
+  `time`. QuickLook shows a lone neutron star as the close-up.
 
 ## Comets (#115)
 
@@ -94,14 +128,14 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
 - Presets: `PlanetSystem.wUrsaeMajoris`, `.algolRoche`, `.betaLyrae`,
   `.spica`; `CloseBinary.awUMa` for an extreme contact pair.
 - `CloseBinary.lightCurve()` is computed from the shapes; the system view
-  uses it on `variabilityTime`. Close-up: `CloseBinaryRenderer`.
+  uses it on `time`. Close-up: `CloseBinaryRenderer`.
 
 ## Black holes
 
 - Render with `BlackHoleRenderer`; `system = planetSystem.blackHole`.
 - Host sky lensing: `backgroundTexture` (cube or equirectangular, linear HDR)
   and `backgroundFrame`.
-- Quality: `quality = .fast` (~8 ms at 1280×1060) for interactive views.
+- Quality: `quality = .battery` (~8 ms at 1280×1060) for interactive views.
 - Picking: `companionPosition`, `companionRadius`.
 - Companions can be eccentric or fill their Roche lobe, with a
   mass-transfer stream and a hot spot on the disk.
@@ -130,7 +164,7 @@ Details: [`PLANET_FORMAT.md`](PLANET_FORMAT.md).
 | `belt(at:viewSize:)` | — | Belt index under the cursor (check bodies first) |
 | `isInHabitableZone(at:viewSize:)` | — | Zone under the cursor (only when shown) |
 | `eclipticAU(at:viewSize:)` | — | Distance from the star under the cursor, for labels |
-| `variabilityTime`, `starState` | — | Variable-star clock (advanced by `advance(dt:)`) and current state |
+| `time`, `starState` | — | Variable-star clock (advanced by `advance(dt:)`) and current state |
 
 Data helpers in `PlanetCore`: `PlanetSystem.habitableZone`,
 `habitability(of:)` (1 conservative, 0.5 optimistic, 0 outside),

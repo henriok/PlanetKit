@@ -66,7 +66,7 @@ public enum DocumentSnapshot {
         r.camera.altitude = extent / sin(half * fill) - 1
         r.camera.yaw = 0.75
         r.camera.pitch = spec.hasRings ? 0.4 : 0.2
-        return try r.captureImage(width: width, height: height, maxFrames: purpose == .thumbnail ? 40 : 120)
+        return try r.capture(width: width, height: height, maxFrames: purpose == .thumbnail ? 40 : 120)
     }
 
     /// A star system: black holes and lone neutron stars through their
@@ -79,7 +79,7 @@ public enum DocumentSnapshot {
         if system.protoplanetaryDisk != nil, system.bodies.isEmpty {
             let r = try ProtoplanetaryDiskRenderer(device: device)
             r.apply(system)
-            r.steps = purpose == .thumbnail ? 80 : 200
+            r.quality = purpose == .thumbnail ? .battery : .high
             var p = r.presentation
             p.bloomEnabled = purpose == .preview
             r.presentation = p
@@ -88,7 +88,7 @@ public enum DocumentSnapshot {
         if let n = system.nebula, system.bodies.isEmpty {
             let r = try NebulaRenderer(device: device)
             r.nebula = n
-            r.steps = purpose == .thumbnail ? 64 : 160
+            r.quality = purpose == .thumbnail ? .battery : .high
             var p = r.presentation
             p.bloomEnabled = purpose == .preview
             r.presentation = p
@@ -122,7 +122,7 @@ public enum DocumentSnapshot {
         // that orbit inside the horizontal fov (45° vertical) of narrow frames too.
         let outer = r.camera.distance / 2.1
         r.camera.distance = max(r.camera.distance, outer * 1.15 / (tan(22.5 * Double.pi / 180) * aspect(width, height))) * 1.1
-        return try r.capture(width: width, height: height).image
+        return try r.capture(width: width, height: height)
     }
 
     private static func aspect(_ w: Int, _ h: Int) -> Double { Double(w) / Double(max(h, 1)) }
@@ -132,11 +132,11 @@ public enum DocumentSnapshot {
                               purpose: Purpose = .preview, device: MTLDevice? = nil) throws -> CGImage {
         let r = try BlackHoleRenderer(device: try device ?? defaultDevice())
         r.system = blackHole
-        r.quality = purpose == .thumbnail ? .fast : .full
+        r.quality = purpose == .thumbnail ? .battery : .high
         var p = r.presentation
         p.bloomEnabled = purpose == .preview
         r.presentation = p
-        return try r.capture(width: width, height: height).image
+        return try r.capture(width: width, height: height)
     }
 
     /// A neutron star or pulsar close-up (#75), beams frozen mid-sweep.
@@ -145,7 +145,7 @@ public enum DocumentSnapshot {
         let r = try NeutronStarRenderer(device: try device ?? defaultDevice())
         r.star = neutronStar
         r.camera.pitch = 0.25
-        r.maxSteps = purpose == .thumbnail ? 160 : 400
+        r.quality = purpose == .thumbnail ? .battery : .high
         var p = r.presentation
         p.bloomEnabled = purpose == .preview
         r.presentation = p

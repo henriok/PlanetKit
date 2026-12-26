@@ -221,7 +221,7 @@ for shot in shots where only == nil || shot.name.hasPrefix(only!) {
     if let v = ProcessInfo.processInfo.environment["TILT"].flatMap(Double.init) { renderer.camera.horizonTilt = v }
     renderer.spinSpeed = 0
     if let d = ProcessInfo.processInfo.environment["WEATHER_DAYS"].flatMap(Double.init) { renderer.weatherDays = d }
-    if ProcessInfo.processInfo.environment["SURFACE_DETAIL"] == "low" { renderer.surfaceDetail = .low }
+    if let q = ProcessInfo.processInfo.environment["QUALITY"].flatMap(RenderQuality.init(rawValue:)) { renderer.quality = q }
     if let f = ProcessInfo.processInfo.environment["GRAZING"].flatMap(Double.init) { renderer.grazingDetailFloor = f }
     if let f = ProcessInfo.processInfo.environment["CLOUD_DETAIL"].flatMap(Double.init) { renderer.cloudDetailFactor = f }
     // Debug: orientation guides and a free vertical drag (points) to look over a pole.

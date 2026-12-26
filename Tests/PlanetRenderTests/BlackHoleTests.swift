@@ -47,7 +47,7 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     guard let r = try renderer() else { return }
     r.showAccretionDisk = false
     r.camera.distanceRs = 28
-    let img = luminance(try r.capture(width: 320, height: 320).image)
+    let img = luminance(try r.capture(width: 320, height: 320))
     #expect(centreMean(img, fraction: 0.05) < 3, "centre should be inside the shadow")
     #expect(mean(img.l) > 3, "star field should be visible around the shadow")
 }
@@ -57,9 +57,9 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     guard let r = try renderer() else { return }
     r.camera.distanceRs = 28; r.camera.pitch = 0.12
     r.showAccretionDisk = true
-    let on = mean(luminance(try r.capture(width: 256, height: 160).image).l)
+    let on = mean(luminance(try r.capture(width: 256, height: 160)).l)
     r.showAccretionDisk = false
-    let off = mean(luminance(try r.capture(width: 256, height: 160).image).l)
+    let off = mean(luminance(try r.capture(width: 256, height: 160)).l)
     #expect(on > off * 1.5, "disk on \(on) should be much brighter than off \(off)")
 }
 
@@ -76,9 +76,9 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     guard let r = try renderer(.gaiaBH1Like) else { return }
     r.camera.distanceRs = 40; r.camera.pitch = 0.08
     r.placeCompanionBehindHole(offsetRadians: 0.035)
-    let with = luminance(try r.capture(width: 320, height: 200).image)
+    let with = luminance(try r.capture(width: 320, height: 200))
     r.companion?.enabled = false
-    let without = luminance(try r.capture(width: 320, height: 200).image)
+    let without = luminance(try r.capture(width: 320, height: 200))
     let newlyBright = zip(with.l, without.l).filter { $0 > 140 && $1 < 90 }.count
     #expect(newlyBright > 50, "lensed companion should add bright pixels, got \(newlyBright)")
 }
@@ -191,14 +191,14 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     guard let r = try renderer(.cygnusX1Like) else { return }
     r.camera.distanceRs = 40; r.camera.pitch = 0.2
     r.orbitTimeScale = 0
-    let full = luminance(try r.capture(width: 320, height: 200).image)
-    r.quality = .fast
+    let full = luminance(try r.capture(width: 320, height: 200))
+    r.quality = .battery
     #expect(r.sceneSize(for: CGSize(width: 320, height: 200)) == CGSize(width: 160, height: 100))
-    let fast = luminance(try r.capture(width: 320, height: 200).image)
+    let fast = luminance(try r.capture(width: 320, height: 200))
     #expect(fast.w == 320 && fast.h == 200)
     let diff = zip(full.l, fast.l).map { abs($0 - $1) }.reduce(0, +) / Double(full.l.count)
     #expect(diff < 8, "half-resolution frame should look the same, mean |Δ| = \(diff)")
-    #expect(BlackHoleQuality(renderScale: 0.01, maxSteps: 5) == BlackHoleQuality(renderScale: 0.25, maxSteps: 64))
+    #expect(r.maxSteps == 240)
 }
 
 /// #44: the system's exposure bias lowers the frame's exposure (Cygnus X-1
@@ -208,9 +208,9 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     r.camera.distanceRs = 40; r.camera.pitch = 0.2
     r.orbitTimeScale = 0
     #expect(r.exposureBiasEV == -1 && r.system.exposureBiasEV == -1)
-    let biased = mean(luminance(try r.capture(width: 200, height: 120).image).l)
+    let biased = mean(luminance(try r.capture(width: 200, height: 120)).l)
     r.exposureBiasEV = 0
-    let plain = mean(luminance(try r.capture(width: 200, height: 120).image).l)
+    let plain = mean(luminance(try r.capture(width: 200, height: 120)).l)
     #expect(biased < plain * 0.85, "−1 EV should darken: \(biased) vs \(plain)")
 }
 
@@ -235,16 +235,16 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
         }
         return t
     }
-    let stars = luminance(try r.capture(width: 200, height: 200).image)
+    let stars = luminance(try r.capture(width: 200, height: 200))
     for cube in [true, false] {
         r.backgroundTexture = uniform(cube: cube)
-        let img = luminance(try r.capture(width: 200, height: 200).image)
+        let img = luminance(try r.capture(width: 200, height: 200))
         #expect(centreMean(img, fraction: 0.05) < 3, "shadow stays black")
         #expect(img.l[5 * 200 + 5] > 60, "corner shows the uniform sky (cube \(cube))")
         #expect(mean(img.l) > mean(stars.l) * 2)
     }
     r.reset()
-    #expect(r.backgroundTexture == nil && r.quality == .full)
+    #expect(r.backgroundTexture == nil && r.quality == .high)
 }
 
 /// #45: L1 and circularisation radius match the textbook fits (Frank, King
@@ -307,9 +307,9 @@ private func centreMean(_ img: (w: Int, h: Int, l: [Double]), fraction: Double) 
     guard let r = try renderer(.rocheOverflowLike) else { return }
     r.camera.distanceRs = 45; r.camera.pitch = 0.45; r.orbitTimeScale = 0
     r.placeCompanionBehindHole(offsetRadians: 1.4)
-    let with = luminance(try r.capture(width: 320, height: 200).image)
+    let with = luminance(try r.capture(width: 320, height: 200))
     r.companion?.showMassTransferStream = false
-    let without = luminance(try r.capture(width: 320, height: 200).image)
+    let without = luminance(try r.capture(width: 320, height: 200))
     let brighter = zip(with.l, without.l).filter { $0 > $1 + 20 }.count
     #expect(brighter > 150, "stream and hot spot should add light, got \(brighter) px")
 }

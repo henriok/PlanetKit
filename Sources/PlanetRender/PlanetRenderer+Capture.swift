@@ -5,20 +5,20 @@ import Metal
 import UniformTypeIdentifiers
 
 extension PlanetRenderer {
-    /// Renders offscreen at the given size and writes a PNG. Frames are
-    /// repeated until patch generation has converged so detail is complete.
-    public func capturePNG(to url: URL, width: Int, height: Int, sampleCount: Int = 4, maxFrames: Int = 240) throws {
-        let image = try captureImage(width: width, height: height, sampleCount: sampleCount, maxFrames: maxFrames)
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-            throw RenderError.noDevice
-        }
-        CGImageDestinationAddImage(dest, image, nil)
-        CGImageDestinationFinalize(dest)
+    /// Renders offscreen until patch generation has converged, so detail is
+    /// complete (up to 240 frames), and returns the frame.
+    public func capture(width: Int, height: Int) throws -> CGImage {
+        try capture(width: width, height: height, maxFrames: 240)
     }
 
-    /// Renders until patch generation settles and returns the frame (used by
-    /// screenshots and the Quick Look extension). Call `prepareOffscreen` first.
-    public func captureImage(width: Int, height: Int, sampleCount: Int = 4, maxFrames: Int = 240) throws -> CGImage {
+    /// Writes a converged frame as PNG, rendering at most `maxFrames` frames.
+    public func capturePNG(to url: URL, width: Int, height: Int, maxFrames: Int) throws {
+        try writePNG(try capture(width: width, height: height, maxFrames: maxFrames), to: url)
+    }
+
+    /// Renders until patch generation settles or `maxFrames` frames have
+    /// been drawn, and returns the frame (screenshots, Quick Look).
+    public func capture(width: Int, height: Int, maxFrames: Int) throws -> CGImage {
         let (pass, rt) = try displayTarget(width: width, height: height)
         var stable = 0
         for _ in 0..<maxFrames {
@@ -31,35 +31,11 @@ extension PlanetRenderer {
             stable = cache.entryCount == before ? stable + 1 : 0
             if stable >= 3 { break }
         }
-        return try makeImage(texture: rt)
+        return try readImage(rt)
     }
 
-    /// Single-sample sRGB target for the tone-mapped composite (readable).
     func displayTarget(width: Int, height: Int) throws -> (MTLRenderPassDescriptor, MTLTexture) {
-        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
-        d.usage = [.renderTarget, .shaderRead]
-        d.storageMode = .shared
-        guard let rt = device.makeTexture(descriptor: d) else { throw RenderError.noDevice }
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = rt
-        // The composite blends over the destination (scene alpha = coverage), so clear to black.
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        pass.colorAttachments[0].storeAction = .store
-        return (pass, rt)
-    }
-
-    private func makeImage(texture: MTLTexture) throws -> CGImage {
-        let w = texture.width, h = texture.height
-        var bytes = [UInt8](repeating: 0, count: w * h * 4)
-        texture.getBytes(&bytes, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
-        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        guard let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue),
-              let image = ctx.makeImage() else {
-            throw RenderError.noDevice
-        }
-        return image
+        try captureTarget(device: device, width: width, height: height)
     }
 
     /// Average GPU frame time in ms for a converged view (no generation),

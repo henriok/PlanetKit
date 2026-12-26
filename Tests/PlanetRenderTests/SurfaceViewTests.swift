@@ -25,7 +25,7 @@ import Testing
     func shot(_ r: PlanetRenderer, sunAlt: Double, pitch: Double) throws -> CGImage {
         r.surface = SurfaceCamera(latitudeDeg: 20, longitudeDeg: 15, headingDeg: 90, pitchDeg: pitch)
         r.sunDirection = try #require(r.sunDirection(altitudeDeg: sunAlt, azimuthDeg: 90))
-        return try r.captureImage(width: 320, height: 200, maxFrames: 60)
+        return try r.capture(width: 320, height: 200, maxFrames: 60)
     }
 
     func pixels(_ img: CGImage) -> (w: Int, h: Int, px: [UInt8]) {
@@ -135,7 +135,7 @@ import Testing
         var lums: [Double] = []
         for h in [40_000.0, 20_000, 10_000, 5000, 2500, 1000, 500] {
             r.surface = SurfaceCamera(latitudeDeg: 20, longitudeDeg: 15, heightAboveGroundM: h, pitchDeg: -90)
-            let img = try r.captureImage(width: 160, height: 100, maxFrames: 60)
+            let img = try r.capture(width: 160, height: 100, maxFrames: 60)
             let m = band(img, 0, 1)
             lums.append(0.3 * m.r + 0.59 * m.g + 0.11 * m.b)
         }

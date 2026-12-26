@@ -16,7 +16,7 @@ import Testing
         r.skippedPasses = [.sun, .stars]
         for pitch in [1.4, -1.4, 1.5, -1.5] {
             r.camera = OrbitCamera(); r.camera.altitude = 0.48; r.camera.pitch = pitch
-            _ = try r.captureImage(width: 480, height: 300, maxFrames: 4)
+            _ = try r.capture(width: 480, height: 300, maxFrames: 4)
             let peak = try hdrPeak(r)
             #expect(peak < 20, "\(fab) pitch \(pitch): HDR peak \(peak)")
         }

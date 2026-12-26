@@ -31,7 +31,7 @@ struct CBGPUParams {
     var crossRadius2: Float = 0.64
     var orbitAngle: Float = 0
     var hotSpot = SIMD3<Float>(0, 0, 0)
-    var pad1: Float = 0
+    var stepScale: Float = 1   // ray-march density (#132)
 }
 
 /// Close-up of a close binary (#113): Roche-shaped stars, contact
@@ -46,6 +46,9 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
     public var distance = 3.6
     public var time: Double = 0
     public var orbitTimeScale: Double = 1
+    /// Ray-march density through envelopes, streams and disks (#132):
+    /// half, three quarters, the default, or 1.5× as many steps.
+    public var quality = RenderQuality.high
     public var presentation = PresentationSettings(exposureEV: -0.3, bloomIntensity: 0.4, bloomThreshold: 0.6)
 
     let device: MTLDevice
@@ -129,6 +132,7 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
         p.orbitAngle = Float(a)
         p.time = Float(time.truncatingRemainder(dividingBy: 10_000))
         p.exposure = presentation.exposureScale
+        p.stepScale = Float(quality.pick(0.5, 0.75, 1, 1.5))
         return (p, stream)
     }
 }

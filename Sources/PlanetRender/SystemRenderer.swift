@@ -111,17 +111,18 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     public var smallBodyMinPixels: Double = 1.5
     /// Strength of the habitable-zone overlay (presentation only).
     public var habitableZoneIntensity: Float = 0.05
-    /// Wall-clock seconds for variable stars (#51): one cycle per
-    /// `StarVariability.displayCycleSeconds`, independent of `yearsPerSecond`.
-    public var variabilityTime: Double = 0
+    /// Display seconds (#51, #131): drives variable stars (one cycle per
+    /// `StarVariability.displayCycleSeconds`), pulsars and flicker,
+    /// independent of `yearsPerSecond`. Orbits run on `years`.
+    public var time: Double = 0
     /// Current state of a variable star, nil for a steady one.
-    public var starState: StarVariability.State? { system.variableState(seconds: variabilityTime) }
+    public var starState: StarVariability.State? { system.variableState(seconds: time) }
     /// Star flux as this camera sees it now (#54), nil for a steady star:
     /// for an eclipsing pair the overlap of the two discs from the camera's
     /// direction, otherwise the light curve. `StarVariability.lightCurve(
     /// samples:viewDirection:primaryTemperatureK:)` gives the matching curve.
     public var observedStarFlux: Double? {
-        system.observedStarFlux(seconds: variabilityTime, viewDirection: camera.position)
+        system.observedStarFlux(seconds: time, viewDirection: camera.position)
     }
     /// Body the camera follows, or nil for the star (or a barycentre, see
     /// `focusTarget`). Setting it clears a barycentre focus.
@@ -164,6 +165,9 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     var post: PostProcessor?
     /// Exposure and bloom (#24). Presentation only; never stored in documents.
     public var presentation = PresentationSettings.standard
+    /// Cost versus quality (#132). The system view is cheap; battery and
+    /// balanced build fewer bloom levels, ultra draws like high.
+    public var quality = RenderQuality.high
     static let sceneSamples = 4
 
     func postProcessor() throws -> PostProcessor {
@@ -181,7 +185,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
         encode(cmd: cmd, pass: scene, size: size, pso: pso)
         try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationDepth: depth,
-                        destinationSamples: samples, settings: presentation, tonemap: tonemap)
+                        destinationSamples: samples, settings: presentation.at(quality), tonemap: tonemap)
     }
     public internal(set) var hostFormat: RenderTargetFormat?
     /// Host mode can leave the star billboard out.
@@ -428,7 +432,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// The `MTKView` path calls this each frame; in host mode the host does.
     public func advance(dt: Double) {
         years += dt * yearsPerSecond
-        variabilityTime += dt
+        time += dt
         spin += dt * spinPerSecond
         if focusBlend < 1 { focusBlend = min(1, focusBlend + dt * 1.5) }
         let goal = focusPosition() ?? .zero

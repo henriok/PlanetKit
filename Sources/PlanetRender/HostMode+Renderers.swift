@@ -35,7 +35,7 @@ extension PlanetRenderer {
         encode(cmd: commandBuffer, pass: scene, size: size, using: pipes)
         try post.finish(cmd: commandBuffer, destination: pass, destinationFormat: format.color,
                         destinationDepth: pass.depthAttachment.texture == nil ? .invalid : format.depth,
-                        destinationSamples: format.sampleCount, settings: presentation,
+                        destinationSamples: format.sampleCount, settings: presentation.at(quality),
                         tonemap: options.output == .planetKitTonemapped)
         commandBuffer.addCompletedHandler { [gpuTimer] cb in
             gpuTimer.record((cb.gpuEndTime - cb.gpuStartTime) * 1000)

@@ -10,14 +10,6 @@ BlackHoleCamera.zoom(_:)  |  mutating func zoom(_ factor: Double)
 BlackHoleCompanionConfig  |  typealias BlackHoleCompanionConfig = BlackHoleCompanion
 BlackHolePhysics  |  enum BlackHolePhysics
 BlackHolePhysics.schwarzschildRadiusKm(massSolar:)  |  static func schwarzschildRadiusKm(massSolar: Double) -> Double
-BlackHoleQuality  |  struct BlackHoleQuality
-BlackHoleQuality.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
-BlackHoleQuality.balanced  |  static let balanced: BlackHoleQuality
-BlackHoleQuality.fast  |  static let fast: BlackHoleQuality
-BlackHoleQuality.full  |  static let full: BlackHoleQuality
-BlackHoleQuality.init(renderScale:maxSteps:)  |  init(renderScale: Double = 1, maxSteps: Int = 400)
-BlackHoleQuality.maxSteps  |  var maxSteps: Int
-BlackHoleQuality.renderScale  |  var renderScale: Double
 BlackHoleRenderer  |  @MainActor final class BlackHoleRenderer
 BlackHoleRenderer.advance(dt:)  |  @MainActor func advance(dt: Double)
 BlackHoleRenderer.backgroundFrame  |  @MainActor var backgroundFrame: simd_quatf
@@ -25,7 +17,7 @@ BlackHoleRenderer.backgroundIntensity  |  @MainActor var backgroundIntensity: Fl
 BlackHoleRenderer.backgroundTexture  |  @MainActor var backgroundTexture: MTLTexture?
 BlackHoleRenderer.camera  |  @MainActor var camera: BlackHoleCamera
 BlackHoleRenderer.cameraMatrices(size:)  |  @MainActor func cameraMatrices(size: CGSize) -> CameraMatrices
-BlackHoleRenderer.capture(width:height:frames:)  |  @MainActor func capture(width: Int, height: Int, frames: Int = 1) throws -> (image: CGImage, gpuMs: Double)
+BlackHoleRenderer.capture(width:height:)  |  @MainActor func capture(width: Int, height: Int) throws -> CGImage
 BlackHoleRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int) throws
 BlackHoleRenderer.companion  |  @MainActor var companion: BlackHoleCompanion?
 BlackHoleRenderer.companionPosition  |  @MainActor var companionPosition: SIMD3<Double>? { get }
@@ -35,6 +27,7 @@ BlackHoleRenderer.diskInclinationDeg  |  @MainActor var diskInclinationDeg: Floa
 BlackHoleRenderer.diskInnerRs  |  @MainActor var diskInnerRs: Float
 BlackHoleRenderer.diskOuterRs  |  @MainActor var diskOuterRs: Float
 BlackHoleRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
+BlackHoleRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 BlackHoleRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 BlackHoleRenderer.exposureBiasEV  |  @MainActor var exposureBiasEV: Float
 BlackHoleRenderer.fps  |  @MainActor var fps: Double { get }
@@ -45,16 +38,17 @@ BlackHoleRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView
 BlackHoleRenderer.orbitTime  |  @MainActor var orbitTime: Double
 BlackHoleRenderer.orbitTimeScale  |  @MainActor var orbitTimeScale: Double
 BlackHoleRenderer.placeCompanionBehindHole(offsetRadians:)  |  @MainActor func placeCompanionBehindHole(offsetRadians: Double = 0)
+BlackHoleRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 BlackHoleRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 BlackHoleRenderer.presentation  |  @MainActor var presentation: PresentationSettings
-BlackHoleRenderer.quality  |  @MainActor var quality: BlackHoleQuality
+BlackHoleRenderer.quality  |  @MainActor var quality: RenderQuality
 BlackHoleRenderer.reset()  |  @MainActor func reset()
 BlackHoleRenderer.schwarzschildRadius  |  @MainActor var schwarzschildRadius: Float
 BlackHoleRenderer.showAccretionDisk  |  @MainActor var showAccretionDisk: Bool
 BlackHoleRenderer.spin  |  @MainActor var spin: Float
 BlackHoleRenderer.syncRadiusToMass(kmPerSceneUnit:)  |  @MainActor func syncRadiusToMass(kmPerSceneUnit: Double = 1e6)
 BlackHoleRenderer.system  |  @MainActor var system: BlackHoleSystem { get set }
-BlackHoleRenderer.time  |  @MainActor var time: Float
+BlackHoleRenderer.time  |  @MainActor var time: Double
 BlackHoleSystemPreset  |  enum BlackHoleSystemPreset
 BlackHoleSystemPreset.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 BlackHoleSystemPreset.apply(to:)  |  @MainActor func apply(to renderer: BlackHoleRenderer)
@@ -84,14 +78,17 @@ CloseBinaryRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(
 CloseBinaryRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
 CloseBinaryRenderer.distance  |  @MainActor var distance: Double
 CloseBinaryRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
+CloseBinaryRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 CloseBinaryRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 CloseBinaryRenderer.init(device:)  |  @MainActor init(device: MTLDevice) throws
 CloseBinaryRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize)
 CloseBinaryRenderer.orbitTimeScale  |  @MainActor var orbitTimeScale: Double
 CloseBinaryRenderer.phase  |  @MainActor var phase: Double { get }
 CloseBinaryRenderer.pitch  |  @MainActor var pitch: Double
+CloseBinaryRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 CloseBinaryRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 CloseBinaryRenderer.presentation  |  @MainActor var presentation: PresentationSettings
+CloseBinaryRenderer.quality  |  @MainActor var quality: RenderQuality
 CloseBinaryRenderer.time  |  @MainActor var time: Double
 CloseBinaryRenderer.yaw  |  @MainActor var yaw: Double
 DocumentSnapshot  |  @MainActor enum DocumentSnapshot
@@ -136,14 +133,6 @@ HostFrameOptions.hostToOrbitFrame  |  var hostToOrbitFrame: simd_quatd
 HostFrameOptions.init(drawStars:drawSun:skyTransmittance:hostToOrbitFrame:output:)  |  init(drawStars: Bool = false, drawSun: Bool = true, skyTransmittance: Bool = true, hostToOrbitFrame: simd_quatd = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1), output: HDROutput = .planetKitTonemapped)
 HostFrameOptions.output  |  var output: HDROutput
 HostFrameOptions.skyTransmittance  |  var skyTransmittance: Bool
-NebulaQuality  |  struct NebulaQuality
-NebulaQuality.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
-NebulaQuality.balanced  |  static let balanced: NebulaQuality
-NebulaQuality.fast  |  static let fast: NebulaQuality
-NebulaQuality.full  |  static let full: NebulaQuality
-NebulaQuality.init(renderScale:steps:)  |  init(renderScale: Double = 1, steps: Int = 160)
-NebulaQuality.renderScale  |  var renderScale: Double
-NebulaQuality.steps  |  var steps: Int
 NebulaRenderer  |  @MainActor final class NebulaRenderer
 NebulaRenderer.advance(dt:)  |  @MainActor func advance(dt: Double)
 NebulaRenderer.apply(_:)  |  @MainActor func apply(_ system: PlanetSystem)
@@ -152,15 +141,16 @@ NebulaRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to ur
 NebulaRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
 NebulaRenderer.distance  |  @MainActor var distance: Double
 NebulaRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
+NebulaRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 NebulaRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 NebulaRenderer.init(device:)  |  @MainActor init(device: MTLDevice) throws
 NebulaRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize)
 NebulaRenderer.nebula  |  @MainActor var nebula: Nebula
 NebulaRenderer.pitch  |  @MainActor var pitch: Double
+NebulaRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 NebulaRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 NebulaRenderer.presentation  |  @MainActor var presentation: PresentationSettings
-NebulaRenderer.quality  |  @MainActor var quality: NebulaQuality { get set }
-NebulaRenderer.steps  |  @MainActor var steps: Int
+NebulaRenderer.quality  |  @MainActor var quality: RenderQuality
 NebulaRenderer.time  |  @MainActor var time: Double
 NebulaRenderer.yaw  |  @MainActor var yaw: Double
 NeutronStarCamera  |  struct NeutronStarCamera
@@ -180,13 +170,15 @@ NeutronStarRenderer.capture(width:height:)  |  @MainActor func capture(width: In
 NeutronStarRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int) throws
 NeutronStarRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
 NeutronStarRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
+NeutronStarRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 NeutronStarRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 NeutronStarRenderer.fps  |  @MainActor var fps: Double { get }
 NeutronStarRenderer.init(device:)  |  @MainActor init(device: MTLDevice) throws
-NeutronStarRenderer.maxSteps  |  @MainActor var maxSteps: Int
 NeutronStarRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize)
+NeutronStarRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 NeutronStarRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 NeutronStarRenderer.presentation  |  @MainActor var presentation: PresentationSettings
+NeutronStarRenderer.quality  |  @MainActor var quality: RenderQuality
 NeutronStarRenderer.receivedPulse  |  @MainActor var receivedPulse: Double { get }
 NeutronStarRenderer.spinPhase  |  @MainActor var spinPhase: Double { get }
 NeutronStarRenderer.spinTimeScale  |  @MainActor var spinTimeScale: Double
@@ -204,6 +196,18 @@ OrbitCamera.position  |  var position: SIMD3<Double> { get }
 OrbitCamera.resetOrientation()  |  mutating func resetOrientation()
 OrbitCamera.up  |  var up: SIMD3<Double> { get }
 OrbitCamera.yaw  |  var yaw: Double
+PlanetKitRenderer  |  @MainActor protocol PlanetKitRenderer : MTKViewDelegate
+PlanetKitRenderer.advance(dt:)  |  @MainActor func advance(dt: Double)
+PlanetKitRenderer.capture(width:height:)  |  @MainActor func capture(width: Int, height: Int) throws -> CGImage
+PlanetKitRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int) throws
+PlanetKitRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
+PlanetKitRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
+PlanetKitRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions) throws
+PlanetKitRenderer.prepareHost()  |  @MainActor func prepareHost() throws
+PlanetKitRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat) throws
+PlanetKitRenderer.presentation  |  @MainActor var presentation: PresentationSettings { get set }
+PlanetKitRenderer.quality  |  @MainActor var quality: RenderQuality { get set }
+PlanetKitRenderer.time  |  @MainActor var time: Double { get set }
 PlanetRenderer  |  @MainActor final class PlanetRenderer
 PlanetRenderer.adaptiveDetail  |  @MainActor var adaptiveDetail: Bool
 PlanetRenderer.advance(dt:)  |  @MainActor func advance(dt: Double)
@@ -211,12 +215,15 @@ PlanetRenderer.albedoMap(width:height:)  |  @MainActor func albedoMap(width: Int
 PlanetRenderer.benchmark(width:height:frames:)  |  @MainActor func benchmark(width: Int, height: Int, frames: Int) throws -> Double
 PlanetRenderer.camera  |  @MainActor var camera: OrbitCamera
 PlanetRenderer.cameraMatrices(size:)  |  @MainActor func cameraMatrices(size: CGSize) -> CameraMatrices
-PlanetRenderer.captureImage(width:height:sampleCount:maxFrames:)  |  @MainActor func captureImage(width: Int, height: Int, sampleCount: Int = 4, maxFrames: Int = 240) throws -> CGImage
-PlanetRenderer.capturePNG(to:width:height:sampleCount:maxFrames:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int, sampleCount: Int = 4, maxFrames: Int = 240) throws
+PlanetRenderer.capture(width:height:)  |  @MainActor func capture(width: Int, height: Int) throws -> CGImage
+PlanetRenderer.capture(width:height:maxFrames:)  |  @MainActor func capture(width: Int, height: Int, maxFrames: Int) throws -> CGImage
+PlanetRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int) throws
+PlanetRenderer.capturePNG(to:width:height:maxFrames:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int, maxFrames: Int) throws
 PlanetRenderer.cloudPatchCount  |  @MainActor var cloudPatchCount: Int { get }
 PlanetRenderer.computeGlobalFields(n:)  |  @MainActor func computeGlobalFields(n: Int = 192) -> GlobalFields
 PlanetRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
 PlanetRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
+PlanetRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 PlanetRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 PlanetRenderer.fps  |  @MainActor var fps: Double { get }
 PlanetRenderer.geoCoordinate(below:)  |  @MainActor func geoCoordinate(below camera: OrbitCamera) -> GeoCoordinate
@@ -234,11 +241,12 @@ PlanetRenderer.isGlobalLayerPending  |  @MainActor var isGlobalLayerPending: Boo
 PlanetRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize)
 PlanetRenderer.onGlobalLayerReady  |  @MainActor var onGlobalLayerReady: ((PlanetRenderer) -> Void)?
 PlanetRenderer.patchCount  |  @MainActor var patchCount: Int { get }
-PlanetRenderer.pixelsPerCell  |  @MainActor var pixelsPerCell: Double
 PlanetRenderer.planetToWorld  |  @MainActor var planetToWorld: simd_double3x3 { get }
+PlanetRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 PlanetRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 PlanetRenderer.prepareOffscreen(sampleCount:)  |  @MainActor func prepareOffscreen(sampleCount: Int = 4) throws
 PlanetRenderer.presentation  |  @MainActor var presentation: PresentationSettings
+PlanetRenderer.quality  |  @MainActor var quality: RenderQuality { get set }
 PlanetRenderer.qualityScale  |  @MainActor var qualityScale: Double { get }
 PlanetRenderer.seaLevel  |  @MainActor var seaLevel: Float { get }
 PlanetRenderer.showGuides  |  @MainActor var showGuides: Bool
@@ -251,7 +259,6 @@ PlanetRenderer.sunDirection  |  @MainActor var sunDirection: SIMD3<Double>
 PlanetRenderer.sunDirection(altitudeDeg:azimuthDeg:)  |  @MainActor func sunDirection(altitudeDeg: Double, azimuthDeg: Double) -> SIMD3<Double>?
 PlanetRenderer.surface  |  @MainActor var surface: SurfaceCamera?
 PlanetRenderer.surfaceCamera(below:)  |  @MainActor func surfaceCamera(below orbit: OrbitCamera) -> SurfaceCamera
-PlanetRenderer.surfaceDetail  |  @MainActor var surfaceDetail: SurfaceDetail
 PlanetRenderer.terrainHeights(at:octaves:)  |  @MainActor func terrainHeights(at dirs: [SIMD3<Float>], octaves: Int) -> [Float]
 PlanetRenderer.time  |  @MainActor var time: Double
 PlanetRenderer.weatherDays  |  @MainActor var weatherDays: Double?
@@ -309,14 +316,16 @@ ProtoplanetaryDiskRenderer.configure(view:)  |  @MainActor func configure(view: 
 ProtoplanetaryDiskRenderer.disk  |  @MainActor var disk: ProtoplanetaryDisk
 ProtoplanetaryDiskRenderer.distance  |  @MainActor var distance: Double
 ProtoplanetaryDiskRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
+ProtoplanetaryDiskRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 ProtoplanetaryDiskRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 ProtoplanetaryDiskRenderer.init(device:)  |  @MainActor init(device: MTLDevice) throws
 ProtoplanetaryDiskRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize)
 ProtoplanetaryDiskRenderer.pitch  |  @MainActor var pitch: Double
+ProtoplanetaryDiskRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 ProtoplanetaryDiskRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 ProtoplanetaryDiskRenderer.presentation  |  @MainActor var presentation: PresentationSettings
+ProtoplanetaryDiskRenderer.quality  |  @MainActor var quality: RenderQuality
 ProtoplanetaryDiskRenderer.starTemperatureK  |  @MainActor var starTemperatureK: Float
-ProtoplanetaryDiskRenderer.steps  |  @MainActor var steps: Int
 ProtoplanetaryDiskRenderer.time  |  @MainActor var time: Double
 ProtoplanetaryDiskRenderer.yaw  |  @MainActor var yaw: Double
 RenderError  |  enum RenderError
@@ -338,6 +347,23 @@ RenderPass.rings  |  case rings
 RenderPass.stars  |  case stars
 RenderPass.sun  |  case sun
 RenderPass.surface  |  case surface
+RenderQuality  |  enum RenderQuality
+RenderQuality.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderQuality....(_:)  |  static func ... (maximum: Self) -> PartialRangeThrough<Self>
+RenderQuality....(_:)  |  static func ... (minimum: Self) -> PartialRangeFrom<Self>
+RenderQuality....(_:_:)  |  static func ... (minimum: Self, maximum: Self) -> ClosedRange<Self>
+RenderQuality...<(_:)  |  static func ..< (maximum: Self) -> PartialRangeUpTo<Self>
+RenderQuality...<(_:_:)  |  static func ..< (minimum: Self, maximum: Self) -> Range<Self>
+RenderQuality.<(_:_:)  |  static func < (a: RenderQuality, b: RenderQuality) -> Bool
+RenderQuality.<=(_:_:)  |  static func <= (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderQuality.>(_:_:)  |  static func > (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderQuality.>=(_:_:)  |  static func >= (lhs: borrowing Self, rhs: borrowing Self) -> Bool
+RenderQuality.balanced  |  case balanced
+RenderQuality.battery  |  case battery
+RenderQuality.hash(into:)  |  func hash(into hasher: inout Hasher)
+RenderQuality.high  |  case high
+RenderQuality.init(rawValue:)  |  init?(rawValue: String)
+RenderQuality.ultra  |  case ultra
 RenderTargetFormat  |  struct RenderTargetFormat
 RenderTargetFormat.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
 RenderTargetFormat.color  |  var color: MTLPixelFormat
@@ -380,12 +406,15 @@ StarSurfaceRenderer.capture(width:height:)  |  @MainActor func capture(width: In
 StarSurfaceRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int) throws
 StarSurfaceRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
 StarSurfaceRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
+StarSurfaceRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 StarSurfaceRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 StarSurfaceRenderer.fps  |  @MainActor var fps: Double { get }
 StarSurfaceRenderer.init(device:)  |  @MainActor init(device: MTLDevice) throws
 StarSurfaceRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize)
+StarSurfaceRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 StarSurfaceRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 StarSurfaceRenderer.presentation  |  @MainActor var presentation: PresentationSettings
+StarSurfaceRenderer.quality  |  @MainActor var quality: RenderQuality
 StarSurfaceRenderer.rotationTimeScale  |  @MainActor var rotationTimeScale: Double
 StarSurfaceRenderer.starState  |  @MainActor var starState: StarVariability.State? { get }
 StarSurfaceRenderer.style  |  @MainActor var style: StarRenderStyle
@@ -417,12 +446,6 @@ SurfaceCamera.init(latitudeDeg:longitudeDeg:heightAboveGroundM:headingDeg:pitchD
 SurfaceCamera.pitchDeg  |  var pitchDeg: Double
 SurfaceCamera.skyWeight(heightAboveGroundM:)  |  static func skyWeight(heightAboveGroundM h: Double) -> Double
 SurfaceCamera.transition(from:to:t:)  |  static func transition(from start: SurfaceCamera, to end: SurfaceCamera, t: Double) -> SurfaceCamera
-SurfaceDetail  |  enum SurfaceDetail
-SurfaceDetail.!=(_:_:)  |  static func != (lhs: borrowing Self, rhs: borrowing Self) -> Bool
-SurfaceDetail.full  |  case full
-SurfaceDetail.hash(into:)  |  func hash(into hasher: inout Hasher)
-SurfaceDetail.init(rawValue:)  |  init?(rawValue: String)
-SurfaceDetail.low  |  case low
 SystemCamera  |  struct SystemCamera
 SystemCamera.distance  |  var distance: Double
 SystemCamera.drag(dx:dy:)  |  mutating func drag(dx: Double, dy: Double)
@@ -444,11 +467,12 @@ SystemRenderer.body(at:viewSize:)  |  @MainActor func body(at point: CGPoint, vi
 SystemRenderer.buildMs  |  @MainActor var buildMs: Double { get }
 SystemRenderer.camera  |  @MainActor var camera: SystemCamera
 SystemRenderer.cameraMatrices(size:)  |  @MainActor func cameraMatrices(size: CGSize) -> CameraMatrices
-SystemRenderer.capture(width:height:frames:)  |  @MainActor func capture(width: Int, height: Int, frames: Int = 1) throws -> (image: CGImage, gpuMs: Double)
+SystemRenderer.capture(width:height:)  |  @MainActor func capture(width: Int, height: Int) throws -> CGImage
 SystemRenderer.capturePNG(to:width:height:)  |  @MainActor func capturePNG(to url: URL, width: Int, height: Int) throws
 SystemRenderer.configure(view:)  |  @MainActor func configure(view: MTKView) throws
 SystemRenderer.draw(in:)  |  @MainActor func draw(in view: MTKView)
 SystemRenderer.eclipticAU(at:viewSize:)  |  @MainActor func eclipticAU(at point: CGPoint, viewSize: CGSize) -> Double?
+SystemRenderer.encode(into:pass:size:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws
 SystemRenderer.encode(into:pass:size:options:)  |  @MainActor func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, options: HostFrameOptions = HostFrameOptions()) throws
 SystemRenderer.focus  |  @MainActor var focus: Int? { get set }
 SystemRenderer.focus(on:distance:)  |  @MainActor func focus(on index: Int?, distance: Double? = nil)
@@ -466,8 +490,10 @@ SystemRenderer.loadSystem(_:options:optionsForBody:cached:built:)  |  @MainActor
 SystemRenderer.mtkView(_:drawableSizeWillChange:)  |  @MainActor func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize)
 SystemRenderer.observedStarFlux  |  @MainActor var observedStarFlux: Double? { get }
 SystemRenderer.position(ofBody:)  |  @MainActor func position(ofBody index: Int) -> SIMD3<Double>?
+SystemRenderer.prepareHost()  |  @MainActor func prepareHost() throws
 SystemRenderer.prepareHost(format:)  |  @MainActor func prepareHost(format: RenderTargetFormat = .standard) throws
 SystemRenderer.presentation  |  @MainActor var presentation: PresentationSettings
+SystemRenderer.quality  |  @MainActor var quality: RenderQuality
 SystemRenderer.setSummaries(_:)  |  @MainActor func setSummaries(_ list: [PlanetSummary]) throws
 SystemRenderer.setSummary(_:at:)  |  @discardableResult @MainActor func setSummary(_ summary: PlanetSummary, at index: Int) -> Bool
 SystemRenderer.setSystem(_:mapWidth:)  |  @MainActor func setSystem(_ s: PlanetSystem, mapWidth: Int = 512) throws
@@ -484,6 +510,6 @@ SystemRenderer.summaries  |  @MainActor var summaries: [PlanetSummary] { get }
 SystemRenderer.summaryFieldResolution  |  @MainActor static let summaryFieldResolution: Int
 SystemRenderer.sunDirection(forBody:)  |  @MainActor func sunDirection(forBody index: Int) -> SIMD3<Double>
 SystemRenderer.system  |  @MainActor var system: PlanetSystem { get set }
-SystemRenderer.variabilityTime  |  @MainActor var variabilityTime: Double
+SystemRenderer.time  |  @MainActor var time: Double
 SystemRenderer.years  |  @MainActor var years: Double
 SystemRenderer.yearsPerSecond  |  @MainActor var yearsPerSecond: Double

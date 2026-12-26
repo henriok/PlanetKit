@@ -236,7 +236,7 @@ fragment float4 bhFragment(BHOut in [[stage_in]], constant BHParams &P [[buffer(
     float3 acc = float3(0);
     float trans = 1.0;
     const float tMax = 800.0 * Rs;
-    const int maxSteps = clamp(P.maxSteps, 16, 400);
+    const int maxSteps = clamp(P.maxSteps, 16, 600);
     // Bounding sphere of the companion (the Roche teardrop stays inside 1.6 R).
     float compBound = compR * 1.6;
     // Null geodesics in Schwarzschild can be integrated in flat 3D space with

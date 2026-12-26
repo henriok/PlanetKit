@@ -39,9 +39,9 @@ import simd
         let (w, h) = (640, 400)
         let centre = CGPoint(x: w / 2, y: h / 2)
         r.presentation = .off
-        let off = try r.capture(width: w, height: h).image
+        let off = try r.capture(width: w, height: h)
         r.presentation = .standard
-        let on = try r.capture(width: w, height: h).image
+        let on = try r.capture(width: w, height: h)
         // Ring well outside the drawn halo: bloom adds light there.
         let ring = CGPoint(x: centre.x + 110, y: centre.y)
         #expect(Self.luminance(on, around: ring, radius: 6) > Self.luminance(off, around: ring, radius: 6) + 1)
@@ -67,7 +67,7 @@ import simd
             r.camera.distance = simd_length(p) + 2.5
             r.camera.target = .zero
             r.presentation = .standard
-            return try r.capture(width: w, height: h).image
+            return try r.capture(width: w, height: h)
         }
         let open = try frame(blocked: false), shut = try frame(blocked: true)
         let mid = CGPoint(x: w / 2, y: h / 2)
@@ -81,9 +81,9 @@ import simd
     @Test func exposureScalesTheImage() throws {
         guard let r = try starOnly() else { return }
         r.presentation = PresentationSettings(exposureEV: -3, bloomEnabled: false)
-        let dark = try r.capture(width: 320, height: 200).image
+        let dark = try r.capture(width: 320, height: 200)
         r.presentation = PresentationSettings(exposureEV: 0, bloomEnabled: false)
-        let ref = try r.capture(width: 320, height: 200).image
+        let ref = try r.capture(width: 320, height: 200)
         let p = CGPoint(x: 160 + 30, y: 100)
         #expect(Self.luminance(dark, around: p, radius: 3) < Self.luminance(ref, around: p, radius: 3))
     }
@@ -118,7 +118,7 @@ import simd
     @Test func offModeIsDeterministic() throws {
         guard let r = try starOnly() else { return }
         r.presentation = .off
-        let a = try r.capture(width: 160, height: 100).image, b = try r.capture(width: 160, height: 100).image
+        let a = try r.capture(width: 160, height: 100), b = try r.capture(width: 160, height: 100)
         #expect(a.dataProvider?.data == b.dataProvider?.data)
     }
 

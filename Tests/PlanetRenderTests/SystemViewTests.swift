@@ -27,7 +27,7 @@ import simd
 @Test @MainActor func systemViewRendersSol() throws {
     guard let device = MTLCreateSystemDefaultDevice() else { return }
     let r = try SystemRenderer(device: device, system: .sol, mapWidth: 256)
-    let out = try r.capture(width: 1280, height: 800, frames: 10)
+    let out = try r.captureTimed(width: 1280, height: 800, frames: 10)
     print("Sol: build \(Int(r.buildMs)) ms, GPU \(out.gpuMs) ms/frame")
     if let dir = ProcessInfo.processInfo.environment["PLANGEN3_SHOTS"] {
         try r.capturePNG(to: URL(fileURLWithPath: dir).appendingPathComponent("system-sol.png"), width: 1280, height: 800)

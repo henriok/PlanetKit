@@ -40,7 +40,9 @@ public final class ProtoplanetaryDiskRenderer: NSObject, MTKViewDelegate {
     /// Camera distance in outer radii.
     public var distance = 2.6
     public var time: Double = 0
-    public var steps = 200
+    /// Samples per ray (#132): 96, 150, 200 (default) or 300.
+    public var quality = RenderQuality.high
+    var steps: Int { quality.pick(96, 150, 200, 300) }
     public var presentation = PresentationSettings(exposureEV: 0, bloomIntensity: 0.3, bloomThreshold: 0.8)
 
     let device: MTLDevice

@@ -38,7 +38,7 @@ private func meanColor(_ image: CGImage, x: ClosedRange<Double>, y: ClosedRange<
         r.sunDirection = SIMD3(0.6, 0.25, 1)   // day side faces the camera
         r.camera.yaw = .pi / 2; r.camera.pitch = 0.1; r.camera.altitude = 1.6
         try r.prepareOffscreen()
-        let img = try r.captureImage(width: 256, height: 256, maxFrames: 20)
+        let img = try r.capture(width: 256, height: 256, maxFrames: 20)
         return meanColor(img, x: 0.4...0.6, y: 0.4...0.6)
     }
     let sun = try shot(base)

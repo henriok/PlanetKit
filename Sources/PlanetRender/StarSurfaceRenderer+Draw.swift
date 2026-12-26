@@ -67,7 +67,8 @@ extension StarSurfaceRenderer {
         p.coronaGain = surface.convective ? Float(0.6 + 0.8 * surface.activity) : 0.3
         // Granulation fades out when the cells get smaller than a pixel: at
         // ~40 star radii a 1000-px view shows only spots and limb darkening.
-        p.detail = Float(min(max((40 * max(1, surface.granulationScale / 4) - camera.distanceRadii) / 30, 0), 1))
+        let reach = quality.pick(0.5, 0.75, 1, 1.5)
+        p.detail = Float(min(max((40 * reach * max(1, surface.granulationScale / 4) - camera.distanceRadii) / (30 * reach), 0), 1))
         switch style {
         case .realistic: p.cinematic = 0
         case .cinematic: p.cinematic = 1
@@ -105,7 +106,7 @@ extension StarSurfaceRenderer {
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
         try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationDepth: depth,
-                        destinationSamples: samples, settings: presentation, tonemap: tonemap)
+                        destinationSamples: samples, settings: presentation.at(quality), tonemap: tonemap)
     }
 
     public func configure(view: MTKView) throws {
@@ -152,34 +153,10 @@ extension StarSurfaceRenderer {
 
     /// Offscreen capture (tests, `planet-shots`).
     public func capture(width: Int, height: Int) throws -> CGImage {
-        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
-        d.usage = [.renderTarget]
-        d.storageMode = .shared
-        guard let rt = device.makeTexture(descriptor: d), let cmd = queue.makeCommandBuffer() else { throw RenderError.noDevice }
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = rt
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .store
-        try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
-                      size: CGSize(width: width, height: height), tonemap: true)
-        cmd.commit()
-        cmd.waitUntilCompleted()
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        rt.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
-        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        guard let ctx = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info.rawValue),
-              let image = ctx.makeImage() else { throw RenderError.noDevice }
-        return image
-    }
-
-    public func capturePNG(to url: URL, width: Int, height: Int) throws {
-        let image = try capture(width: width, height: height)
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-            throw RenderError.noDevice
-        }
-        CGImageDestinationAddImage(dest, image, nil)
-        CGImageDestinationFinalize(dest)
+        try captureFrames(device: device, queue: queue, width: width, height: height) { cmd, pass in
+            try encodeHDR(cmd: cmd, destination: pass, format: .bgra8Unorm_srgb, samples: 1,
+                          size: CGSize(width: width, height: height), tonemap: true)
+        }.0
     }
 }
 
