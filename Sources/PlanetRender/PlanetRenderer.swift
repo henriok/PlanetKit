@@ -41,9 +41,9 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     /// Geometry density: target on-screen size of one grid cell in pixels. Follows `quality`.
     @_spi(Diagnostics) public var pixelsPerCell: Double = 3.0
     /// Adaptive multiplier on pixelsPerCell (1 = full detail) driven by GPU time.
-    public internal(set) var qualityScale: Double = 1.0
+    @_spi(Diagnostics) public internal(set) var qualityScale: Double = 1.0
     /// GPU frame budget in ms for the adaptive detail controller (60 fps).
-    public var gpuBudgetMs: Double = 14.0
+    @_spi(Diagnostics) public var gpuBudgetMs: Double = 14.0
     /// Lowers geometry detail when a frame exceeds `gpuBudgetMs` (own view only).
     public var adaptiveDetail = true
     /// Draws the equator ring and the spin axis.
@@ -61,7 +61,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     /// Terrain patches drawn in the last frame.
     public internal(set) var patchCount = 0
     /// Cloud patches drawn in the last frame.
-    public internal(set) var cloudPatchCount = 0
+    @_spi(Diagnostics) public internal(set) var cloudPatchCount = 0
     /// Cloud patch detail relative to the ground (1 = same patches as the ground).
     @_spi(Diagnostics) public var cloudDetailFactor: Double = 0.35
     /// Detail kept for patches seen edge-on, relative to face-on (1 = off).

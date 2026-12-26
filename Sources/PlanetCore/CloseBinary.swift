@@ -70,7 +70,7 @@ public struct CloseBinary: Codable, Sendable, Hashable {
 public extension CloseBinary {
     /// Dimensionless Roche potential (Kopal): Ω = 1/r₁ + q(1/r₂ − x) + ½(1+q)(x²+y²).
     /// Larger Ω is deeper inside a star.
-    func potential(_ p: SIMD3<Double>) -> Double {
+    package func potential(_ p: SIMD3<Double>) -> Double {
         let q = massRatio
         let r1 = max(simd_length(p), 1e-9)
         let r2 = max(simd_length(p - SIMD3(1, 0, 0)), 1e-9)
@@ -78,7 +78,7 @@ public extension CloseBinary {
     }
 
     /// ∇Ω; its length is the local effective gravity (for gravity darkening).
-    func potentialGradient(_ p: SIMD3<Double>) -> SIMD3<Double> {
+    package func potentialGradient(_ p: SIMD3<Double>) -> SIMD3<Double> {
         let q = massRatio
         let d1 = p, d2 = p - SIMD3(1, 0, 0)
         let r1 = max(simd_length(d1), 1e-9), r2 = max(simd_length(d2), 1e-9)
@@ -90,7 +90,7 @@ public extension CloseBinary {
 
     /// x of a Lagrange point on the axis: L1 between the stars, L2 behind
     /// the secondary, L3 behind the primary. Bisection on ∂Ω/∂x.
-    func lagrangeX(_ point: Int) -> Double {
+    package func lagrangeX(_ point: Int) -> Double {
         let (lo0, hi0): (Double, Double) = point == 1 ? (1e-4, 1 - 1e-4) : point == 2 ? (1 + 1e-4, 3) : (-3, -1e-4)
         var lo = lo0, hi = hi0
         func f(_ x: Double) -> Double { potentialGradient(SIMD3(x, 0, 0)).x }
@@ -103,17 +103,17 @@ public extension CloseBinary {
     }
 
     /// Ω at L1 (the critical Roche lobe) and at L2 (the outer contact limit).
-    var potentialL1: Double { potential(SIMD3(lagrangeX(1), 0, 0)) }
+    package var potentialL1: Double { potential(SIMD3(lagrangeX(1), 0, 0)) }
     /// Ω at L2, the outer contact limit.
-    var potentialL2: Double { potential(SIMD3(lagrangeX(2), 0, 0)) }
+    package var potentialL2: Double { potential(SIMD3(lagrangeX(2), 0, 0)) }
 
     /// Volume-equivalent Roche lobe radii (Eggleton 1983), in units of a.
-    var primaryLobeRadius: Double { Self.eggleton(1 / massRatio) }
+    package var primaryLobeRadius: Double { Self.eggleton(1 / massRatio) }
     /// Volume-equivalent Roche lobe radius of the secondary, separations.
-    var secondaryLobeRadius: Double { Self.eggleton(massRatio) }
+    package var secondaryLobeRadius: Double { Self.eggleton(massRatio) }
 
     /// Eggleton (1983): r_L / a for the star of mass ratio q = M_this / M_other.
-    static func eggleton(_ q: Double) -> Double {
+    package static func eggleton(_ q: Double) -> Double {
         let c = pow(q, 1.0 / 3)
         return 0.49 * c * c / (0.6 * c * c + log(1 + c))
     }
