@@ -3,21 +3,33 @@ import Foundation
 /// A three-letter FAB classification: physical type, atmosphere type, biology type.
 /// See the FAB classification document; rules live in `FABCode+Rules.swift`.
 public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
+    /// Physical class letter (size and kind).
     public let physical: Character
+    /// Atmosphere letter.
     public let atmosphere: Character
+    /// Biology letter.
     public let biology: Character
 
+    /// Letters valid as the physical class.
     public static let physicalLetters = "ABCDEFGHIJKLMNOQRSTUVW"
+    /// Letters valid as the atmosphere.
     public static let atmosphereLetters = "ABCDEFGH"
+    /// Letters valid as the biology.
     public static let biologyLetters = "ABCDEFG"
     /// Reserved F letters: P belts and swarms (populations), X–Z megastructures. Not planets.
     public static let reservedPhysicalLetters = "PXYZ"
 
+    /// Why a FAB code did not parse.
     public enum ParseError: Error, Equatable, Sendable, CustomStringConvertible {
+        /// Not three letters; the length found.
         case wrongLength(Int)
+        /// A physical letter reserved by the document.
         case reservedPhysical(Character)
+        /// Not a physical class letter.
         case unknownPhysical(Character)
+        /// Not an atmosphere letter.
         case unknownAtmosphere(Character)
+        /// Not a biology letter.
         case unknownBiology(Character)
 
         public var description: String {
@@ -42,6 +54,7 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
         return .success(FABCode(uncheckedPhysical: chars[0], atmosphere: chars[1], biology: chars[2]))
     }
 
+    /// Parses a code such as "FAC"; nil when invalid (`parse` says why).
     public init?(_ text: String) {
         guard case .success(let code) = Self.parse(text) else { return nil }
         self = code
@@ -69,8 +82,28 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
 
     /// Size block. Protoplanets (N–O) form their own block: the document says
     /// "proto beats size", so their eventual size lives in the note, not the code.
-    public enum SizeClass: Sendable { case micro, mini, mid, superEarth, protoplanet, iceGiant, gasGiant, superGas, brownDwarf }
+    public enum SizeClass: Sendable {
+        /// Small airless bodies (asteroids, small moons).
+        case micro
+        /// Mercury- to Mars-sized worlds.
+        case mini
+        /// Earth-sized worlds.
+        case mid
+        /// Super-Earths.
+        case superEarth
+        /// Still-forming protoplanets (N–O).
+        case protoplanet
+        /// Ice giants (Uranus, Neptune).
+        case iceGiant
+        /// Gas giants (Jupiter, Saturn).
+        case gasGiant
+        /// Super-Jupiters.
+        case superGas
+        /// Brown dwarfs.
+        case brownDwarf
+    }
 
+    /// Size block of the physical letter.
     public var sizeClass: SizeClass {
         switch physical {
         case "M": .micro
@@ -85,7 +118,19 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
         }
     }
 
-    public enum BodyKind: Sendable { case micro, solid, iceGiant, gasGiant, brownDwarf }
+    /// How the body is rendered.
+    public enum BodyKind: Sendable {
+        /// Small body rendered as a lumpy rock.
+        case micro
+        /// Rocky or icy planet with terrain.
+        case solid
+        /// Banded ice giant.
+        case iceGiant
+        /// Banded gas giant.
+        case gasGiant
+        /// Glowing brown dwarf.
+        case brownDwarf
+    }
 
     /// Render kind. F:N (magma ocean) renders as a solid body with molten
     /// surface; F:O (accreting H/He envelope) renders as a gas giant.
@@ -100,6 +145,7 @@ public struct FABCode: Hashable, Codable, Sendable, CustomStringConvertible {
         }
     }
 
+    /// Ice giant, gas giant or brown dwarf.
     public var isGiant: Bool { kind == .iceGiant || kind == .gasGiant || kind == .brownDwarf }
 
     /// Unstabilised, self-glowing young body (F:N or F:O).

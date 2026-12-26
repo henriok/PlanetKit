@@ -4,10 +4,14 @@ import simd
 /// Editable description of one planet. Everything rendered is derived from this
 /// plus the seed, so the same spec always yields the same planet in every view.
 public struct PlanetSpec: Codable, Sendable, Equatable {
+    /// Display name.
     public var name: String
+    /// FAB code; decides the body kind.
     public var fab: FABCode
+    /// Seed for all procedural detail.
     public var seed: UInt64
 
+    /// Radius, km.
     public var radiusKm: Double
     /// Fraction of the surface below sea level (0...1). Ignored for giants.
     public var waterCoverage: Float
@@ -28,16 +32,24 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     /// Atmosphere density (0 = vacuum, 1 = Earth-like, >1 thick).
     public var atmosphereDensity: Float
 
+    /// Bare rock colour, linear RGB.
     public var rockColor: SIMD3<Float>
+    /// Vegetation colour, linear RGB.
     public var vegetationColor: SIMD3<Float>
+    /// Deep ocean colour, linear RGB.
     public var oceanColor: SIMD3<Float>
+    /// Atmosphere scattering tint, linear RGB.
     public var atmosphereColor: SIMD3<Float>
 
     /// Gas giant band palette, cool to warm.
     public var bandColorA: SIMD3<Float>
+    /// Warm end of the band palette.
     public var bandColorB: SIMD3<Float>
+    /// Draws rings between `ringInnerRadii` and `ringOuterRadii`.
     public var hasRings: Bool
+    /// Inner ring radius in planet radii.
     public var ringInnerRadii: Float
+    /// Outer ring radius in planet radii.
     public var ringOuterRadii: Float
 
     /// Star colour temperature in Kelvin.
@@ -101,6 +113,7 @@ public struct PlanetSpec: Codable, Sendable, Equatable {
     public var hasGreatStorm: Bool = true
     /// Caps procedural storm count (0…5); `nil` keeps the class default.
     public var stormCount: Int?
+    /// Seed used when none is given.
     public static let defaultSeed: UInt64 = 0x5EED
 
     /// Default parameters for a FAB code.

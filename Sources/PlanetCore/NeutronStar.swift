@@ -18,6 +18,7 @@ public enum NeutronStarKind: String, Codable, Sendable, CaseIterable {
 /// so applying one leaves nothing over from a previous system. Camera and
 /// time are view state and not part of it.
 public struct NeutronStarSystem: Codable, Sendable, Equatable {
+    /// Pulsar, magnetar or millisecond pulsar.
     public var kind: NeutronStarKind
     /// Mass in M☉ (typically 1.2–2.1); with the radius it sets the light bending.
     public var massSolar: Double
@@ -39,6 +40,7 @@ public struct NeutronStarSystem: Codable, Sendable, Equatable {
     /// Exposure offset in EV, like `BlackHoleSystem.exposureBiasEV`.
     public var exposureBiasEV: Float
 
+    /// A neutron star system; see the properties for units.
     public init(kind: NeutronStarKind = .pulsar, massSolar: Double = 1.4, radiusKm: Double = 12,
                 spinPeriodSeconds: Double = 0.089, magneticTiltDeg: Float = 40, viewAngleDeg: Float = 60,
                 surfaceTemperatureK: Double = 7e5, beamWidthDeg: Float = 12,

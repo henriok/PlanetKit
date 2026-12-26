@@ -12,8 +12,16 @@ import simd
 public struct CloseBinary: Codable, Sendable, Hashable {
     /// New cases may be added in minor releases; switch with `@unknown default`
     /// or show `displayName`.
-    public enum Kind: String, Codable, Sendable, CaseIterable { case detached, semiDetached, contact }
+    public enum Kind: String, Codable, Sendable, CaseIterable {
+        /// Both stars inside their Roche lobes (Spica).
+        case detached
+        /// One star fills its lobe and feeds the other through L1 (Algol, β Lyrae).
+        case semiDetached
+        /// Both overfill their lobes and share one envelope (W UMa).
+        case contact
+    }
 
+    /// Detached, semi-detached or contact.
     public var kind: Kind
     /// Mass ratio q = M₂ / M₁ (0.05 … 1 with the primary the heavier star).
     public var massRatio: Double
@@ -24,7 +32,9 @@ public struct CloseBinary: Codable, Sendable, Hashable {
     public var secondaryFill: Double
     /// Contact fill-out factor 0 … 1: 0 = touching at L1, 1 = reaching L2.
     public var contactFill: Double
+    /// Primary effective temperature, K.
     public var primaryTemperatureK: Double
+    /// Secondary effective temperature, K.
     public var secondaryTemperatureK: Double
     /// Orbit inclination to the line of sight (90° = edge-on).
     public var inclinationDeg: Double
@@ -34,8 +44,10 @@ public struct CloseBinary: Codable, Sendable, Hashable {
     public var displayCycleSeconds: Double
     /// Semi-detached: draw the stream from L1 and the disk round the gainer.
     public var showsStream: Bool
+    /// Semi-detached: draw the accretion disk round the gainer.
     public var showsDisk: Bool
 
+    /// A close binary; the defaults are a W UMa-like contact pair.
     public init(kind: Kind = .contact, massRatio: Double = 0.5, primaryFill: Double = 0.8, secondaryFill: Double = 0.8,
                 contactFill: Double = 0.2, primaryTemperatureK: Double = 6000, secondaryTemperatureK: Double = 5800,
                 inclinationDeg: Double = 80, periodDays: Double = 0.33, displayCycleSeconds: Double = 8,
@@ -92,10 +104,12 @@ public extension CloseBinary {
 
     /// Ω at L1 (the critical Roche lobe) and at L2 (the outer contact limit).
     var potentialL1: Double { potential(SIMD3(lagrangeX(1), 0, 0)) }
+    /// Ω at L2, the outer contact limit.
     var potentialL2: Double { potential(SIMD3(lagrangeX(2), 0, 0)) }
 
     /// Volume-equivalent Roche lobe radii (Eggleton 1983), in units of a.
     var primaryLobeRadius: Double { Self.eggleton(1 / massRatio) }
+    /// Volume-equivalent Roche lobe radius of the secondary, separations.
     var secondaryLobeRadius: Double { Self.eggleton(massRatio) }
 
     /// Eggleton (1983): r_L / a for the star of mass ratio q = M_this / M_other.

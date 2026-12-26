@@ -9,13 +9,17 @@ import simd
 public extension PlanetSystem {
     /// A body or barycentre, looked up by id.
     enum Node: Sendable, Equatable {
+        /// A rendered body.
         case body(SystemBody)
+        /// A barycentre.
         case barycentre(Barycentre)
 
         public var id: String { switch self { case let .body(b): b.id; case let .barycentre(c): c.id } }
+        /// Parent id; nil orbits the star.
         public var parentId: String? { switch self { case let .body(b): b.parentId; case let .barycentre(c): c.parentId } }
     }
 
+    /// The body or barycentre with `id`, or nil.
     func node(_ id: String) -> Node? {
         if let b = bodies.first(where: { $0.id == id }) { return .body(b) }
         return barycentres.first(where: { $0.id == id }).map { .barycentre($0) }

@@ -128,6 +128,7 @@ extension PlanetSpec {
 /// the FAB code. Errors make a spec unrenderable or contradict the code;
 /// notes flag values the code does not describe well.
 public extension PlanetSpec {
+    /// Rule check of the code and the spec's values together.
     var findings: [FABFinding] {
         var out = fab.findings
         func range<T: Comparable>(_ name: String, _ v: T, _ r: ClosedRange<T>) {

@@ -7,13 +7,17 @@ import simd
 /// away from the star. Carried in `PlanetSystem.comets`.
 public struct Comet: Codable, Sendable, Equatable, Identifiable {
     public var id: String
+    /// Display name.
     public var name: String
     /// Perihelion distance in AU.
     public var perihelionAU: Double
     /// Eccentricity, 0.5 … 0.999 (long-period comets near 1).
     public var eccentricity: Double
+    /// Inclination to the system plane, degrees.
     public var inclinationDeg: Double
+    /// Longitude of the ascending node, degrees.
     public var longitudeOfAscendingNodeDeg: Double
+    /// Argument of perihelion, degrees.
     public var argumentOfPeriapsisDeg: Double
     /// Mean anomaly at years = 0 (radians).
     public var phase: Double
@@ -21,8 +25,10 @@ public struct Comet: Codable, Sendable, Equatable, Identifiable {
     public var nucleusKm: Double
     /// Gas and dust production 0 … 2 (1 = Halley-like).
     public var activity: Double
+    /// Seed for the nucleus and jets.
     public var seed: UInt64
 
+    /// A comet on a Kepler orbit; see the properties for units.
     public init(id: String, name: String, perihelionAU: Double, eccentricity: Double, inclinationDeg: Double = 10,
                 longitudeOfAscendingNodeDeg: Double = 0, argumentOfPeriapsisDeg: Double = 0, phase: Double = 0,
                 nucleusKm: Double = 5, activity: Double = 1, seed: UInt64 = 1) {
@@ -39,7 +45,9 @@ public struct Comet: Codable, Sendable, Equatable, Identifiable {
         self.seed = seed
     }
 
+    /// Semi-major axis, AU.
     public var semiMajorAxisAU: Double { perihelionAU / (1 - eccentricity) }
+    /// Aphelion distance, AU.
     public var aphelionAU: Double { semiMajorAxisAU * (1 + eccentricity) }
 
     /// The orbit as a body, so the shared Kepler code places it.

@@ -16,9 +16,13 @@ public struct AsteroidBelt: Codable, Sendable, Equatable, Identifiable {
     }
 
     public var id: String
+    /// Display name ("Main belt", "Kuiper belt").
     public var name: String
+    /// Inner edge, AU.
     public var innerAU: Double
+    /// Outer edge, AU.
     public var outerAU: Double
+    /// What the bodies are made of; sets colour and brightness.
     public var composition: Composition
     /// Spread of orbital inclinations (degrees, 1σ). Main belt ≈ 8°, Kuiper ≈ 10°.
     public var inclinationSpreadDeg: Double
@@ -32,17 +36,22 @@ public struct AsteroidBelt: Codable, Sendable, Equatable, Identifiable {
     /// Mean-motion resonances with a giant planet, as gaps (Kirkwood gaps):
     /// the period ratios p:q of the bodies to `resonantBodyId`.
     public var resonantBodyId: String?
+    /// Resonance gaps cleared by `resonantBodyId`.
     public var gaps: [Resonance]
 
+    /// A mean-motion resonance p:q that clears a gap.
     public struct Resonance: Codable, Sendable, Equatable {
         /// Asteroid orbits per `q` orbits of the planet, e.g. 3:1 → p 3, q 1.
         public var p: Int
+        /// Planet orbits per `p` asteroid orbits.
         public var q: Int
         /// Gap width as a fraction of the gap radius.
         public var width: Double
+        /// The resonance p:q with a gap `width` wide (fraction of the gap radius).
         public init(_ p: Int, _ q: Int, width: Double = 0.02) { self.p = p; self.q = q; self.width = width }
     }
 
+    /// A belt between `innerAU` and `outerAU`; the defaults suit a main-belt-like rocky belt.
     public init(id: String, name: String, innerAU: Double, outerAU: Double, composition: Composition = .rocky,
                 inclinationSpreadDeg: Double = 8, eccentricitySpread: Double = 0.1, massEarth: Double = 0.0004,
                 displayCount: Int = 6000, resonantBodyId: String? = nil, gaps: [Resonance] = []) {
@@ -104,6 +113,7 @@ public struct AsteroidBelt: Codable, Sendable, Equatable, Identifiable {
     public static let epsilonEridaniInner = AsteroidBelt(
         id: "eps-eri-inner", name: "Inner belt", innerAU: 2.5, outerAU: 3.5, composition: .rocky,
         inclinationSpreadDeg: 5, eccentricitySpread: 0.08, massEarth: 0.001, displayCount: 5000)
+    /// ε Eridani's outer debris ring at 62–76 AU.
     public static let epsilonEridaniOuter = AsteroidBelt(
         id: "eps-eri-outer", name: "Outer ring", innerAU: 62, outerAU: 76, composition: .icy,
         inclinationSpreadDeg: 3, eccentricitySpread: 0.04, massEarth: 0.5, displayCount: 10_000)
@@ -128,12 +138,15 @@ public struct AsteroidBelt: Codable, Sendable, Equatable, Identifiable {
 /// Deterministic particle orbits for a belt (#46): Kepler elements in AU and
 /// radians, sampled from the belt's spreads and kept out of its resonance gaps.
 public enum BeltParticles {
+    /// One belt body as Kepler elements: `a` in AU, angles in radians.
     public struct Particle: Sendable, Equatable {
+        /// Semi-major axis (AU), eccentricity, inclination, ascending node, argument of periapsis and mean anomaly at time 0 (radians).
         public var a: Double, e: Double, inclination: Double, node: Double, periapsis: Double, meanAnomaly: Double
         /// Size factor 0…1 (power-law: most bodies small).
         public var size: Double
     }
 
+    /// `belt.displayCount` particles, the same for the same belt, system and `seed`.
     public static func generate(_ belt: AsteroidBelt, in system: PlanetSystem, seed: UInt64 = 0) -> [Particle] {
         var rng = SplitMix(seed: seed ^ belt.id.utf8.reduce(1469598103934665603) { ($0 ^ UInt64($1)) &* 1099511628211 })
         let planetAU = belt.resonantBodyId.flatMap { id in system.bodies.first { $0.id == id }?.orbitAU }

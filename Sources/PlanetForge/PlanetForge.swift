@@ -5,6 +5,7 @@ import PlanetCore
 /// Simulator's SystemForge, output unchanged). The same star id and generator
 /// version give the same system on every machine.
 public enum PlanetForge {
+    /// Forges the planetary system for `star`; deterministic for the same star id and `version`.
     public static func forge(_ star: StarInput, version: UInt64 = planetForgeVersion) -> ForgedSystem {
         let seed = systemSeed(starId: star.id, version: version)
         var rng = SplitMix64(seed)

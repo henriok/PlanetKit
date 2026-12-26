@@ -20,12 +20,18 @@ import PlanetCore
 /// own prime meridian; they are copied unchanged into the PlanetKit planet
 /// frame (`GeoCoordinate`).
 public enum GalaxySimulatorLegacy {
+    /// Why a legacy Galaxy Simulator file could not be migrated.
     public enum MigrationError: Error, Equatable {
+        /// The file's schema version is not one this migration knows.
         case unsupportedSchema(Int)
+        /// A body's FAB code does not parse.
         case invalidFAB(body: String, code: String)
+        /// The data is not JSON in the legacy layout; the message says where it failed.
         case notJSON(String)
     }
 
+    /// Converts a legacy Galaxy Simulator system file into a `PlanetSystem`.
+    /// - Throws: `MigrationError` when the file cannot be read or holds an invalid body.
     public static func system(from data: Data) throws -> PlanetSystem {
         let file: GSLegacyFile
         do { file = try JSONDecoder().decode(GSLegacyFile.self, from: data) }

@@ -5,6 +5,7 @@ import simd
 /// Orbits are circular (enough for a view); sizes and distances are real
 /// values, compressed for display by `SystemLayout`.
 public struct PlanetSystem: Codable, Sendable, Equatable {
+    /// Display name.
     public var name: String
     /// Stable catalogue id of the star (for example "Sol" or a Gaia id).
     /// Seeds of bodies without their own derive from it (`PlanetSeed`).
@@ -21,6 +22,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     public var spectralClass: String?
     /// How the star values were obtained (`nil`: catalogue values as stored). See `StarProvenance`.
     public var starProvenance: StarProvenance?
+    /// Planets, moons and other rendered bodies.
     public var bodies: [SystemBody]
     /// Non-rendered reference nodes for moons and binary pairs (#26).
     public var barycentres: [Barycentre] = []
@@ -55,6 +57,7 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     /// App-private state, written back unchanged. Nothing describing an object goes here.
     public var extensions: [String: JSONValue] = [:]
 
+    /// A system; star values are stored as given.
     public init(name: String, starId: String? = nil, starTemperatureK: Float = 5772, starRadiusSolar: Double = 1,
                 starLuminositySolar: Double = 1, starMassSolar: Double = 1, spectralClass: String? = nil,
                 starProvenance: StarProvenance? = nil, bodies: [SystemBody]) {
@@ -190,11 +193,13 @@ public struct PlanetSystem: Codable, Sendable, Equatable {
     }
 }
 
+/// One rendered body in a system, with its orbit.
 public struct SystemBody: Codable, Sendable, Equatable {
     /// Stable id within the system (for example "earth" or "f2"). Hosts use it
     /// to refer to the same body across apps and file round trips; it is also
     /// the `bodyId` of `PlanetSeed.derive`.
     public var id: String
+    /// How the body looks; the star values are applied by `PlanetSystem.spec(of:)`.
     public var spec: PlanetSpec
     /// Semi-major axis in AU.
     public var orbitAU: Double
@@ -309,8 +314,11 @@ public struct SystemBody: Codable, Sendable, Equatable {
 /// planet sizes by the square root of the radius (giants bigger, but small
 /// bodies stay visible). All values in scene units.
 public enum SystemLayout {
+    /// Scene radius of an orbit of `au`.
     public static func orbitRadius(au: Double) -> Double { 4.0 + 9.0 * log2(1 + au * 2) }
+    /// Scene radius of a body of `km`.
     public static func planetRadius(km: Double) -> Double { min(2.2, max(0.16, 0.42 * (km / 6371).squareRoot())) }
+    /// Scene radius of a star of `solar` R☉.
     public static func starRadius(solar: Double) -> Double { min(3.0, max(0.6, 1.6 * solar.squareRoot())) }
 
     /// Position on the orbit at `years` around a one-solar-mass star, in scene

@@ -4,29 +4,43 @@ import Foundation
 /// host must resolve. PlanetKit's tests check them; PlanetGen and Galaxy
 /// Simulator can run `StellarFixtures.check(try .bundled)` in their tests.
 public struct StellarFixtures: Codable, Sendable, Equatable {
+    /// `StellarModel.version` the fixtures were made with.
     public var modelVersion: Int
+    /// The cases.
     public var cases: [Case]
 
     /// One expected resolution. `error` is set instead of the values when the
     /// input must be rejected.
     public struct Case: Codable, Sendable, Equatable {
+        /// Case name.
         public var name: String
+        /// Stage passed to the model.
         public var stage: StellarStage
+        /// Input passed to the model.
         public var input: StellarInput
+        /// Expected temperature, K.
         public var temperatureK: Double?
+        /// Expected radius, R☉.
         public var radiusSolar: Double?
+        /// Expected luminosity, L☉.
         public var luminositySolar: Double?
+        /// Expected mass, M☉.
         public var massSolar: Double?
+        /// Expected temperature class.
         public var temperatureClass: String?
+        /// Fields expected to be derived.
         public var derived: [StellarField]?
         /// Downstream values for a body at 1 AU: insolation (Earth = 1),
         /// star angular diameter in degrees, orbital period in years.
         public var insolationAt1AU: Double?
+        /// Star angular diameter at 1 AU, degrees.
         public var angularDiameterDegAt1AU: Double?
+        /// Orbital period at 1 AU, years.
         public var periodYearsAt1AU: Double?
         /// `StellarModelError.code` when the input must be rejected.
         public var error: String?
 
+        /// A case; leave the values nil when `error` is set.
         public init(name: String, stage: StellarStage, input: StellarInput, temperatureK: Double? = nil,
                     radiusSolar: Double? = nil, luminositySolar: Double? = nil, massSolar: Double? = nil,
                     temperatureClass: String? = nil, derived: [StellarField]? = nil, insolationAt1AU: Double? = nil,
@@ -38,6 +52,7 @@ public struct StellarFixtures: Codable, Sendable, Equatable {
         }
     }
 
+    /// A fixture set.
     public init(modelVersion: Int, cases: [Case]) { self.modelVersion = modelVersion; self.cases = cases }
 
     /// The fixtures shipped with PlanetKit.

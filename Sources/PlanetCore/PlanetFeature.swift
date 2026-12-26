@@ -43,6 +43,7 @@ public struct PlanetFeature: Sendable, Equatable, Codable {
         /// Angular extent in degrees around `center` (region, storm).
         public var extentDeg: Double?
 
+        /// A shape; set the fields the feature's kind uses.
         public init(blobs: [[Double]]? = nil, path: [[Double]]? = nil, center: [Double]? = nil, extentDeg: Double? = nil) {
             self.blobs = blobs; self.path = path; self.center = center; self.extentDeg = extentDeg
         }
@@ -50,11 +51,13 @@ public struct PlanetFeature: Sendable, Equatable, Codable {
 
     /// Stable, language-neutral slug within the body ("tharsis").
     public var id: String
+    /// What the feature is; decides which fields apply.
     public var kind: Kind
     /// Display name, free text in any language.
     public var name: String
     /// Prose about the feature, any language.
     public var note: String?
+    /// Where it is on the planet.
     public var shape: Shape
     /// Landmass: relative elevation, 0…1 above sea level.
     public var elevation: Double?
@@ -69,6 +72,7 @@ public struct PlanetFeature: Sendable, Equatable, Codable {
     /// Ice cap: latitude (degrees, absolute) the caps reach down to.
     public var latitudeDeg: Double?
 
+    /// A feature; set the fields its kind uses.
     public init(id: String, kind: Kind, name: String, note: String? = nil, shape: Shape = Shape(),
                 elevation: Double? = nil, height: Double? = nil, widthDeg: Double? = nil, biome: String? = nil,
                 color: SIMD3<Float>? = nil, latitudeDeg: Double? = nil) {
@@ -96,8 +100,11 @@ public struct PlanetFeature: Sendable, Equatable, Codable {
 /// `axialTiltDeg` stays the renderer's input; the pole adds the azimuth of
 /// the spin axis.
 public struct CelestialPole: Sendable, Equatable, Codable {
+    /// Right ascension of the north pole, degrees.
     public var raDeg: Double
+    /// Declination of the north pole, degrees.
     public var decDeg: Double
+    /// A pole direction.
     public init(raDeg: Double, decDeg: Double) { self.raDeg = raDeg; self.decDeg = decDeg }
 }
 

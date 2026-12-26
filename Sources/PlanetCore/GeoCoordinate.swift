@@ -19,6 +19,7 @@ public struct GeoCoordinate: Sendable, Equatable, Codable {
     /// −180…180, positive east.
     public var longitudeDeg: Double
 
+    /// A coordinate in degrees, longitude positive east.
     public init(latitudeDeg: Double, longitudeDeg: Double) {
         self.latitudeDeg = latitudeDeg
         self.longitudeDeg = longitudeDeg

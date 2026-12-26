@@ -8,13 +8,21 @@ import Foundation
 /// Integers are kept as `Int64`/`UInt64` so large ids survive bit-exact;
 /// other numbers as `Double`.
 public enum JSONValue: Sendable, Equatable, Codable {
+    /// JSON `null`.
     case null
+    /// `true` or `false`.
     case bool(Bool)
+    /// An integer that fits in `Int64`.
     case int(Int64)
+    /// An integer above `Int64.max` (large seeds).
     case uint(UInt64)
+    /// Any other number.
     case double(Double)
+    /// A string.
     case string(String)
+    /// An array.
     case array([JSONValue])
+    /// An object.
     case object([String: JSONValue])
 
     public init(from decoder: Decoder) throws {

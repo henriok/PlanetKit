@@ -18,6 +18,7 @@ public enum GiantStormStyle: Int32, Sendable, Codable, CaseIterable {
 
 /// One storm on a giant, in the planet frame (see `GeoCoordinate`).
 public struct GiantStorm: Sendable, Equatable {
+    /// Unit vector to the storm's centre, planet frame.
     public var direction: SIMD3<Double>
     /// Angular radius in radians (half the storm's east-west extent).
     public var size: Double
@@ -25,13 +26,18 @@ public struct GiantStorm: Sendable, Equatable {
     public var color: SIMD3<Float>
     /// Colour at the swirl maximum; when equal to `color`, the storm is flat.
     public var colorHi: SIMD3<Float>
+    /// Bright oval or dark spot.
     public var style: GiantStormStyle
+    /// The planet's great storm (Great Red Spot).
     public var isGreat: Bool
 
+    /// The centre as latitude and longitude.
     public var coordinate: GeoCoordinate { GeoCoordinate(direction: direction) }
 }
 
+/// The storms of a giant planet, derived from its spec.
 public enum GiantStorms {
+    /// Most storms a giant gets.
     public static let maxCount = 5
 
     /// Procedural storms for a giant spec, including placement and colours.

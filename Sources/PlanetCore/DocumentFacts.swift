@@ -4,10 +4,14 @@ import Foundation
 /// file browsers, share sheets). Decodes either format by its `format` field,
 /// so a host can hand over any file and branch on the result.
 public enum PlanetFileContent: Sendable, Equatable {
+    /// A `.planet` file.
     case planet(PlanetSpec)
+    /// A `.planetsystem` file.
     case system(PlanetSystem)
 
+    /// Why a file could not be read.
     public enum LoadError: Error, Equatable, CustomStringConvertible {
+        /// The `format` key names neither format.
         case unknownFormat(String)
         public var description: String {
             switch self {
@@ -29,6 +33,8 @@ public enum PlanetFileContent: Sendable, Equatable {
         throw LoadError.unknownFormat(format)
     }
 
+    /// Reads a `.planet` or `.planetsystem` file.
+    /// - Throws: `LoadError`, or the format's own load error.
     public static func read(from url: URL) throws -> PlanetFileContent { try decode(Data(contentsOf: url)) }
 
     /// Display name: the planet's or the system's name.
@@ -50,8 +56,11 @@ public enum PlanetFileContent: Sendable, Equatable {
 
 /// One label/value row of a preview's fact table.
 public struct DocumentFact: Sendable, Equatable, Hashable {
+    /// Short label ("Radius").
     public var label: String
+    /// Formatted value ("6,371 km").
     public var value: String
+    /// A label and value pair.
     public init(_ label: String, _ value: String) { self.label = label; self.value = value }
 }
 

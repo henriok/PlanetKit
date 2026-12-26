@@ -2,6 +2,7 @@ import Foundation
 
 /// Human-readable descriptions of each FAB axis, taken from the classification document.
 public extension FABCode {
+    /// Description of each physical letter, from the FAB document.
     static let physicalDescriptions: [Character: String] = [
         "M": "Micro body: asteroid or comet-sized",
         "A": "Mini, solid rock, dry: cratered and airless (Mercury, Moon)",
@@ -27,6 +28,7 @@ public extension FABCode {
         "W": "Brown dwarf, deuterium fusion"
     ]
 
+    /// Description of each atmosphere letter.
     static let atmosphereDescriptions: [Character: String] = [
         "A": "Air-like N₂/O₂, moderate pressure",
         "B": "Thin, needs pressurisation (Mars)",
@@ -38,6 +40,7 @@ public extension FABCode {
         "H": "Patchy, terraforming in progress"
     ]
 
+    /// Description of each biology letter.
     static let biologyDescriptions: [Character: String] = [
         "A": "Sterile or nearly so",
         "B": "Simple life: microbes, simple flora",

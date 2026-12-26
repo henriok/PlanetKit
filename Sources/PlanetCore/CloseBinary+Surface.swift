@@ -5,11 +5,17 @@ import simd
 /// centrifugal term makes Ω rise again far from the stars, so points are
 /// only inside between L3 and L2 along the axis and near the orbit axis.
 public struct RocheShape: Sendable {
+    /// The binary the shape was computed for.
     public let binary: CloseBinary
+    /// Surface potential Ω of the primary.
     public let primary: Double
+    /// Surface potential Ω of the secondary.
     public let secondary: Double
+    /// x of the inner Lagrange point L1, separations.
     public let l1: Double
+    /// Leftmost x any surface reaches.
     public let xMin: Double
+    /// Rightmost x any surface reaches.
     public let xMax: Double
     /// Bound on the distance from the x axis: a little beyond the widest
     /// cross-section of the stars. The centrifugal term lifts Ω above the
@@ -17,6 +23,7 @@ public struct RocheShape: Sendable {
     /// out there are not inside although their potential says so (#123).
     public let crossRadius: Double
 
+    /// Whether `p` (binary frame, separations) is inside either star.
     public func contains(_ p: SIMD3<Double>) -> Bool {
         guard p.x > xMin, p.x < xMax, p.y * p.y + p.z * p.z < crossRadius * crossRadius else { return false }
         return binary.potential(p) >= (p.x < l1 ? primary : secondary)

@@ -10,14 +10,20 @@ import Foundation
 /// Bodies carry full specs, so a file opens to exactly the planets the
 /// writer showed, without re-running the generator.
 public struct PlanetSystemDocument: Codable, Sendable, Equatable {
+    /// Value of the `format` key.
     public static let formatIdentifier = "planetgen.system"
+    /// Version written by `encoded()`; frozen for 1.x (see `PLANET_FORMAT.md`).
     public static let currentVersion = 4
+    /// File name extension, without the dot.
     public static let fileExtension = "planetsystem"
     /// Uniform type identifier apps declare for the extension (conforms to public.json).
     public static let typeIdentifier = "se.wannheden.planetgen.system"
 
+    /// Always `formatIdentifier`.
     public var format: String
+    /// Version the file was written as.
     public var version: Int
+    /// The system.
     public var system: PlanetSystem
 
     /// Each file is written with the lowest version that holds it, so older
@@ -32,6 +38,8 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
         self.system = system
     }
 
+    /// Reads a `.planetsystem` file of any supported version.
+    /// - Throws: `PlanetDocument.LoadError`; an invalid hierarchy is reported as `.invalid`.
     public static func decode(_ data: Data) throws -> PlanetSystemDocument {
         struct Header: Decodable { let format: String?; let version: Int? }
         let header: Header
@@ -76,6 +84,7 @@ public struct PlanetSystemDocument: Codable, Sendable, Equatable {
         }
     }
 
+    /// Pretty-printed JSON with sorted keys, at the document's `version`.
     public func encoded() throws -> Data {
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]

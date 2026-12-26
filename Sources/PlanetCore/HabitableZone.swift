@@ -13,13 +13,25 @@ import Foundation
 /// - Conservative outer: *maximum greenhouse* (CO₂ clouds stop warming).
 /// - Optimistic outer: *early Mars* (Mars had liquid water ~3.8 Gyr ago).
 public struct HabitableZone: Sendable, Equatable {
+    /// Recent-Venus limit, AU.
     public var optimisticInnerAU: Double
+    /// Runaway-greenhouse limit, AU.
     public var conservativeInnerAU: Double
+    /// Maximum-greenhouse limit, AU.
     public var conservativeOuterAU: Double
+    /// Early-Mars limit, AU.
     public var optimisticOuterAU: Double
 
+    /// One of the four Kopparapu limits.
     public enum Limit: CaseIterable, Sendable {
-        case recentVenus, runawayGreenhouse, maximumGreenhouse, earlyMars
+        /// Optimistic inner edge: Venus may have had water until about 1 billion years ago.
+        case recentVenus
+        /// Conservative inner edge: oceans evaporate.
+        case runawayGreenhouse
+        /// Conservative outer edge: CO₂ can no longer keep the surface warm.
+        case maximumGreenhouse
+        /// Optimistic outer edge: early Mars may have had liquid water.
+        case earlyMars
         /// (S_eff☉, a, b, c, d) from Kopparapu et al. 2014, table 1 (1 M⊕).
         var coefficients: (Double, Double, Double, Double, Double) {
             switch self {
@@ -38,6 +50,7 @@ public struct HabitableZone: Sendable, Equatable {
         return s + a * t + b * t * t + c * t * t * t + d * t * t * t * t
     }
 
+    /// The zone for a star of luminosity `l` (L☉) and effective temperature `t` (K).
     public init(luminositySolar l: Double, temperatureK t: Double) {
         func d(_ limit: Limit) -> Double { (max(l, 0) / Self.effectiveFlux(limit, temperatureK: t)).squareRoot() }
         optimisticInnerAU = d(.recentVenus)
