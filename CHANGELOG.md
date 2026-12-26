@@ -10,6 +10,8 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-26
+
 ### Changed
 
 - Profiling and tuning hooks are no longer part of the stable API (#130).
@@ -915,7 +917,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.29.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.30.0...main
+[0.30.0]: https://github.com/henriok/PlanetKit/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/henriok/PlanetKit/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/henriok/PlanetKit/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/henriok/PlanetKit/compare/v0.26.0...v0.27.0
