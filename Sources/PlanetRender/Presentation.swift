@@ -4,16 +4,19 @@ import Metal
 /// Presentation controls for the HDR pipeline (#24). These are display
 /// choices, not physical star parameters, and are never stored in documents.
 public struct PresentationSettings: Sendable, Equatable {
+    /// Bloom cost; `RenderQuality` picks it, so hosts rarely set it.
     public enum Quality: String, Sendable, CaseIterable {
         /// No bloom; the scene is still rendered linear HDR and tone mapped once.
         case off
         /// Fewer bloom levels (cheap; distant systems, tests).
         case low
+        /// All bloom levels (reference look).
         case high
     }
 
     /// Exposure in EV stops (0 = PlanetKit's reference exposure).
     public var exposureEV: Float
+    /// Adds bloom around bright light.
     public var bloomEnabled: Bool
     /// Bloom added before tone mapping (0...1 typical).
     public var bloomIntensity: Float
@@ -23,8 +26,10 @@ public struct PresentationSettings: Sendable, Equatable {
     public var bloomKnee: Float
     /// Spread: fraction of the frame's shorter side the widest level covers (0...1).
     public var bloomRadius: Float
+    /// Bloom cost.
     public var quality: Quality
 
+    /// Settings with PlanetKit's reference look as defaults.
     public init(exposureEV: Float = 0, bloomEnabled: Bool = true, bloomIntensity: Float = 0.35,
                 bloomThreshold: Float = 1.0, bloomKnee: Float = 0.5, bloomRadius: Float = 0.85, quality: Quality = .high) {
         self.exposureEV = exposureEV; self.bloomEnabled = bloomEnabled; self.bloomIntensity = bloomIntensity
@@ -32,6 +37,7 @@ public struct PresentationSettings: Sendable, Equatable {
         self.quality = quality
     }
 
+    /// The reference look: 0 EV, bloom on.
     public static let standard = PresentationSettings()
     /// Deterministic, cheap: fixed exposure, no bloom (tests, thumbnails).
     public static let off = PresentationSettings(bloomEnabled: false, quality: .off)

@@ -36,10 +36,13 @@ struct NebGPUParams {
 /// `PlanetKitRenderer`, like the other renderers.
 @MainActor
 public final class NebulaRenderer: NSObject, MTKViewDelegate {
+    /// The nebula drawn; apply a preset or a system's `nebula`.
     public var nebula = Nebula.ring
     /// Orbit camera: yaw, pitch (radians), distance in nebula radii.
     public var yaw = 0.0
+    /// Elevation, radians.
     public var pitch = 0.0
+    /// Camera distance in nebula radii.
     public var distance = 3.2
     /// Display seconds; drives expansion.
     public var time: Double = 0
@@ -63,6 +66,8 @@ public final class NebulaRenderer: NSObject, MTKViewDelegate {
     public internal(set) var fps: Double = 0
     static let sceneSamples = 4
 
+    /// Compiles the shaders on `device`.
+    /// - Throws: `RenderError` when the shaders or a Metal object cannot be created.
     public init(device: MTLDevice) throws {
         self.device = device
         queue = try device.makeQueue()
@@ -70,6 +75,7 @@ public final class NebulaRenderer: NSObject, MTKViewDelegate {
         super.init()
     }
 
+    /// Takes the system's `nebula`; systems without one leave the renderer unchanged.
     public func apply(_ system: PlanetSystem) { if let n = system.nebula { nebula = n } }
 
     public func advance(dt: Double) { time += dt }

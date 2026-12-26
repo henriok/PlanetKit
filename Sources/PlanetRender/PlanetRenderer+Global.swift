@@ -6,14 +6,19 @@ import simd
 
 /// Global-layer fields for one planet, computed on the coarse cube grid.
 public struct GlobalFields: Sendable {
+    /// The coarse cube grid all per-cell arrays are laid out on.
     public let grid: CubeGrid
     /// Raw global heights (before erosion).
     public let rawHeights: [Float]
     /// Eroded heights.
     public let heights: [Float]
+    /// Sea level in the same units as `heights`.
     public let seaLevel: Float
+    /// Flow directions and accumulation from the erosion pass.
     public let hydrology: Hydrology
+    /// Annual temperature and precipitation per cell.
     public let climate: Climate
+    /// Biome per cell.
     public let biomes: [Biome]
     /// River strength 0...1 per cell (0 = no river).
     public let river: [Float]
@@ -31,6 +36,7 @@ public struct GlobalFields: Sendable {
     public let melt: [Float]
     /// km per height unit (terrain relief scale used by the simulation).
     public var kmPerUnit: Float = 10
+    /// Wall time the simulation took.
     public let seconds: Double
 }
 

@@ -32,10 +32,13 @@ struct PPDGPUParams {
 /// T Tauri flicker. Same API pattern as the other close-up renderers.
 @MainActor
 public final class ProtoplanetaryDiskRenderer: NSObject, MTKViewDelegate {
+    /// The disk drawn; apply a preset or a system's `protoplanetaryDisk`.
     public var disk = ProtoplanetaryDisk.hlTauri
+    /// Temperature of the young star, kelvin; sets the colour of the scattered light.
     public var starTemperatureK: Float = 4000
     /// Extra viewing angles on top of the disk's own inclination (radians).
     public var yaw = 0.0
+    /// Extra elevation on top of the disk's inclination, radians.
     public var pitch = 0.0
     /// Camera distance in outer radii.
     public var distance = 2.6
@@ -59,6 +62,8 @@ public final class ProtoplanetaryDiskRenderer: NSObject, MTKViewDelegate {
     public internal(set) var fps: Double = 0
     static let sceneSamples = 4
 
+    /// Compiles the shaders on `device`.
+    /// - Throws: `RenderError` when the shaders or a Metal object cannot be created.
     public init(device: MTLDevice) throws {
         self.device = device
         queue = try device.makeQueue()
@@ -66,6 +71,7 @@ public final class ProtoplanetaryDiskRenderer: NSObject, MTKViewDelegate {
         super.init()
     }
 
+    /// Takes the system's disk and star temperature; systems without a disk leave the disk unchanged.
     public func apply(_ system: PlanetSystem) {
         if let d = system.protoplanetaryDisk { disk = d }
         starTemperatureK = system.starTemperatureK

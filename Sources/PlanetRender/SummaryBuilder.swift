@@ -11,11 +11,13 @@ public struct SummaryOptions: Hashable, Sendable, Codable {
     /// Global layer (erosion, rivers, climate, biomes); `nil` turns it off.
     public var globalFieldResolution: Int?
 
+    /// Options; the defaults are `standard`.
     public init(mapWidth: Int = 512, globalFieldResolution: Int? = 64) {
         self.mapWidth = mapWidth
         self.globalFieldResolution = globalFieldResolution
     }
 
+    /// 512-pixel map with a 64-cell global layer.
     public static let standard = SummaryOptions()
     /// Small map, no global layer: a few milliseconds per body.
     public static let distant = SummaryOptions(mapWidth: 128, globalFieldResolution: nil)
@@ -26,6 +28,8 @@ public struct SummaryOptions: Hashable, Sendable, Codable {
 public final class SummaryBuilder: @unchecked Sendable {
     let ctx: GPUContext
 
+    /// Compiles the planet shaders once on `device`.
+    /// - Throws: `RenderError` when the shaders cannot be compiled.
     public init(device: MTLDevice) throws {
         ctx = try GPUContext(device: device, library: try ShaderLibrary.make(device: device))
     }

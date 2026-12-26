@@ -86,6 +86,7 @@ extension PlanetRenderer {
         return offscreen!
     }
 
+    /// Builds the offscreen pipelines now, so the first capture does not pay for them.
     public func prepareOffscreen(sampleCount: Int = 4) throws {
         offscreen = try Pipelines(device: device, library: library, colorFormat: hdrSceneFormat, depthFormat: .depth32Float,
                                   sampleCount: Self.sceneSamples)

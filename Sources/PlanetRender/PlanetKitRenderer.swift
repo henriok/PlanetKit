@@ -44,12 +44,15 @@ extension PlanetKitRenderer {
     /// Default for conformers outside PlanetKit that do not count frames.
     public var fps: Double { 0 }
 
+    /// Host mode with `RenderTargetFormat.standard`.
     public func prepareHost() throws { try prepareHost(format: .standard) }
 
+    /// Encodes one frame with default `HostFrameOptions`.
     public func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize) throws {
         try encode(into: commandBuffer, pass: pass, size: size, options: HostFrameOptions())
     }
 
+    /// Captures an offscreen frame and writes it as PNG to `url`.
     public func capturePNG(to url: URL, width: Int, height: Int) throws {
         try writePNG(try capture(width: width, height: height), to: url)
     }

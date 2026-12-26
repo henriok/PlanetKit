@@ -15,9 +15,12 @@ enum SurfaceDetail: String, Sendable, CaseIterable {
 /// thread, patch generation on a separate GPU queue, drawing on the main queue.
 @MainActor
 public final class PlanetRenderer: NSObject, MTKViewDelegate {
+    /// The planet drawn; changing it rebuilds the planet.
     public var spec: PlanetSpec { didSet { specChanged(old: oldValue) } }
+    /// Orbit camera; ignored while `surface` is set.
     public var camera = OrbitCamera()
     public var time: Double = 0
+    /// Turns per display second in the renderer's own view.
     public var spinSpeed: Double = 0.01
     /// Weather clock in planet days (#62). `nil` follows the spin: one day
     /// per turn, so a paused or frozen planet keeps a still sky.
@@ -41,6 +44,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     public internal(set) var qualityScale: Double = 1.0
     /// GPU frame budget in ms for the adaptive detail controller (60 fps).
     public var gpuBudgetMs: Double = 14.0
+    /// Lowers geometry detail when a frame exceeds `gpuBudgetMs` (own view only).
     public var adaptiveDetail = true
     /// Draws the equator ring and the spin axis.
     public var showGuides = false
@@ -54,7 +58,9 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     /// Direction towards the star in world space.
     public var sunDirection = SIMD3<Double>(1, 0.15, 0.35)
     public internal(set) var fps: Double = 0
+    /// Terrain patches drawn in the last frame.
     public internal(set) var patchCount = 0
+    /// Cloud patches drawn in the last frame.
     public internal(set) var cloudPatchCount = 0
     /// Cloud patch detail relative to the ground (1 = same patches as the ground).
     @_spi(Diagnostics) public var cloudDetailFactor: Double = 0.35
@@ -93,12 +99,14 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     var post: PostProcessor?
     /// Exposure and bloom (#24). Presentation only; never stored in documents.
     public var presentation = PresentationSettings.standard
+    /// The format set by `prepareHost(format:)`; nil outside host mode.
     public internal(set) var hostFormat: RenderTargetFormat?
     var platesBuffer: MTLBuffer
     var stormsBuffer: MTLBuffer
     /// Global-layer field (erosion, climate, biomes) per cube-grid cell; 32 bytes per cell.
     var fieldBuffer: MTLBuffer
     var fieldN: Int32 = 0
+    /// Rivers, climate and biomes of the current planet, once computed.
     public internal(set) var globalFields: GlobalFields?
     /// Whether the global layer (rivers, climate, biomes) is computed and used.
     public var globalLayerEnabled = true { didSet { if oldValue != globalLayerEnabled { rebuildPlanet() } } }
@@ -121,6 +129,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     let inflight = DispatchSemaphore(value: 3)
     var heightProbe: (dir: SIMD3<Double>, h: Float)?
 
+    /// A planet with a global layer of `globalFieldResolution` cells per face edge, computed before returning.
     public convenience init(device: MTLDevice, spec: PlanetSpec, globalFieldResolution: Int) throws {
         try self.init(device: device, spec: spec, fieldResolution: globalFieldResolution)
     }
@@ -135,6 +144,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
                       synchronous: globalLayerSynchronous)
     }
 
+    /// A planet with the default global layer, computed before returning.
     public convenience init(device: MTLDevice, spec: PlanetSpec) throws {
         try self.init(device: device, spec: spec, fieldResolution: 192)
     }

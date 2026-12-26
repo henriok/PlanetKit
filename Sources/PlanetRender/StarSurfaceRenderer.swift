@@ -14,7 +14,9 @@ import UniformTypeIdentifiers
 /// view, `prepareHost` / `encode(into:)` for host mode, `capture` offscreen.
 @MainActor
 public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
+    /// Effective temperature, kelvin; sets the colour.
     public var temperatureK: Float = 5772 { didSet { color = StarColor.display(kelvin: temperatureK) } }
+    /// Granulation, spots, faculae, flares and corona.
     public var surface = StarSurface.typical(temperatureK: 5772)
     /// Variable star (#51): radius, temperature and surface brightness follow
     /// its cycle on `time` (one cycle per `displayCycleSeconds`). nil = steady.
@@ -25,6 +27,7 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     public var starState: StarVariability.State? {
         variability.map { $0.state(phase: $0.displayPhase(seconds: time)) }
     }
+    /// Orbit camera around the star.
     public var camera = StarCamera()
     /// How the star is drawn. `.cinematic` (default) trades physical accuracy
     /// for a hot, turbulent, dramatic look; `.realistic` is the measured model
@@ -51,6 +54,8 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     var lastTime = CACurrentMediaTime()
     static let sceneSamples = 4
 
+    /// Compiles the shaders on `device`.
+    /// - Throws: `RenderError` when the shaders or a Metal object cannot be created.
     public init(device: MTLDevice) throws {
         self.device = device
         queue = try device.makeQueue()

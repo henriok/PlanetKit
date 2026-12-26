@@ -13,23 +13,29 @@ public enum SystemFocus: Sendable, Equatable {
 
 /// Camera for the system view: orbits the star (or a focused planet).
 public struct SystemCamera: Sendable {
+    /// Horizontal angle around the target, radians.
     public var yaw: Double = 0.8
+    /// Elevation above the system plane, radians.
     public var pitch: Double = 0.45
     /// Distance from the target in scene units.
     public var distance: Double = 70
     /// Point the camera looks at (star at the origin, or a planet).
     public var target = SIMD3<Double>()
+    /// The default overview of the inner system.
     public init() {}
 
+    /// Camera position in scene units.
     public var position: SIMD3<Double> {
         target + SIMD3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw)) * distance
     }
 
+    /// Orbits the camera by a drag in points (x right, y down).
     public mutating func drag(dx: Double, dy: Double) {
         yaw += dx * 0.006
         pitch = min(1.5, max(-1.5, pitch + dy * 0.006))
     }
 
+    /// Multiplies the distance by `factor`, clamped to 1.5…400 scene units.
     public mutating func zoom(_ factor: Double) { distance = min(400, max(1.5, distance * factor)) }
 }
 
@@ -63,6 +69,7 @@ struct SysBody {
 /// dozen bodies; all planets are drawn with one instanced call.
 @MainActor
 public final class SystemRenderer: NSObject, MTKViewDelegate {
+    /// The system drawn; replace it with `setSystem`.
     public private(set) var system: PlanetSystem {
         didSet { orbitCache = nil; binaryCurve = nil; warmBinaryCurve() }
     }
@@ -82,13 +89,17 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
             self.binaryCurve = curve
         }
     }
+    /// One summary per body, in `system.bodies` order.
     public private(set) var summaries: [PlanetSummary] = []
+    /// Orbit camera around the star or the focused body.
     public var camera = SystemCamera()
     /// Simulated time in years; advanced by `yearsPerSecond` each frame.
     public var years: Double = 0
+    /// Simulated years per display second.
     public var yearsPerSecond: Double = 0.05
     /// Planet spin, in turns per simulated second (display only).
     public var spinPerSecond: Double = 0.02
+    /// Draws the orbit lines.
     public var showOrbits = true
     /// Asteroid belts and debris disks (#46): particles plus a faint dust band.
     public var showBelts = true
@@ -187,6 +198,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         try post.finish(cmd: cmd, destination: destination, destinationFormat: format, destinationDepth: depth,
                         destinationSamples: samples, settings: presentation.at(quality), tonemap: tonemap)
     }
+    /// The format set by `prepareHost(format:)`; nil outside host mode.
     public internal(set) var hostFormat: RenderTargetFormat?
     /// Host mode can leave the star billboard out.
     var drawStar = true
@@ -198,6 +210,8 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     /// Global-layer grid for summaries: rivers and biomes at map scale only.
     public static let summaryFieldResolution = 64
 
+    /// Builds a summary for every body, `mapWidth` pixels wide.
+    /// - Throws: `RenderError` when the shaders or a Metal object cannot be created.
     public init(device: MTLDevice, system: PlanetSystem, mapWidth: Int = 512) throws {
         self.device = device
         self.system = system
