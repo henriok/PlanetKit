@@ -44,6 +44,9 @@ extension NebulaRenderer {
         let dt = min(now - lastTime, 0.1)
         lastTime = now
         advance(dt: dt)
+        frameTimes.append(dt)
+        if frameTimes.count > 60 { frameTimes.removeFirst() }
+        fps = Double(frameTimes.count) / max(frameTimes.reduce(0, +), 1e-6)
         try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
                        size: view.drawableSize, tonemap: true)
         cmd.present(drawable)

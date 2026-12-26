@@ -59,6 +59,9 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
     var hostFormat: RenderTargetFormat?
     var orbitTime: Double = 0
     var lastTime = CACurrentMediaTime()
+    var frameTimes: [Double] = []
+    /// Frames per second over the last 60 drawn frames (own view only).
+    public internal(set) var fps: Double = 0
     var cache: (params: CBGPUParams, stream: [SIMD4<Float>])?
     static let sceneSamples = 4
 

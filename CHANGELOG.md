@@ -12,6 +12,11 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ### Added
 
+- `fps` on every renderer and in `PlanetKitRenderer` (with a default of 0
+  for outside conformers): close binaries, nebulae and protoplanetary disks
+  now count their own frames too, so hosts no longer wrap the view delegate
+  to drive adaptive resolution (#130, PlanetGen's audit note).
+
 - PlanetGen's frozen sample files (`.planet` v1, `.planetsystem` v1–v4)
   are part of the format tests, so a change that breaks files written by
   PlanetGen fails in PlanetKit's own CI (#140).
