@@ -3,7 +3,7 @@ import Metal
 /// Errors from PlanetKit's renderers. Every Metal object a renderer needs is
 /// created through the helpers below, so a failed allocation or a missing
 /// shader function surfaces here instead of crashing the host (#133).
-public enum RenderError: Error, Equatable, CustomStringConvertible {
+public enum RenderError: Error, Hashable, CustomStringConvertible {
     /// The shader sources are missing from the package bundle.
     case missingShaders
     /// No Metal device, or the device could not produce a texture, command
