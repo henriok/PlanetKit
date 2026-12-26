@@ -12,8 +12,9 @@ extension ProtoplanetaryDiskRenderer {
     func encodeHDR(cmd: MTLCommandBuffer, destination: MTLRenderPassDescriptor, format: MTLPixelFormat,
                    depth: MTLPixelFormat = .invalid, samples: Int, size: CGSize, tonemap: Bool) throws {
         let post = try postProcessor()
-        let scene = try post.scenePass(size: size, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
-        var params = frameParams(size: size)
+        let inner = quality.sceneSize(for: size)
+        let scene = try post.scenePass(size: inner, sampleCount: Self.sceneSamples, depthFormat: .depth32Float)
+        var params = frameParams(size: inner)
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: scene) else { return }
         enc.setRenderPipelineState(try pipeline())
         enc.setFragmentBytes(&params, length: MemoryLayout<PPDGPUParams>.stride, index: 0)

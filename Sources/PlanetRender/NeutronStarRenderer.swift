@@ -65,7 +65,9 @@ public final class NeutronStarRenderer: NSObject, MTKViewDelegate {
     public var time: Double = 0
     /// Spin clock multiplier; 0 freezes the beams.
     public var spinTimeScale: Double = 1
-    /// Ray-march step budget (#132): 200, 300, 400 (default) or 500 steps.
+    /// Resolution and ray-march step budget (#132, #141). Battery: half
+    /// resolution, 200 steps (about a quarter of the cost); balanced: three
+    /// quarters, 300 steps; high: full, 400; ultra: full, 500 steps.
     public var quality = RenderQuality.high
     var maxSteps: Int { quality.pick(200, 300, 400, 500) }
     public var presentation = PresentationSettings(exposureEV: -0.5, bloomIntensity: 0.6, bloomThreshold: 0.5)

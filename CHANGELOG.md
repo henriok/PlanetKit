@@ -10,6 +10,17 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Changed
+
+- Protoplanetary disks and neutron stars also render at a lower resolution
+  on `.battery` (half) and `.balanced` (three quarters), like black holes
+  and nebulae (#141). At PlanetGen's window size (1425 × 845) on M1 the
+  HL Tauri disk takes 8 ms on `.battery` instead of 37 ms, and a neutron
+  star 10 ms instead of 36 ms.
+- Protoplanetary disks are about a quarter faster at every level, with
+  the same picture: the ray march skips empty gas before the costly noise
+  (`.high` 75 → 55 ms at 1425 × 845 on M1).
+
 ## [0.30.0] - 2026-12-26
 
 ### Changed

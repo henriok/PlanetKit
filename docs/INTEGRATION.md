@@ -34,6 +34,15 @@ What each level costs, at 640×400 on an M-series Mac (capture wall time,
 | Nebula | 10 ms | 16 ms | 30 ms | 42 ms |
 | Protoplanetary disk | 16 ms | 20 ms | 26 ms | 35 ms |
 
+At PlanetGen's window size (1425 × 845, GPU time on M1,
+`CloseUpPerfTests`):
+
+| Renderer | battery | balanced | high | ultra |
+|---|---|---|---|---|
+| Protoplanetary disk (HL Tauri) | 8 ms | 25 ms | 55 ms | 80 ms |
+| Neutron star (Vela) | 10 ms | 22 ms | 37 ms | 37 ms |
+| Close binary (W UMa) | 9 ms | 13 ms | 18 ms | 25 ms |
+
 Small frames are dominated by fixed cost; the ray marchers (black hole,
 nebula, disk) save most at full-screen sizes. Planets save most from
 orbit, where `.balanced` and `.battery` also drop per-pixel roads and city
