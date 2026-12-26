@@ -1,7 +1,7 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `.upToNextMinor(from: "0.30.0")` until 1.0 (see below). The rendering basics (renderers, host mode,
+Depend on `.upToNextMinor(from: "0.31.0")` until 1.0 (see below). The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
