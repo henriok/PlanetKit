@@ -51,7 +51,20 @@ public final class NebulaRenderer: NSObject, MTKViewDelegate {
     /// balanced: three quarters, 120 steps (about a third); high: full, 160;
     /// ultra: full, 240 steps. Gas is soft, so lower levels hold up in motion.
     public var quality = RenderQuality.high
-    var steps: Int { quality.pick(72, 120, 160, 240) }
+    var steps: Int {
+        let base = Double(quality.pick(72, 120, 160, 240))
+        return Int((base * Self.stepCost(nebula.shape)).rounded())
+    }
+
+    /// Step budget per shape (#148): the filament web and wind-nebula cage
+    /// evaluate two ridged noises per sample, about twice a shell's cost,
+    /// so they take fewer steps; start jitter hides the coarser spacing.
+    static func stepCost(_ shape: Nebula.Shape) -> Double {
+        switch shape {
+        case .filaments, .windNebula: 0.55
+        default: 1
+        }
+    }
     public var presentation = PresentationSettings(exposureEV: 0, bloomIntensity: 0.35, bloomThreshold: 0.7)
 
     let device: MTLDevice
