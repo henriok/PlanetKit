@@ -215,7 +215,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
     static let sceneSamples = 4
 
     var lastTime = CACurrentMediaTime()
-    var frameTimes: [Double] = []
+    var frameCounter = FrameRateCounter()
     var placeholderCubeTex: MTLTexture?
     var placeholder2DTex: MTLTexture?
     /// Stream polyline of the last `frameParams` (world xyz, w = 0…1 along).
@@ -470,9 +470,7 @@ public final class BlackHoleRenderer: NSObject, MTKViewDelegate {
         let dt = min(now - lastTime, 0.1)
         lastTime = now
         advance(dt: dt)
-        frameTimes.append(dt)
-        if frameTimes.count > 60 { frameTimes.removeFirst() }
-        fps = Double(frameTimes.count) / max(frameTimes.reduce(0, +), 1e-6)
+        fps = frameCounter.add(dt)
         try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
                        size: view.drawableSize, pipes: pso, tonemap: true)
         cmd.present(drawable)

@@ -124,7 +124,7 @@ public final class PlanetRenderer: NSObject, MTKViewDelegate {
     var globalGeneration = 0
     var waterLevel: Float = 0
     var lastFrameTime = CACurrentMediaTime()
-    var frameTimes: [Double] = []
+    var frameCounter = FrameRateCounter()
     var selector = QuadtreeSelector()
     let inflight = DispatchSemaphore(value: 3)
     var heightProbe: (dir: SIMD3<Double>, h: Float)?

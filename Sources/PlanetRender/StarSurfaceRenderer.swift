@@ -42,6 +42,7 @@ public final class StarSurfaceRenderer: NSObject, MTKViewDelegate {
     public var quality = RenderQuality.high
     public var presentation = PresentationSettings(exposureEV: -0.5, bloomIntensity: 0.35, bloomThreshold: 0.8)
     public internal(set) var fps: Double = 0
+    var frameCounter = FrameRateCounter()
 
     let device: MTLDevice
     let queue: MTLCommandQueue
