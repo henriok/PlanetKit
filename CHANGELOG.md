@@ -10,6 +10,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-27
+
+Release candidate for 1.0. The public API is frozen unless PlanetGen or
+Galaxy Simulator find a problem with it (#138). Try it with
+`.package(url: "https://github.com/henriok/PlanetKit.git", exact: "1.0.0-rc.1")`.
+Summary cache version unchanged.
+
 ### Added
 
 - A DocC API reference for `PlanetCore`, `PlanetForge` and `PlanetRender`,
@@ -995,7 +1002,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v0.31.0...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v1.0.0-rc.1...main
+[1.0.0-rc.1]: https://github.com/henriok/PlanetKit/compare/v0.31.0...v1.0.0-rc.1
 [0.31.0]: https://github.com/henriok/PlanetKit/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/henriok/PlanetKit/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/henriok/PlanetKit/compare/v0.28.0...v0.29.0
