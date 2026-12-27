@@ -75,7 +75,7 @@ public final class NebulaRenderer: NSObject, MTKViewDelegate {
     var hostFormat: RenderTargetFormat?
     var lastTime = CACurrentMediaTime()
     var frameCounter = FrameRateCounter()
-    /// Frames per second over the last 60 drawn frames (own view only).
+    /// Frames per second over the last 60 frames, own view or host mode (see `PlanetKitRenderer.fps`).
     public internal(set) var fps: Double = 0
     static let sceneSamples = 4
 

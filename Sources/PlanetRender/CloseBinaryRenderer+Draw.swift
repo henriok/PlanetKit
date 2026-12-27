@@ -84,6 +84,7 @@ extension CloseBinaryRenderer {
     public func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize,
                        options: HostFrameOptions = HostFrameOptions()) throws {
         guard let format = hostFormat else { throw HostModeError.notPrepared }
+        fps = frameCounter.tick()
         try encodeHDR(cmd: commandBuffer, destination: pass, format: format.color,
                       depth: pass.depthAttachment.texture == nil ? .invalid : format.depth,
                       samples: format.sampleCount, size: size, tonemap: options.output == .planetKitTonemapped)
