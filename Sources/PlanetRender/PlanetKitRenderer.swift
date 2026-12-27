@@ -21,7 +21,12 @@ public protocol PlanetKitRenderer: AnyObject, MTKViewDelegate {
     var quality: RenderQuality { get set }
     /// Exposure and bloom. Presentation only; never stored in documents.
     var presentation: PresentationSettings { get set }
-    /// Frames per second of the renderer's own view (`draw(in:)`); 0 in host mode.
+    /// Frames per second over the last 60 frames, counted where frames are
+    /// made: `draw(in:)` in `MTKView` mode, `encode(into:pass:size:options:)`
+    /// in host mode (#153). It is the rate of encoded frames timed by the
+    /// wall clock, which matches presented frames while the GPU keeps up.
+    /// It is not GPU time. After a pause of more than a second it starts
+    /// again from 0.
     var fps: Double { get }
 
     /// Moves the renderer's clocks on by `dt` wall seconds.

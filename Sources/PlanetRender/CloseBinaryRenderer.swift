@@ -65,7 +65,7 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
     var orbitTime: Double = 0
     var lastTime = CACurrentMediaTime()
     var frameCounter = FrameRateCounter()
-    /// Frames per second over the last 60 drawn frames (own view only).
+    /// Frames per second over the last 60 frames, own view or host mode (see `PlanetKitRenderer.fps`).
     public internal(set) var fps: Double = 0
     var cache: (params: CBGPUParams, stream: [SIMD4<Float>])?
     static let sceneSamples = 4

@@ -25,6 +25,7 @@ extension PlanetRenderer {
     public func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize,
                        options: HostFrameOptions = HostFrameOptions()) throws {
         guard let pipes = hostPipelines, let format = hostFormat else { throw HostModeError.notPrepared }
+        fps = frameCounter.tick()
         let saved = skippedPasses
         if !options.drawStars { skippedPasses.insert(.stars) }
         if !options.drawSun { skippedPasses.insert(.sun) }
@@ -72,6 +73,7 @@ extension SystemRenderer {
     public func encode(into commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize,
                        options: HostFrameOptions = HostFrameOptions()) throws {
         guard let pso = hostPSO, let format = hostFormat else { throw HostModeError.notPrepared }
+        fps = frameCounter.tick()
         drawStar = options.drawSun
         defer { drawStar = true }
         try encodeHDR(cmd: commandBuffer, destination: pass, format: format.color,

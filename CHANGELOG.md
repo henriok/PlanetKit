@@ -10,6 +10,14 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `fps` stayed 0 in host mode: it only counted frames in `draw(in:)`. Every
+  renderer now counts `encode(into:pass:size:options:)` calls too, timed by
+  the wall clock and never twice for one frame. It is the rate of encoded
+  frames, close to presented frames while the GPU keeps up, and not GPU
+  time. After a pause of more than a second it starts again from 0 (#153).
+
 ## [1.0.0-rc.1] - 2026-12-27
 
 Release candidate for 1.0. The public API is frozen unless PlanetGen or
