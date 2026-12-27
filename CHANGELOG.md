@@ -10,6 +10,13 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [1.0.0-rc.2] - 2026-12-28
+
+Second release candidate for 1.0, with the host-mode fix from Galaxy
+Simulator's report (#153). Try it with
+`.package(url: "https://github.com/henriok/PlanetKit.git", exact: "1.0.0-rc.2")`.
+No API changes since rc.1; summary cache version unchanged.
+
 ### Fixed
 
 - `fps` stayed 0 in host mode: it only counted frames in `draw(in:)`. Every
@@ -1010,7 +1017,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v1.0.0-rc.1...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v1.0.0-rc.2...main
+[1.0.0-rc.2]: https://github.com/henriok/PlanetKit/compare/v1.0.0-rc.1...v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/henriok/PlanetKit/compare/v0.31.0...v1.0.0-rc.1
 [0.31.0]: https://github.com/henriok/PlanetKit/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/henriok/PlanetKit/compare/v0.29.0...v0.30.0
