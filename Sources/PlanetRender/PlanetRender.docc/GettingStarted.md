@@ -5,15 +5,12 @@ one contract.
 
 ## Add the package
 
-Before 1.0 a minor release may break source, so pin the minor version:
+PlanetKit follows Semantic Versioning, so no release before 2.0 breaks
+source:
 
 ```swift
-.package(url: "https://github.com/henriok/PlanetKit.git", .upToNextMinor(from: "0.31.0"))
+.package(url: "https://github.com/henriok/PlanetKit.git", from: "1.0.0")
 ```
-
-Patch releases never break source. Breaking changes in a minor release are
-listed in the changelog with a migration note. From 1.0, PlanetKit follows
-Semantic Versioning.
 
 ## Show a system and a planet
 

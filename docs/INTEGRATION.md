@@ -1,20 +1,18 @@
 # Integrating PlanetKit
 
 What a host app (PlanetGen, Galaxy Simulator) wires up for each feature.
-Depend on `.upToNextMinor(from: "0.31.0")` until 1.0 (see below). The rendering basics (renderers, host mode,
+Depend on `from: "1.0.0"` (see below). The rendering basics (renderers, host mode,
 surface view) are in the [README](../README.md); what each feature looks
 like is in [ASTRONOMY.md](ASTRONOMY.md).
 
 ## API stability (#139)
 
-- **0.x:** a patch release (0.30.x) never breaks source. A minor release
-  (0.31) may; every break is listed under "Changed" or "Removed" in the
-  [changelog](../CHANGELOG.md) with a migration note, and CI checks the
-  public API against the previous tag (`docs/api/*.txt`,
-  `diagnose-api-breaking-changes`). Pin with `.upToNextMinor(from:)`:
-  SwiftPM's `from:` alone accepts every 0.x minor.
-- **1.x:** Semantic Versioning. No source breaks before 2.0; depend on
-  `from: "1.0.0"`.
+- **1.x (from 1.0.0):** Semantic Versioning. No source breaks before 2.0;
+  depend on `from: "1.0.0"`. New API comes in minor releases, fixes in
+  patch releases, and CI checks the public API against the previous tag
+  (`docs/api/*.txt`, `diagnose-api-breaking-changes`).
+- **0.x (history):** a minor release could break source; those breaks are
+  listed under "Changed" or "Removed" in the [changelog](../CHANGELOG.md).
 - **File formats:** every `.planet` and `.planetsystem` version stays
   readable, already in 0.x ([PLANET_FORMAT.md](PLANET_FORMAT.md#stability-10)).
 - **Enums that grow:** cases may be added in minor releases, also in 1.x.
