@@ -67,7 +67,20 @@ public extension CloseBinary {
     /// Precomputed surface potentials and bounds (cheap repeated tests).
     package var shape: RocheShape {
         let s = surfacePotentials
-        let l1 = lagrangeX(1), xMin = lagrangeX(3), xMax = lagrangeX(2)
+        let l1 = lagrangeX(1), l3 = lagrangeX(3), l2 = lagrangeX(2)
+        // Real extent along the axis (#147): L3/L2 overshoot a star that does
+        // not fill its outer lobe, and the corners out there are where Ω
+        // rises again off the axis (stray fragments beyond AW UMa's companion).
+        func edge(from c: Double, to limit: Double, omega: Double) -> Double {
+            var lo = c, hi = limit
+            guard potential(SIMD3(hi, 0, 0)) < omega else { return limit }
+            for _ in 0..<40 {
+                let m = (lo + hi) / 2
+                if potential(SIMD3(m, 0, 0)) >= omega { lo = m } else { hi = m }
+            }
+            return min(hi + 0.002 * abs(limit - c), limit)
+        }
+        let xMin = edge(from: 0, to: l3, omega: s.primary), xMax = edge(from: 1, to: l2, omega: s.secondary)
         return RocheShape(binary: self, primary: s.primary, secondary: s.secondary, l1: l1, xMin: xMin, xMax: xMax,
                           crossRadius: min(1.05 * envelopeCrossRadius(s, l1: l1, xMin: xMin, xMax: xMax) + 0.01, 0.8))
     }

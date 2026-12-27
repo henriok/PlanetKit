@@ -32,6 +32,7 @@ struct CBGPUParams {
     var orbitAngle: Float = 0
     var hotSpot = SIMD3<Float>(0, 0, 0)
     var stepScale: Float = 1   // ray-march density (#132)
+    var streamBox = SIMD4<Float>(0, 0, 0, 0)   // xy min, xy max of the stream path (#147)
 }
 
 /// Close-up of a close binary (#113): Roche-shaped stars, contact
@@ -120,6 +121,11 @@ public final class CloseBinaryRenderer: NSObject, MTKViewDelegate {
         }
         p.streamCount = Int32(stream.count)
         p.streamWidth = Float(0.012 + 0.02 * b.massRatio)
+        if let first = stream.first {
+            var lo = SIMD2(first.x, first.y), hi = lo
+            for s in stream { lo = simd_min(lo, SIMD2(s.x, s.y)); hi = simd_max(hi, SIMD2(s.x, s.y)) }
+            p.streamBox = SIMD4(lo.x, lo.y, hi.x, hi.y)
+        }
         if let end = path.last, p.diskOuter > 0 { p.hotSpot = SIMD3<Float>(Float(end.x), Float(end.y), 0) }
         cache = (p, stream)
         return (p, stream)

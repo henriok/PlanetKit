@@ -43,7 +43,9 @@ public extension CloseBinary {
     static let betaLyrae = CloseBinary(kind: .semiDetached, massRatio: 0.22, primaryFill: 0.45,
                                        primaryTemperatureK: 30_000, secondaryTemperatureK: 13_300, inclinationDeg: 92,
                                        periodDays: 12.94, displayCycleSeconds: 12, showsStream: true, showsDisk: true)
-    /// Spica: detached but tidally distorted B pair, 4.01 d.
+    /// Spica: detached but tidally distorted B pair, 4.01 d. The fills give
+    /// the real ellipsoidal swing (≈ 0.035 mag here, 0.03 observed), so the
+    /// stars are only about 1.5 % longer than wide: nearly round by design.
     static let spica = CloseBinary(kind: .detached, massRatio: 0.63, primaryFill: 0.6, secondaryFill: 0.45,
                                    primaryTemperatureK: 25_300, secondaryTemperatureK: 20_900, inclinationDeg: 63,
                                    periodDays: 4.01, displayCycleSeconds: 9)

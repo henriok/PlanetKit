@@ -30,6 +30,7 @@ struct CBParams {
     float orbitAngle;       // co-rotating → inertial: rotate by +angle about z
     float3 hotSpot;         // stream impact on the disk rim (w unused)
     float stepScale;        // ray-march density (#132)
+    float4 streamBox;       // xy bounds of the stream incl. its glow (#147)
 };
 
 struct CBStreamPoint { float4 p; };   // xyz, w = 0 at L1 … 1 at the end
@@ -86,6 +87,15 @@ inline float3 cbStream(float3 p, constant CBStreamPoint *S, int n, float width) 
     return mix(float3(1.0, 0.6, 0.35), float3(0.85, 0.9, 1.0), along) * exp(-best / (w * w)) * (0.6 + 1.4 * along);
 }
 
+// Ray interval inside an axis-aligned box; empty (x > y) on a miss.
+inline float2 cbBox(float3 ro, float3 rd, float3 lo, float3 hi) {
+    float3 inv = 1.0 / rd;
+    float3 a = (lo - ro) * inv, b = (hi - ro) * inv;
+    float3 mn = min(a, b), mx = max(a, b);
+    float t0 = max(max(mn.x, mn.y), mn.z), t1 = min(min(mx.x, mx.y), mx.z);
+    return t0 <= t1 ? float2(t0, t1) : float2(1e30, -1e30);
+}
+
 fragment float4 cbFragment(CBOut in [[stage_in]], constant CBParams &P [[buffer(0)]],
                            constant CBStreamPoint *stream [[buffer(1)]]) {
     float4 w = P.invViewProj * float4(in.ndc, 0.5, 1.0);
@@ -100,13 +110,33 @@ fragment float4 cbFragment(CBOut in [[stage_in]], constant CBParams &P [[buffer(
     float trans = 1.0;
     if (disc > 0.0) {
         float t = max(-b - sqrt(disc), 0.0), tEnd = -b + sqrt(disc);
+        // March only where something can be (#147): the union of the boxes
+        // round the stars, the disk rim and the stream. Rays that miss
+        // the stars no longer walk the whole bounding sphere.
+        float cr = sqrt(P.crossRadius2);
+        float2 span = cbBox(ro, rd, float3(P.xMin, -cr, -cr), float3(P.xMax, cr, cr));
+        if (P.diskOuter > 0.0) {
+            float rimH = 0.03 + 0.25 * P.streamWidth, R = P.diskOuter * 1.3;
+            float2 d = cbBox(ro, rd, float3(-R, -R, -3.5 * rimH), float3(R, R, 3.5 * rimH));
+            span = float2(min(span.x, d.x), max(span.y, d.y));
+        }
+        if (P.streamCount > 1) {
+            float sm = P.streamWidth * 8.5;
+            float2 d = cbBox(ro, rd, float3(P.streamBox.xy - sm, -min(sm, 0.15)), float3(P.streamBox.zw + sm, min(sm, 0.15)));
+            span = float2(min(span.x, d.x), max(span.y, d.y));
+        }
+        t = max(t, span.x); tEnd = min(tEnd, span.y);
         float scale = clamp(P.stepScale, 0.25, 2.0);
         float dt = rad / (220.0 * scale);
         int maxSteps = int(480.0 * scale);
         float prevS = cbInside(ro + rd * t, P);
         for (int i = 0; i < maxSteps && t < tEnd && trans > 0.01; i++) {
             float3 p = ro + rd * t;
-            if (P.streamCount > 1 && abs(p.z) < 0.15) {
+            // Only near the stream: its glow and the hot spot are negligible
+            // beyond 8.5 stream widths, so skip the segment search there (#147).
+            float sm = P.streamWidth * 8.5;
+            if (P.streamCount > 1 && abs(p.z) < min(sm, 0.15)
+                && all(p.xy > P.streamBox.xy - sm) && all(p.xy < P.streamBox.zw + sm)) {
                 acc += trans * cbStream(p, stream, P.streamCount, P.streamWidth) * dt * 6.0;
                 // Hot spot where the stream strikes the disk rim (#123).
                 if (P.diskOuter > 0.0) {
