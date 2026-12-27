@@ -57,7 +57,7 @@ public final class ProtoplanetaryDiskRenderer: NSObject, MTKViewDelegate {
     var post: PostProcessor?
     var hostFormat: RenderTargetFormat?
     var lastTime = CACurrentMediaTime()
-    var frameTimes: [Double] = []
+    var frameCounter = FrameRateCounter()
     /// Frames per second over the last 60 drawn frames (own view only).
     public internal(set) var fps: Double = 0
     static let sceneSamples = 4

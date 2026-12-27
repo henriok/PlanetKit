@@ -205,7 +205,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
     var spin: Double = 0
     var focusBlend: Double = 1
     var lastTime = CACurrentMediaTime()
-    var frameTimes: [Double] = []
+    var frameCounter = FrameRateCounter()
 
     /// Global-layer grid for summaries: rivers and biomes at map scale only.
     public static let summaryFieldResolution = 64
@@ -433,9 +433,7 @@ public final class SystemRenderer: NSObject, MTKViewDelegate {
         let dt = min(now - lastTime, 0.1)
         lastTime = now
         advance(dt: dt)
-        frameTimes.append(dt)
-        if frameTimes.count > 60 { frameTimes.removeFirst() }
-        fps = Double(frameTimes.count) / max(frameTimes.reduce(0, +), 1e-6)
+        fps = frameCounter.add(dt)
         try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
                        size: view.drawableSize, pso: pso, tonemap: true)
         cmd.present(drawable)

@@ -25,9 +25,7 @@ extension PlanetRenderer {
         let now = CACurrentMediaTime()
         let dt = now - lastFrameTime
         lastFrameTime = now
-        frameTimes.append(dt)
-        if frameTimes.count > 60 { frameTimes.removeFirst() }
-        fps = Double(frameTimes.count) / frameTimes.reduce(0, +)
+        fps = frameCounter.add(dt)
         advance(dt: dt)
 
         guard let pipelines, let pass = view.currentRenderPassDescriptor,

@@ -81,6 +81,7 @@ public final class NeutronStarRenderer: NSObject, MTKViewDelegate {
     var maxSteps: Int { quality.pick(200, 300, 400, 500) }
     public var presentation = PresentationSettings(exposureEV: -0.5, bloomIntensity: 0.6, bloomThreshold: 0.5)
     public internal(set) var fps: Double = 0
+    var frameCounter = FrameRateCounter()
 
     let device: MTLDevice
     let queue: MTLCommandQueue

@@ -20,6 +20,23 @@ Depend on PlanetKit with `from: "0.5.0"`.
   packs the per-scene ΔE metrics for review. On an M2 Pro every scene
   matches the M1 goldens (`docs/gpu-checks/M2-Pro.md`, #134).
 
+### Fixed
+
+- Close binaries: the march only covers the stars, disk rim and stream, and
+  the stream is only searched near its path. On an M1 at 1425×845 `.high`
+  Algol drops from 37 to 3 ms and β Lyrae from 38 to 3.4 ms. Every preset
+  is now under 6 ms, so PlanetGen's adaptive view no longer has to lower the
+  resolution, which made them look soft (#147).
+- AW UMa: no more loose fragments past the companion. The bounds along the
+  axis now stop at the stars instead of at L3/L2 (#147).
+- Nebulae on `.high`: noise is skipped where the shape is empty, and the
+  filament and wind-nebula shapes march fewer, jittered steps. On an M1 at
+  713×423 Cassiopeia A drops from 40 to 21 ms, Veil from 43 to 20 ms and
+  Crab from 55 to 21 ms (#148).
+- `fps` on `NeutronStarRenderer` and `StarSurfaceRenderer` read high when
+  frame times jittered. All eight renderers now count frames over the same
+  60-frame window (#149).
+
 ### Removed
 
 - Roche-geometry internals of `CloseBinary` are no longer public:

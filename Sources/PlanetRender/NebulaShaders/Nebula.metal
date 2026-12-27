@@ -72,16 +72,59 @@ inline float3 nStarfield(float3 d) {
 
 // Density 0 … ~1 and normalised radius u (0 centre … 1 outer edge of the
 // emitting layer) at p, for the shape. `along` is the axis coordinate.
+// Cheap conservative test (#148): false where the shape's density is below
+// about 1e-3 whatever the noise does, so the march skips the noise there.
+inline bool nebMayEmit(float3 p, constant NebParams &P) {
+    float r = length(p);
+    if (r > 1.35) return false;
+    float th = P.thickness;
+    float z = dot(p, P.axis);
+    float rho = length(p - P.axis * z);
+    if (P.shape == 0) {                         // noise moves the shell by ≤ 0.125·turbulence
+        return abs(r - (1.0 - th * 0.5)) - 0.125 * P.turbulence < 1.35 * th;
+    } else if (P.shape == 1) {
+        float R0 = 1.0 - th * 0.5;
+        float tor = length(float2(rho - R0 * 0.9, z * 1.6));
+        return tor < 1.45 * th || abs(r - R0) < 1.6 * th;
+    } else if (P.shape == 2) {
+        float cz = abs(z) / max(r, 1e-3);
+        float rr = r / mix(0.25, 1.0, pow(cz, 0.7));
+        return (abs(rr - (1.0 - th * 0.5)) < 1.6 * th && cz > 0.05)
+            || length(float2(rho - 0.18, z * 2.5)) < 0.21;
+    } else if (P.shape == 3) {                  // noise moves the shell by ≤ 0.15
+        return abs(r - 0.85) - 0.15 < 2.9 * (th + 0.12);
+    } else {
+        float ell = length(p - P.axis * z * 0.3);
+        return ell > 0.35 && ell < 1.0;
+    }
+}
+
 inline float nebDensity(float3 p, constant NebParams &P, thread float &u) {
     float r = length(p);
     float z = dot(p, P.axis);
     float rho = length(p - P.axis * z);         // distance from the axis
     float th = P.thickness;
+    u = saturate(r);
+    // Cheap factors first (#148): the torn gaps of the filament web and the
+    // cage envelope of the wind nebula are zero over much of the volume.
+    float pre = 1.0;
+    if (P.shape == 3) {
+        pre = smoothstep(0.3, 0.55, nNoise(p * 1.3 + P.seed * 0.7));
+        if (pre <= 0.0) return 0.0;
+        pre *= pow(saturate(nRidge(p * 3.0 + P.seed) - 0.35) * 1.6, 3.0);
+        if (pre <= 0.0) return 0.0;
+    } else if (P.shape == 4) {
+        float ell = length(p - P.axis * z * 0.3);
+        pre = smoothstep(1.0, 0.75, ell) * smoothstep(0.35, 0.8, ell);
+        u = saturate(ell);
+        if (pre <= 0.0) return 0.0;
+        pre *= pow(saturate(nRidge(p * 4.0 + P.seed) - 0.4) * 1.7, 3.0);
+        if (pre <= 0.0) return 0.0;
+    }
     float3 q = p * 2.2 + P.seed;
     float n = nFbm(q);
     float clump = mix(1.0, smoothstep(0.35, 0.75, n) * 1.8, P.turbulence);
     float d = 0.0;
-    u = saturate(r);
     if (P.shape == 0) {                         // shell
         float rr = r + (n - 0.5) * 0.25 * P.turbulence;
         d = exp(-pow((rr - (1.0 - th * 0.5)) / (th * 0.5), 2.0));
@@ -103,17 +146,10 @@ inline float nebDensity(float3 p, constant NebParams &P, thread float &u) {
     } else if (P.shape == 3) {                  // filaments: torn web on a shell
         float rr = r + (n - 0.5) * 0.3;
         float shell = exp(-pow((rr - 0.85) / (th + 0.12), 2.0));
-        float web = pow(saturate(nRidge(p * 3.0 + P.seed) - 0.35) * 1.6, 3.0);
-        d = shell * web * 2.0;
-        // Torn: large gaps.
-        d *= smoothstep(0.3, 0.55, nNoise(p * 1.3 + P.seed * 0.7));
+        d = shell * 2.0 * pre;                  // pre: torn gaps × ridged web
         u = saturate(nNoise(p * 0.9 + 3.0) * 1.4 - 0.2);   // ions in separate bands
-    } else {                                    // wind nebula: filament cage
-        float3 e = p * float3(1.0, 1.0, 1.0);
-        float ell = length(e - P.axis * z * 0.3);       // elongated along the axis
-        float web = pow(saturate(nRidge(p * 4.0 + P.seed) - 0.4) * 1.7, 3.0);
-        d = web * smoothstep(1.0, 0.75, ell) * smoothstep(0.35, 0.8, ell) * 1.2;
-        u = saturate(ell);
+    } else {                                    // wind nebula: filament cage, elongated along the axis
+        d = pre * 1.2;
     }
     return max(d, 0.0) * clump * smoothstep(1.35, 1.0, r);
 }
@@ -136,19 +172,26 @@ fragment float4 nebFragment(NebOut in [[stage_in]], constant NebParams &P [[buff
         float t = t0 + dt * nHash(float3(in.ndc * 913.0, P.time * 0.0));
         for (int i = 0; i < n; i++, t += dt) {
             float3 p = ro + rd * t;
-            float u;
-            float d = nebDensity(p, P, u);
-            // Ionisation layers: O III where the gas is hottest (inner),
-            // H and N II toward the ionisation front (outer).
-            float o3 = P.oxygen * (1.0 - smoothstep(0.25, 0.75, u));
-            float ha = P.hAlpha * smoothstep(0.2, 0.7, u);
-            float n2 = P.nitrogen * smoothstep(0.55, 0.95, u);
-            float3 e = (cO * o3 + cHa * ha + cN * n2) * d;
+            float3 e = float3(0);
+            if (nebMayEmit(p, P)) {
+                float u;
+                float d = nebDensity(p, P, u);
+                // Ionisation layers: O III where the gas is hottest (inner),
+                // H and N II toward the ionisation front (outer).
+                float o3 = P.oxygen * (1.0 - smoothstep(0.25, 0.75, u));
+                float ha = P.hAlpha * smoothstep(0.2, 0.7, u);
+                float n2 = P.nitrogen * smoothstep(0.55, 0.95, u);
+                e = (cO * o3 + cHa * ha + cN * n2) * d;
+            }
             if (P.synchrotron > 0.0) {
                 // Smooth diffuse glow filling the inside (wind nebula, remnants).
+                // Skip the noise where the envelope is negligible (#148).
                 float r = length(p);
-                float fill = exp(-r * r / (P.shape == 4 ? 0.35 : 0.15)) * (0.6 + 0.4 * nFbm(p * 3.0 + 11.0));
-                e += cSyn * P.synchrotron * fill * 0.22;
+                float env = exp(-r * r / (P.shape == 4 ? 0.35 : 0.15));
+                if (env > 2e-3) {
+                    float fill = env * (0.6 + 0.4 * nFbm(p * 3.0 + 11.0));
+                    e += cSyn * P.synchrotron * fill * 0.22;
+                }
             }
             acc += e * dt * 2.4;
         }

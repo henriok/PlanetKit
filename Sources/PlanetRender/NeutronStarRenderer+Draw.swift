@@ -75,7 +75,7 @@ extension NeutronStarRenderer {
         let dt = min(now - lastTime, 0.1)
         lastTime = now
         advance(dt: dt)
-        fps = 0.9 * fps + 0.1 / max(dt, 1e-3)
+        fps = frameCounter.add(dt)
         try? encodeHDR(cmd: cmd, destination: pass, format: view.colorPixelFormat, samples: view.sampleCount,
                        size: view.drawableSize, tonemap: true)
         cmd.present(drawable)
