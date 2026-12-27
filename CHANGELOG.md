@@ -10,6 +10,18 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
+PlanetKit 1.0: the public API of `PlanetCore`, `PlanetForge` and
+`PlanetRender` is stable and follows Semantic Versioning, so no release
+before 2.0 breaks source. Depend on it with
+`.package(url: "https://github.com/henriok/PlanetKit.git", from: "1.0.0")`.
+PlanetGen and Galaxy Simulator both verified the release candidates
+(#138).
+
+Same code as 1.0.0-rc.2. The changes since 0.31.0 are listed under
+1.0.0-rc.2 and 1.0.0-rc.1 below. Summary cache version unchanged.
+
 ## [1.0.0-rc.2] - 2026-12-28
 
 Second release candidate for 1.0, with the host-mode fix from Galaxy
@@ -1017,7 +1029,8 @@ File-format notes for `belts` and `variability`: [`docs/PLANET_FORMAT.md`](docs/
 - The `.planet` format identifier is now `planetgen.planet`; files with
   `plangen3.planet` still load.
 
-[Unreleased]: https://github.com/henriok/PlanetKit/compare/v1.0.0-rc.2...main
+[Unreleased]: https://github.com/henriok/PlanetKit/compare/v1.0.0...main
+[1.0.0]: https://github.com/henriok/PlanetKit/compare/v0.31.0...v1.0.0
 [1.0.0-rc.2]: https://github.com/henriok/PlanetKit/compare/v1.0.0-rc.1...v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/henriok/PlanetKit/compare/v0.31.0...v1.0.0-rc.1
 [0.31.0]: https://github.com/henriok/PlanetKit/compare/v0.30.0...v0.31.0
