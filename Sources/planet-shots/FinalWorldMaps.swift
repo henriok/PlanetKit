@@ -1,0 +1,106 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import Metal
+import PlanetCore
+import simd
+@_spi(Diagnostics) import PlanetRender
+import UniformTypeIdentifiers
+
+/// #158: `FINAL_WORLD=FAC[,FFC] [FINAL_N=768] [FINAL_W=4096] planet-shots <dir>`
+/// bakes the full-detail world maps (albedo, shaded relief, night lights) and
+/// the real-time summary map for comparison.
+@MainActor enum FinalWorldMaps {
+    static func run(device: MTLDevice, fabs: [String], outDir: URL) throws {
+        let env = ProcessInfo.processInfo.environment
+        let n = Int(env["FINAL_N"] ?? "") ?? FinalWorld.defaultFieldResolution
+        let w = Int(env["FINAL_W"] ?? "") ?? 4096
+        let seed = env["SEED"].flatMap { UInt64($0, radix: 16) } ?? 0x5EED
+        for fab in fabs {
+            let spec = PlanetSpec.preset(FABCode(fab)!, seed: seed)
+            let t0 = Date()
+            let world = try FinalWorld(device: device, spec: spec, fieldResolution: n)
+            let t1 = Date()
+            let maps = try world.bakeMaps(width: w)
+            let t2 = Date()
+            print(String(format: "%@ final world: field n=%d %.1fs, maps %dx%d %.1fs", fab, n,
+                         t1.timeIntervalSince(t0), maps.width, maps.height, t2.timeIntervalSince(t1)))
+            try write(maps, fab: fab, outDir: outDir)
+            stats(maps, fab: fab)
+            // Real-time comparison: the same world at the default field size.
+            let r = try PlanetRenderer(device: device, spec: spec, globalFieldResolution: 192, globalLayerSynchronous: true)
+            try r.writeAlbedoMap(to: outDir.appendingPathComponent("\(fab)-realtime-map.png"))
+        }
+    }
+
+    static func write(_ m: FinalWorld.Maps, fab: String, outDir: URL) throws {
+        let w = m.width, h = m.height
+        var albedo = [UInt8](repeating: 255, count: w * h * 4)
+        var relief = albedo, night = albedo
+        // Fixed light from the north-west, 35° up, in each texel's local frame.
+        for y in 0..<h {
+            let lat = Float.pi / 2 - (Float(y) + 0.5) / Float(h) * .pi
+            for x in 0..<w {
+                let lon = (Float(x) + 0.5) / Float(w) * 2 * .pi - .pi
+                let i = y * w + x
+                let up = SIMD3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon))
+                let east = SIMD3(-sin(lon), 0, cos(lon))
+                let north = simd_cross(up, east) * -1
+                let l = simd_normalize(up * 0.57 + (north - east) * 0.58)
+                let nrm = SIMD3(m.normal[i * 4], m.normal[i * 4 + 1], m.normal[i * 4 + 2])
+                let shade = max(simd_dot(simd_normalize(nrm), l), 0) * 1.15 + 0.12
+                for c in 0..<3 {
+                    let a = max(m.albedo[i * 4 + c], 0)
+                    albedo[i * 4 + c] = srgb(a * 1.6)
+                    relief[i * 4 + c] = srgb(a * 1.6 * shade)
+                }
+                let e = abs(m.heightLights[i * 2 + 1])
+                night[i * 4] = srgb(e * 1.0); night[i * 4 + 1] = srgb(e * 0.75); night[i * 4 + 2] = srgb(e * 0.45)
+            }
+        }
+        try png(albedo, w, h, outDir.appendingPathComponent("\(fab)-final-albedo.png"))
+        try png(relief, w, h, outDir.appendingPathComponent("\(fab)-final-relief.png"))
+        try png(night, w, h, outDir.appendingPathComponent("\(fab)-final-night.png"))
+    }
+
+    /// Sanity numbers (the maps are reviewed by eye too): NaNs, water share,
+    /// area-weighted mean albedo, lit share, and how fine the height detail is
+    /// (mean height step between neighbouring texels, in metres).
+    static func stats(_ m: FinalWorld.Maps, fab: String) {
+        let w = m.width, h = m.height
+        var nan = 0, water = 0.0, lit = 0.0, wsum = 0.0, step = 0.0, steps = 0.0
+        var mean = SIMD3<Double>()
+        for y in 0..<h {
+            let cw = cos((0.5 - (Double(y) + 0.5) / Double(h)) * .pi)
+            for x in 0..<w {
+                let i = y * w + x
+                let a = SIMD3(Double(m.albedo[i * 4]), Double(m.albedo[i * 4 + 1]), Double(m.albedo[i * 4 + 2]))
+                if !a.x.isFinite || !a.y.isFinite || !a.z.isFinite || !m.heightLights[i * 2].isFinite { nan += 1; continue }
+                mean += a * cw; wsum += cw
+                if m.albedo[i * 4 + 3] > 0.5 { water += cw } else if x + 1 < w {
+                    step += Double(abs(m.heightLights[(i + 1) * 2] - m.heightLights[i * 2])); steps += 1
+                }
+                if abs(m.heightLights[i * 2 + 1]) > 0.02 { lit += cw }
+            }
+        }
+        mean /= max(wsum, 1e-9)
+        print(String(format: "%@ stats: NaN %d, water %.1f%%, lit %.2f%%, mean albedo %.3f %.3f %.3f, land step %.5f units",
+                     fab, nan, water / wsum * 100, lit / wsum * 100, mean.x, mean.y, mean.z, step / max(steps, 1)))
+    }
+
+    static func srgb(_ v: Float) -> UInt8 {
+        let c = min(max(v, 0), 1)
+        let s = c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1 / 2.4) - 0.055
+        return UInt8(s * 255 + 0.5)
+    }
+
+    static func png(_ px: [UInt8], _ w: Int, _ h: Int, _ url: URL) throws {
+        var px = px
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let image = ctx.makeImage(),
+              let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(dest, image, nil)
+        CGImageDestinationFinalize(dest)
+    }
+}

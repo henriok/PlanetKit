@@ -428,6 +428,114 @@ inline float3 giantEmission(float3 dir, constant PlanetParams &P) {
 }
 
 
+// Biome texture on top of the albedo: forest stands, plains swathes, dune
+// bands, snow, rock strata, shaded by curvature (valleys damp, crests bare).
+// Returns the micro-relief weights (forest, plains, sand, rock). Shared by
+// the patch vertices and the final render's world sample (#158).
+inline float4 biomeStyle(thread float3 &col, int cls, float3 up, float h, float curv, constant PlanetParams &P) {
+    float4 styleW = float4(0);
+    float amp = P.mountainScale;
+    float3 lp = up * (P.radiusKm / 3.0) + P.seedOffset;
+    float km = h * amp * P.radiusKm;
+    if (cls == 0) {
+        // Forest: stands and clearings, damp green hollows.
+        styleW.x = 1;
+        col *= (1.0 - 0.22 * curv) * (1.0 + fbm(lp, 4) * 0.3);
+        col = mix(col, col * float3(0.85, 1.05, 0.8), saturate(curv));
+    } else if (cls == 1) {
+        // Plains: broad, soft tonal swathes; greener only in shallow swales.
+        styleW.y = 1;
+        col *= (1.0 - 0.08 * curv) * (1.0 + fbm(lp * 0.25, 3) * 0.1);
+        col = mix(col, col * float3(0.9, 1.06, 0.85), saturate(curv) * 0.6);
+        col = mix(col, col * float3(1.1, 1.05, 0.9), saturate(fbm(lp * 0.6 + 9.0, 3)) * 0.4);
+    } else if (cls == 2) {
+        // Sand: dune fields as long wind-aligned bands, pale crests, darker
+        // interdune flats and reddish gravel in hollows.
+        styleW.z = 1;
+        float3 wind = normalize(cross(up, float3(0, 1, 0)) + 1e-4);
+        float band = sin(dot(up, wind) * P.radiusKm * 1.6 + fbm(lp * 0.5, 3) * 4.0);
+        col *= 1.0 + 0.07 * band - 0.1 * curv;
+        col = mix(col, col * float3(1.08, 0.92, 0.8), saturate(curv) * 0.5);
+    } else if (cls == 3) {
+        // Snow: nearly uniform, faint blue in sheltered hollows.
+        col = mix(col, col * float3(0.88, 0.93, 1.02), saturate(curv) * 0.6);
+        col *= 1.0 + fbm(lp * 0.5, 2) * 0.03;
+    } else {
+        // Rock: strata banded by height, warped; dark gullies, pale ridges, scree.
+        styleW.w = 1;
+        float strata = sin(km * 9.0 + fbm(lp * 0.3, 3) * 3.0);
+        col *= (1.0 - 0.3 * curv) * (1.0 + 0.1 * strata);
+        col = mix(col, col * float3(1.1, 1.0, 0.88), saturate(fbm(lp * 0.4 + 3.0, 3)) * 0.4);
+    }
+    return styleW;
+}
+
+// Civilisation: farmland, towns and roads from the global settlement field.
+// Day: tilled fields and grey built-up ground; night: lights. Shared by the
+// patch vertices and the final render's world sample (#158).
+struct CivSample { float3 col; float lights, urban, skyglow, trunk, down, port, road; };
+
+inline CivSample civilisation(float3 up, float3 col, bool water, constant PlanetParams &P, device const FieldCell *F) {
+    float lights = 0.0, urbanOut = 0.0, skyglow = 0.0, trunkOut = 0.0, downOut = 0.0, portOut = 0.0, roadOut = 1000.0;
+    // Sky glow: light scattered by air, clouds and water around settlements.
+    // From the smooth field (no fractal edges), over land and water alike, so
+    // it spills past the coast and onto lakes and rivers inside cities.
+    if (P.kind == 0 && P.population > 0.001 && P.fieldN > 0 && P.atmoDensity > 0.01) {
+        FieldSample gs = sampleField(up, F, P.fieldN);
+        skyglow = (saturate(gs.urban * 1.6) + gs.rural * 0.25) * (0.4 + 0.6 * P.population);
+    }
+    if (P.kind == 0 && P.population > 0.001 && P.fieldN > 0 && !water) {
+        FieldSample cs = sampleField(up, F, P.fieldN);
+        float3 sd = P.seedOffset;
+        float cellRad = 2.0 / float(P.fieldN);
+        // Built-up area: noisy-edged blobs around city centres, with suburbs
+        // breaking into separate clusters (fractal like real sprawl).
+        float sprawl = fbm(up / cellRad * 1.8 + sd + 21.0, 5);
+        float urban = smoothstep(0.15, 0.6, cs.urban + sprawl * 0.25);
+        // Rural: villages and farms scattered by settled density.
+        float farms = cs.rural * smoothstep(0.0, 0.5, fbm(up / cellRad * 3.0 + sd + 33.0, 4) + cs.rural * 0.4);
+        float roadDist = roadDistance(up, F, P.fieldN, sd);
+        // Per-vertex distance gates the exact per-pixel road search in the
+        // fragment shader (only pixels near a road pay for it).
+        roadOut = min(roadDist, 1000.0);
+        // Day colour: patchwork fields (lighter, yellower) and grey towns.
+        // Roads themselves are drawn per pixel (surfaceFragment, roadCover).
+        float patch = fbm(up / cellRad * 14.0 + sd + 41.0, 3);
+        float3 field = mix(col, col * float3(1.35, 1.2, 0.8) * (0.85 + 0.3 * patch), 0.6);
+        col = mix(col, field, farms * 0.5 * (1.0 - urban));
+        // Built-up ground from afar: light, warm grey (concrete, roofs) that
+        // stands out against dark forest; denser cores lighter still. Only a
+        // faint broad variation, no canopy-like speckle.
+        float3 built = mix(float3(0.24, 0.23, 0.21), float3(0.34, 0.32, 0.29), saturate(cs.urban * 1.4))
+                       * (0.92 + 0.16 * fbm(up / cellRad * 6.0 + sd, 2));
+        col = mix(col, built, urban * 0.9);
+        // Villages: sparse bright points in settled land.
+        float village = cs.rural * smoothstep(0.55, 0.75, fbm(up / cellRad * 9.0 + sd + 7.0, 3) + 0.25 * cs.rural);
+        lights = (1.0 - smoothstep(0.6, 1.4, roadDist)) * 0.45 * (1.0 - urban) + farms * 0.18 + village * 0.9;
+        // City lights are per pixel (surfaceFragment, cityLights). Road lights
+        // between cities stay per vertex on purpose: the coarse sampling
+        // breaks them into loose strings of light, which reads more organic
+        // than a fully connected per-pixel network.
+        lights *= P.population > 0 ? (0.4 + 0.6 * P.population) : 0.0;
+        urbanOut = urban;
+        // Trunk-road corridor (a few km either side), per vertex so the
+        // fragment shader gets it without its own road search. Downtown and
+        // port weights from the distance to the city centre, scaled with the
+        // field cell (the urban footprint's own unit): a CBD of ~0.3-0.8
+        // cells radius by size, docks within ~1.6x that on coastal cities.
+        if (urban > 0.01) {
+            trunkOut = 1.0 - smoothstep(2.5, 7.0, roadDist);
+            float3 cc = cityCentre(up, F, P.fieldN, P.radiusKm);
+            float cellKm = cellRad * P.radiusKm;
+            float rDown = cellKm * (0.3 + 0.5 * sqrt(cc.y));
+            float wob = 1.0 + 0.3 * fbm(up / cellRad * 4.0 + sd + 57.0, 3);   // ragged edge, not a disc
+            downOut = cc.y > 0 ? (1.0 - smoothstep(rDown * 0.45, rDown, cc.x * wob)) * saturate(0.4 + cc.y * 3.0) : 0.0;
+            portOut = cc.z * (1.0 - smoothstep(rDown * 0.9, rDown * 1.6, cc.x * wob));
+        }
+    }
+    return CivSample{col, lights, urbanOut, skyglow, trunkOut, downOut, portOut, roadOut};
+}
+
 kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
                           device const FieldCell *F [[buffer(6)]],
                           constant PatchInfo &I [[buffer(2)]],
@@ -479,38 +587,7 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
                             scratch[(y - 1) * g + x].w + scratch[(y + 1) * g + x].w) - h;
         float spacing = length(scratch[y * g + x + 1].xyz - scratch[y * g + x - 1].xyz) * 0.5;
         float curv = clamp(lap * amp / max(spacing, 1e-7) * 4.0, -1.0, 1.0);
-        float3 lp = up * (P.radiusKm / 3.0) + P.seedOffset;
-        float km = h * amp * P.radiusKm;
-        if (cls == 0) {
-            // Forest: stands and clearings, damp green hollows.
-            styleW.x = 1;
-            col *= (1.0 - 0.22 * curv) * (1.0 + fbm(lp, 4) * 0.3);
-            col = mix(col, col * float3(0.85, 1.05, 0.8), saturate(curv));
-        } else if (cls == 1) {
-            // Plains: broad, soft tonal swathes; greener only in shallow swales.
-            styleW.y = 1;
-            col *= (1.0 - 0.08 * curv) * (1.0 + fbm(lp * 0.25, 3) * 0.1);
-            col = mix(col, col * float3(0.9, 1.06, 0.85), saturate(curv) * 0.6);
-            col = mix(col, col * float3(1.1, 1.05, 0.9), saturate(fbm(lp * 0.6 + 9.0, 3)) * 0.4);
-        } else if (cls == 2) {
-            // Sand: dune fields as long wind-aligned bands, pale crests, darker
-            // interdune flats and reddish gravel in hollows.
-            styleW.z = 1;
-            float3 wind = normalize(cross(up, float3(0, 1, 0)) + 1e-4);
-            float band = sin(dot(up, wind) * P.radiusKm * 1.6 + fbm(lp * 0.5, 3) * 4.0);
-            col *= 1.0 + 0.07 * band - 0.1 * curv;
-            col = mix(col, col * float3(1.08, 0.92, 0.8), saturate(curv) * 0.5);
-        } else if (cls == 3) {
-            // Snow: nearly uniform, faint blue in sheltered hollows.
-            col = mix(col, col * float3(0.88, 0.93, 1.02), saturate(curv) * 0.6);
-            col *= 1.0 + fbm(lp * 0.5, 2) * 0.03;
-        } else {
-            // Rock: strata banded by height, warped; dark gullies, pale ridges, scree.
-            styleW.w = 1;
-            float strata = sin(km * 9.0 + fbm(lp * 0.3, 3) * 3.0);
-            col *= (1.0 - 0.3 * curv) * (1.0 + 0.1 * strata);
-            col = mix(col, col * float3(1.1, 1.0, 0.88), saturate(fbm(lp * 0.4 + 3.0, 3)) * 0.4);
-        }
+        styleW = biomeStyle(col, cls, up, h, curv, P);
     }
     if (inLake) {
         // Lakes use the sea's water model over their own bed, so a river
@@ -592,66 +669,12 @@ kernel void patchVertices(constant PlanetParams &P [[buffer(0)]],
         col = mix(crust, skin, saturate(melt + cracks * 0.5));
         styleW = float4(0, 0, 0, 1 - melt);   // rough rock on crust, smooth on melt
     }
-    // Civilisation: farmland, towns and roads from the global settlement
-    // field. Day: tilled fields and grey built-up ground; night: lights.
-    float lights = 0.0, urbanOut = 0.0, skyglow = 0.0, trunkOut = 0.0, downOut = 0.0, portOut = 0.0, roadOut = 1000.0;
-    // Sky glow: light scattered by air, clouds and water around settlements.
-    // From the smooth field (no fractal edges), over land and water alike, so
-    // it spills past the coast and onto lakes and rivers inside cities.
-    if (P.kind == 0 && P.population > 0.001 && P.fieldN > 0 && P.atmoDensity > 0.01) {
-        FieldSample gs = sampleField(up, F, P.fieldN);
-        skyglow = (saturate(gs.urban * 1.6) + gs.rural * 0.25) * (0.4 + 0.6 * P.population);
-    }
-    if (P.kind == 0 && P.population > 0.001 && P.fieldN > 0 && !water) {
-        FieldSample cs = sampleField(up, F, P.fieldN);
-        float3 sd = P.seedOffset;
-        float cellRad = 2.0 / float(P.fieldN);
-        // Built-up area: noisy-edged blobs around city centres, with suburbs
-        // breaking into separate clusters (fractal like real sprawl).
-        float sprawl = fbm(up / cellRad * 1.8 + sd + 21.0, 5);
-        float urban = smoothstep(0.15, 0.6, cs.urban + sprawl * 0.25);
-        // Rural: villages and farms scattered by settled density.
-        float farms = cs.rural * smoothstep(0.0, 0.5, fbm(up / cellRad * 3.0 + sd + 33.0, 4) + cs.rural * 0.4);
-        float roadDist = roadDistance(up, F, P.fieldN, sd);
-        // Per-vertex distance gates the exact per-pixel road search in the
-        // fragment shader (only pixels near a road pay for it).
-        roadOut = min(roadDist, 1000.0);
-        // Day colour: patchwork fields (lighter, yellower) and grey towns.
-        // Roads themselves are drawn per pixel (surfaceFragment, roadCover).
-        float patch = fbm(up / cellRad * 14.0 + sd + 41.0, 3);
-        float3 field = mix(col, col * float3(1.35, 1.2, 0.8) * (0.85 + 0.3 * patch), 0.6);
-        col = mix(col, field, farms * 0.5 * (1.0 - urban));
-        // Built-up ground from afar: light, warm grey (concrete, roofs) that
-        // stands out against dark forest; denser cores lighter still. Only a
-        // faint broad variation, no canopy-like speckle.
-        float3 built = mix(float3(0.24, 0.23, 0.21), float3(0.34, 0.32, 0.29), saturate(cs.urban * 1.4))
-                       * (0.92 + 0.16 * fbm(up / cellRad * 6.0 + sd, 2));
-        col = mix(col, built, urban * 0.9);
-        // Villages: sparse bright points in settled land.
-        float village = cs.rural * smoothstep(0.55, 0.75, fbm(up / cellRad * 9.0 + sd + 7.0, 3) + 0.25 * cs.rural);
-        lights = (1.0 - smoothstep(0.6, 1.4, roadDist)) * 0.45 * (1.0 - urban) + farms * 0.18 + village * 0.9;
-        // City lights are per pixel (surfaceFragment, cityLights). Road lights
-        // between cities stay per vertex on purpose: the coarse sampling
-        // breaks them into loose strings of light, which reads more organic
-        // than a fully connected per-pixel network.
-        lights *= P.population > 0 ? (0.4 + 0.6 * P.population) : 0.0;
-        styleW *= 1.0 - urban;
-        urbanOut = urban;
-        // Trunk-road corridor (a few km either side), per vertex so the
-        // fragment shader gets it without its own road search. Downtown and
-        // port weights from the distance to the city centre, scaled with the
-        // field cell (the urban footprint's own unit): a CBD of ~0.3-0.8
-        // cells radius by size, docks within ~1.6x that on coastal cities.
-        if (urban > 0.01) {
-            trunkOut = 1.0 - smoothstep(2.5, 7.0, roadDist);
-            float3 cc = cityCentre(up, F, P.fieldN, P.radiusKm);
-            float cellKm = cellRad * P.radiusKm;
-            float rDown = cellKm * (0.3 + 0.5 * sqrt(cc.y));
-            float wob = 1.0 + 0.3 * fbm(up / cellRad * 4.0 + sd + 57.0, 3);   // ragged edge, not a disc
-            downOut = cc.y > 0 ? (1.0 - smoothstep(rDown * 0.45, rDown, cc.x * wob)) * saturate(0.4 + cc.y * 3.0) : 0.0;
-            portOut = cc.z * (1.0 - smoothstep(rDown * 0.9, rDown * 1.6, cc.x * wob));
-        }
-    }
+    // Civilisation (see `civilisation`).
+    CivSample cv = civilisation(up, col, water, P, F);
+    col = cv.col;
+    float lights = cv.lights, urbanOut = cv.urban, skyglow = cv.skyglow, trunkOut = cv.trunk,
+          downOut = cv.down, portOut = cv.port, roadOut = cv.road;
+    styleW *= 1.0 - urbanOut;
     // Alpha: 1 = water (specular). Land carries a roughness 0...0.45 for the
     // per-pixel relief in the fragment shader: steep, high and rocky ground is
     // rough; plains, sand and snow are smoother.
