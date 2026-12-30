@@ -84,6 +84,19 @@ import UniformTypeIdentifiers
             }
         }
         mean /= max(wsum, 1e-9)
+        // Albedo split by water and land (cos-latitude weighted).
+        var wa = SIMD3<Double>(), la = SIMD3<Double>(), ww = 0.0, lw = 0.0
+        for y in stride(from: 0, to: h, by: 4) {
+            let cw = cos((0.5 - (Double(y) + 0.5) / Double(h)) * .pi)
+            for x in stride(from: 0, to: w, by: 4) {
+                let i = y * w + x
+                let a = SIMD3(Double(m.albedo[i * 4]), Double(m.albedo[i * 4 + 1]), Double(m.albedo[i * 4 + 2]))
+                if m.albedo[i * 4 + 3] > 0.5 { wa += a * cw; ww += cw } else if a.y < 0.6 { la += a * cw; lw += cw }
+            }
+        }
+        print(String(format: "%@ albedo: water %.3f %.3f %.3f, land %.3f %.3f %.3f", fab,
+                     wa.x / max(ww, 1e-9), wa.y / max(ww, 1e-9), wa.z / max(ww, 1e-9),
+                     la.x / max(lw, 1e-9), la.y / max(lw, 1e-9), la.z / max(lw, 1e-9)))
         print(String(format: "%@ stats: NaN %d, water %.1f%%, lit %.2f%%, mean albedo %.3f %.3f %.3f, land step %.5f units",
                      fab, nan, water / wsum * 100, lit / wsum * 100, mean.x, mean.y, mean.z, step / max(steps, 1)))
     }

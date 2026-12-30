@@ -14,7 +14,7 @@ struct PhotoUniforms {
     uint pass;             // sample index (seed)
     float aspect;
     float exposure;
-    float pad;
+    float cloudGain;       // multiple-scattering gain (calibration)
 };
 
 inline float photoRand(uint2 px, uint pass, uint k) {
@@ -103,6 +103,22 @@ inline float photoSunVis(float3 p, float3 l, float pixAng, constant PlanetParams
 
 // Surface radiance at a hit: Lambert land (albedo / π), water with Fresnel
 // sky reflection and a GGX sun glint, sky light from above, night lights.
+// The real-time palette is display-referred: tuned to read well under the
+// real-time lighting. A photo needs surface reflectance. Measured against
+// DSCOVR/EPIC discs: open ocean leaves ~0.03–0.06 (the blue comes from the air
+// above it, not the water), and land seen from orbit is a muted olive-brown —
+// canopy greens are narrow-band and far less saturated than the palette.
+// PHOTO_CAL lets the calibration be tuned against reference photos.
+inline float3 photoReflectance(float3 a, bool water, constant PlanetParams &P) {
+    float y = dot(a, float3(0.2126, 0.7152, 0.0722));
+    if (water) return max(mix(float3(y), a, 0.3) * 0.5, 0.0);
+    // Ice and snow keep their brightness; everything else loses saturation.
+    float snow = smoothstep(0.55, 0.75, y);
+    float3 land = mix(float3(y), a, 0.4) * 0.85;
+    land *= float3(1.12, 0.96, 0.84);          // soil and litter show through canopy
+    return mix(land, a * 0.95, snow);
+}
+
 inline float3 photoSurface(float3 p, float3 rd, float pixAng, float3 l, constant PlanetParams &P,
                            constant Plate *plates, device const FieldCell *F, device const GiantStormGPU *storms,
                            device const FeatureGPU *feats, PhotoAir A, PhotoCloud CL, float3 sunE) {
@@ -111,6 +127,7 @@ inline float3 photoSurface(float3 p, float3 rd, float pixAng, float3 l, constant
     float3 d = transpose(R) * up;
     float spacing = max(pixAng * length(p - P.cameraRel), 2e-7);
     WorldSample w = worldSample(d, spacing, P, plates, F, storms, feats);
+    w.albedo = photoReflectance(w.albedo, w.water > 0.5, P);
     float3 n = R * w.normal;
     float3 v = -rd;
     float3 ts = photoTransSun(p, l, A);
@@ -205,12 +222,21 @@ kernel void photoPass(constant PlanetParams &P [[buffer(0)]],
                 float od = 0; const int M = 6; float ldt = max(ls.y, 0.0) / M;
                 for (int k = 0; k < M; k++) od += photoCloudDensity(p + l * (float(k) + 0.5) * ldt, CL, P) * ldt;
                 od *= P.radiusKm;
+                // Single scattering (dual-lobe phase) plus a multiple-scattering
+                // term: in a thick cloud (single-scattering albedo ~0.999) light
+                // diffuses through many bounces, keeping sunlit tops bright white
+                // (reflectance ~0.7–0.8) and only bases dark. Octave form after
+                // Wrenninge: each order sees less extinction and a flatter phase.
                 float3 ts = photoTransSun(p, l, A);
-                // Beer–powder with a multiple-scattering floor (clouds glow inside).
-                float beer = exp(-od) + 0.3 * exp(-od * 0.25);
+                float ms = 0, ai = 1, bi = 1;
+                for (int o = 0; o < 4; o++) {
+                    float ph = mix(phase, 1.0 / (4.0 * M_PI_F), 1.0 - ai);
+                    ms += ai * exp(-od * bi) * ph;
+                    ai *= 0.6; bi *= 0.35;
+                }
                 float powder = 1.0 - exp(-sig * dt * 2.0);
-                float3 Ls = sunE * ts * beer * mix(1.0, powder * 2.0, 0.4) * (phase + 0.08);
-                float3 ambient = sunE * ts * 0.06 * saturate(dot(normalize(p), l) + 0.3);
+                float3 Ls = sunE * ts * ms * mix(1.0, powder * 2.0, 0.25) * U.cloudGain;
+                float3 ambient = sunE * ts * 0.03 * saturate(dot(normalize(p), l) + 0.3);
                 float a = exp(-sig * dt);
                 col += T * (Ls + ambient) * P.cloudColor * (1.0 - a);
                 T *= a;

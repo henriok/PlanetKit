@@ -37,7 +37,7 @@ import simd
         var pass: UInt32
         var aspect: Float
         var exposure: Float
-        var pad: Float = 0
+        var cloudGain: Float = Float(ProcessInfo.processInfo.environment["PHOTO_CLOUD_GAIN"] ?? "") ?? 1
     }
 
     /// Renders `samples` passes and returns linear radiance (RGB per pixel).
@@ -101,6 +101,17 @@ import simd
     /// nothing else is, and sRGB encoding.
     public static func image(_ px: [SIMD3<Float>], width: Int, height: Int, exposure: Float, seed: UInt64 = 7) -> CGImage? {
         var out = [UInt8](repeating: 255, count: width * height * 4)
+        // White balance on the brightest tenth of a percent (sunlit cloud tops),
+        // as a camera balanced for daylight would render them neutral.
+        let lums = px.map { simd_dot($0, SIMD3<Float>(0.2126, 0.7152, 0.0722)) }
+        let cut = lums.sorted()[min(lums.count - 1, Int(Double(lums.count) * 0.995))]
+        var wsum = SIMD3<Float>(), wn: Float = 0
+        for i in 0..<px.count where lums[i] >= cut && lums[i] < cut * 4 { wsum += px[i]; wn += 1 }
+        var wb = SIMD3<Float>(repeating: 1)
+        if wn > 0, simd_reduce_min(wsum) > 0 {
+            let avg = wsum / wn
+            wb = SIMD3(repeating: simd_dot(avg, SIMD3(0.2126, 0.7152, 0.0722))) / avg
+        }
         var rng = seed | 1
         func next() -> Double { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return Double(rng % 1_000_000) / 1_000_000 }
         var stars = [Int: Float]()
@@ -109,7 +120,7 @@ import simd
             stars[i] = Float(pow(next(), 6) * 0.9 + 0.02)
         }
         for i in 0..<(width * height) {
-            var c = px[i] * exposure
+            var c = px[i] * wb * exposure
             if let s = stars[i], simd_reduce_max(c) < 0.002 { c += SIMD3(repeating: s) }
             let a: Float = 2.51, b: Float = 0.03, cc: Float = 2.43, d: Float = 0.59, e: Float = 0.14
             for k in 0..<3 {

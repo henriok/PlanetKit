@@ -25,7 +25,9 @@ inline PhotoAir photoAir(constant PlanetParams &P) {
     float3 earth = float3(5.8e-3, 13.5e-3, 33.1e-3);
     float3 tint = P.atmoColor / max(dot(P.atmoColor, float3(0.333)), 1e-3);
     a.betaR = mix(earth, earth * tint, 0.35) * dens * R;
-    a.betaM = (4e-3 + 0.03 * P.haze) * dens * R;
+    // Ground-level aerosol extinction ~0.01–0.02 /km (clean continental air):
+    // it greys the disc and is why real ocean from orbit is not saturated blue.
+    a.betaM = (1.2e-2 + 0.03 * P.haze) * dens * R;
     a.betaO = float3(0.65e-3, 1.88e-3, 0.085e-3) * dens * R;
     return a;
 }

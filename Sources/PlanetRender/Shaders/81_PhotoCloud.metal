@@ -34,5 +34,7 @@ inline float photoCloudDensity(float3 p, PhotoCloud L, constant PlanetParams &P)
     float dens = saturate(cov * profile - (1.0 - bill) * 0.45 - (1.0 - fine) * 0.2 * hgt);
     // Cirrus: thin streaks at the top where coverage is moderate.
     float cir = smoothstep(0.85, 0.95, hgt) * smoothstep(0.55, 0.75, fbm(d * 40.0 + P.seedOffset + 3.0, 5) * 0.5 + 0.5);
-    return dens * 0.08 + cir * 0.01;   // extinction per km
+    // Extinction per planet radius / R = per km: real liquid clouds run
+    // 20–100 /km in their cores (optical depth 10–50 for a deck).
+    return dens * 4.0 + cir * 0.15;   // extinction per km
 }
