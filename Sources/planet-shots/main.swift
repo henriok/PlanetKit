@@ -92,6 +92,10 @@ if let list = ProcessInfo.processInfo.environment["FINAL_WORLD"] {
     }
     exit(0)
 }
+if let fab = ProcessInfo.processInfo.environment["FINAL_PHOTO"] {
+    try MainActor.assumeIsolated { try FinalPhotoShot.run(device: device, fab: fab, outDir: outDir) }
+    exit(0)
+}
 // Gallery (#91): GALLERY=1 renders every reference scene to <dir>/index.html.
 if ProcessInfo.processInfo.environment["GALLERY"] != nil {
     try MainActor.assumeIsolated {

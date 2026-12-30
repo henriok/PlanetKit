@@ -104,3 +104,41 @@ import UniformTypeIdentifiers
         CGImageDestinationFinalize(dest)
     }
 }
+
+/// #159: `FINAL_PHOTO=FAC [PHOTO_W=1600 PHOTO_H=1000 PHOTO_SPP=16 FINAL_N=768]`
+/// renders the A1 orbit view as a final photo next to the real-time capture.
+@MainActor enum FinalPhotoShot {
+    static func run(device: MTLDevice, fab: String, outDir: URL) throws {
+        let env = ProcessInfo.processInfo.environment
+        let w = Int(env["PHOTO_W"] ?? "") ?? 1600, h = Int(env["PHOTO_H"] ?? "") ?? 1000
+        let spp = Int(env["PHOTO_SPP"] ?? "") ?? 16
+        let n = Int(env["FINAL_N"] ?? "") ?? FinalWorld.defaultFieldResolution
+        let seed = env["SEED"].flatMap { UInt64($0, radix: 16) } ?? 0x5EED
+        let spec = PlanetSpec.preset(FABCode(fab)!, seed: seed)
+        let r = try PlanetRenderer(device: device, spec: spec, globalFieldResolution: 192, globalLayerSynchronous: true)
+        try r.prepareOffscreen()
+        r.spinSpeed = 0
+        r.camera.altitude = Double(env["ALT"] ?? "") ?? 1.3
+        r.camera.yaw = Double(env["YAW"] ?? "") ?? 0.9
+        r.camera.pitch = Double(env["PITCH"] ?? "") ?? 0.25
+        try r.capturePNG(to: outDir.appendingPathComponent("\(fab)-photo-realtime.png"), width: w, height: h)
+        let t0 = Date()
+        let world = try FinalWorld(device: device, spec: spec, fieldResolution: n)
+        let photo = try FinalPhoto(world: world)
+        let t1 = Date()
+        let px = try photo.render(view: r.finalPhotoView(aspect: Double(w) / Double(h)), width: w, height: h, samples: spp)
+        let t2 = Date()
+        let exposure = Float(env["EXPOSURE"] ?? "") ?? 6
+        guard let img = FinalPhoto.image(px, width: w, height: h, exposure: exposure),
+              let dest = CGImageDestinationCreateWithURL(outDir.appendingPathComponent("\(fab)-photo-final.png") as CFURL,
+                                                         UTType.png.identifier as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(dest, img, nil)
+        CGImageDestinationFinalize(dest)
+        let lum = px.map { simd_dot($0, SIMD3(0.2126, 0.7152, 0.0722)) }
+        let bad = lum.filter { !$0.isFinite }.count
+        let sorted = lum.filter(\.isFinite).sorted()
+        print(String(format: "%@ photo %dx%d spp %d: world %.1fs, render %.1fs, NaN %d, lum median %.4f p99 %.4f",
+                     fab, w, h, spp, t1.timeIntervalSince(t0), t2.timeIntervalSince(t1), bad,
+                     sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.99)]))
+    }
+}
