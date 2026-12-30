@@ -40,6 +40,32 @@ import simd
         var cloudGain: Float = Float(ProcessInfo.processInfo.environment["PHOTO_CLOUD_GAIN"] ?? "") ?? 1
     }
 
+    /// Diagnostics: the synoptic weather field (cloud fraction, towers) as an
+    /// equirectangular map of `width` × `width / 2`.
+    public func weatherMap(width: Int) throws -> [SIMD2<Float>] {
+        let ctx = world.ctx
+        let h = width / 2
+        guard let fn = ctx.library.makeFunction(name: "photoWeatherMap") else { throw RenderError.missingFunction("photoWeatherMap") }
+        let pso = try ctx.device.makeComputePipelineState(function: fn)
+        guard let out = ctx.device.makeBuffer(length: width * h * 8, options: .storageModeShared),
+              let cmd = ctx.queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else {
+            throw RenderError.allocationFailed("weather map")
+        }
+        var p = world.params
+        var size = SIMD2<UInt32>(UInt32(width), UInt32(h))
+        enc.setComputePipelineState(pso)
+        enc.setBytes(&p, length: MemoryLayout<GPUPlanetParams>.stride, index: 0)
+        enc.setBuffer(world.field, offset: 0, index: 6)
+        enc.setBuffer(out, offset: 0, index: 4)
+        enc.setBytes(&size, length: 8, index: 3)
+        enc.dispatchThreads(MTLSize(width: width, height: h, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+        enc.endEncoding()
+        cmd.commit(); cmd.waitUntilCompleted()
+        if let e = cmd.error { throw e }
+        let a = out.contents().assumingMemoryBound(to: SIMD2<Float>.self)
+        return Array(UnsafeBufferPointer(start: a, count: width * h))
+    }
+
     /// Renders `samples` passes and returns linear radiance (RGB per pixel).
     public func render(view: View, width: Int, height: Int, samples: Int, tile: Int = 256,
                        progress: ((Double) -> Void)? = nil) throws -> [SIMD3<Float>] {

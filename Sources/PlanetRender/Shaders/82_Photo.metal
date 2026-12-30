@@ -94,7 +94,7 @@ inline float photoSunVis(float3 p, float3 l, float pixAng, constant PlanetParams
         if (c1 > c0) {
             const int N = 10;
             float dt = (c1 - c0) / N, od = 0;
-            for (int i = 0; i < N; i++) od += photoCloudDensity(p + l * (c0 + (float(i) + 0.5) * dt), CL, P) * dt;
+            for (int i = 0; i < N; i++) od += photoCloudDensity(p + l * (c0 + (float(i) + 0.5) * dt), CL, P, F) * dt;
             vis = exp(-od * P.radiusKm);
         }
     }
@@ -215,12 +215,12 @@ kernel void photoPass(constant PlanetParams &P [[buffer(0)]],
             float phase = mix(photoPhaseM(cosT, 0.8), photoPhaseM(cosT, -0.3), 0.3);
             for (int i = 0; i < N && max(T.x, max(T.y, T.z)) > 0.01; i++) {
                 float3 p = ro + rd * (c0 + (float(i) + jit) * dt);
-                float sig = photoCloudDensity(p, CL, P) * P.radiusKm;   // per radius
+                float sig = photoCloudDensity(p, CL, P, F) * P.radiusKm;   // per radius
                 if (sig <= 0.0) continue;
                 // Light from the sun through the cloud above this point.
                 float2 ls = photoSphere(p, l, CL.top);
                 float od = 0; const int M = 6; float ldt = max(ls.y, 0.0) / M;
-                for (int k = 0; k < M; k++) od += photoCloudDensity(p + l * (float(k) + 0.5) * ldt, CL, P) * ldt;
+                for (int k = 0; k < M; k++) od += photoCloudDensity(p + l * (float(k) + 0.5) * ldt, CL, P, F) * ldt;
                 od *= P.radiusKm;
                 // Single scattering (dual-lobe phase) plus a multiple-scattering
                 // term: in a thick cloud (single-scattering albedo ~0.999) light

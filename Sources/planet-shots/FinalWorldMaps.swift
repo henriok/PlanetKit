@@ -138,6 +138,32 @@ import UniformTypeIdentifiers
         let t0 = Date()
         let world = try FinalWorld(device: device, spec: spec, fieldResolution: n)
         let photo = try FinalPhoto(world: world)
+        if env["PHOTO_WEATHER_MAP"] != nil {
+            let mw = 1024, mh = 512
+            let m = try photo.weatherMap(width: mw)
+            var rgb = [UInt8](repeating: 0, count: mw * mh * 4)
+            for i in 0..<(mw * mh) {
+                let c = UInt8(min(max(m[i].x, 0), 1) * 255), t = UInt8(min(max(m[i].y, 0), 1) * 255)
+                rgb[i * 4] = max(c, t); rgb[i * 4 + 1] = c; rgb[i * 4 + 2] = c; rgb[i * 4 + 3] = 255
+            }
+            let cg = CGContext(data: &rgb, width: mw, height: mh, bitsPerComponent: 8, bytesPerRow: mw * 4,
+                               space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            if let im = cg.makeImage(),
+               let d = CGImageDestinationCreateWithURL(outDir.appendingPathComponent("\(fab)-weather.png") as CFURL,
+                                                       UTType.png.identifier as CFString, 1, nil) {
+                CGImageDestinationAddImage(d, im, nil); CGImageDestinationFinalize(d)
+            }
+            let mean = m.reduce(Float(0)) { $0 + $1.x } / Float(m.count)
+            print(String(format: "%@ weather map: mean cloud %.2f (coverage %.2f)", fab, mean, spec.cloudCoverage))
+            var bands = ""
+            for b in 0..<9 {
+                var s: Float = 0
+                for y in (b * mh / 9)..<((b + 1) * mh / 9) { for x in 0..<mw { s += m[y * mw + x].x } }
+                bands += String(format: " %+3d°:%.2f", 80 - b * 20, s / Float(mw * (mh / 9)))
+            }
+            print("  zonal" + bands)
+            return
+        }
         let t1 = Date()
         let px = try photo.render(view: r.finalPhotoView(aspect: Double(w) / Double(h)), width: w, height: h, samples: spp)
         let t2 = Date()

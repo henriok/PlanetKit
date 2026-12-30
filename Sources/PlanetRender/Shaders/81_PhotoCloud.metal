@@ -13,19 +13,19 @@ inline PhotoCloud photoCloudLayer(constant PlanetParams &P) {
 }
 
 // Density (per km, scaled to per radius by the caller) at point p.
-inline float photoCloudDensity(float3 p, PhotoCloud L, constant PlanetParams &P) {
+inline float photoCloudDensity(float3 p, PhotoCloud L, constant PlanetParams &P, device const FieldCell *F) {
     if (P.cloudCoverage <= 0.01) return 0.0;
     float r = length(p);
     if (r < L.base || r > L.top) return 0.0;
-    float3 d = p / r;
+    float3x3 Rt = transpose(float3x3(P.planetRot[0].xyz, P.planetRot[1].xyz, P.planetRot[2].xyz));
+    float3 d = Rt * (p / r);                                  // planet frame: weather follows the ground
     float hgt = (r - L.base) / (L.top - L.base);           // 0…1 in the layer
-    float cov = cloudDensity(d, P, 9);                       // 0…1 coverage map
+    float2 wx = photoWeather(d, P, F);
+    float cov = wx.x;
     if (cov <= 0.02) return 0.0;
-    float lat = abs(d.y);
-    // Convective towers near the equator reach the top; mid-latitude decks
-    // stay low and flat, with cirrus wisps at the top.
-    float tower = 1.0 - smoothstep(0.15, 0.45, lat);
-    float ceiling = mix(0.35, 1.0, tower * saturate(cov * 1.4));
+    // Convective towers reach the top; decks and fronts stay in the lower
+    // half, with cirrus wisps at the top.
+    float ceiling = mix(0.3, 1.0, saturate(wx.y * 1.5 + cov * 0.2));
     float profile = smoothstep(0.0, 0.08, hgt) * (1.0 - smoothstep(ceiling * 0.6, ceiling, hgt));
     // Billows: detail noise eroding edges, finer near the top.
     float3 q = d * P.radiusKm / 6.0 + P.seedOffset;
