@@ -10,6 +10,14 @@ Depend on PlanetKit with `from: "0.5.0"`.
 
 ## [Unreleased]
 
+### Changed
+
+- Experimental final-render surfaces blend climate-dependent vegetation, soil and snow continuously, with regional material variation and footprint-filtered fine detail. Real-time biome colours remain unchanged.
+
+### Fixed
+
+- Sand detail now uses a geographic phase rather than a zero normal–wind dot product, and rock exposure blending no longer extrapolates beyond its material colours.
+
 ## [1.0.0] - 2026-12-28
 
 PlanetKit 1.0: the public API of `PlanetCore`, `PlanetForge` and

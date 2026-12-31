@@ -108,10 +108,46 @@ inline float4 biomeAlbedo(float t, float r, float km, float veg, bool water) {
     return r > 0.65 ? float4(0.05, 0.18, 0.05, 1) : float4(0.18, 0.28, 0.08, 1);
 }
 
+// Continuous climate materials: ecotones mix canopy, grass, mineral soil and
+// snow rather than averaging a few discontinuous biome classifications.
+inline float4 biomeMixture(float t, float r, float km, float veg, bool water) {
+    float4 desert = float4(0.42, 0.33, 0.21, 0);
+    float4 mineral = float4(0.28, 0.25, 0.22, 0);
+    float4 soil = mix(desert, mineral, smoothstep(0.08, 0.24, r));
+    if (!water) return soil;
+    float growth = smoothstep(0.02, 0.15, veg) * smoothstep(-9.0, 4.0, t);
+    float wet = smoothstep(0.08, 0.24, r);
+    float forest = smoothstep(0.25, 0.50, r);
+    float tropical = smoothstep(16.0, 26.0, t);
+    float4 grass = mix(float4(0.22, 0.22, 0.17, 0.35),
+                       float4(0.17, 0.22, 0.08, 0.7), smoothstep(-3.0, 10.0, t));
+    grass = mix(grass, float4(0.28, 0.26, 0.11, 0.7), tropical);
+    float4 canopy = mix(float4(0.09, 0.17, 0.10, 1),
+                        float4(0.12, 0.25, 0.09, 1), smoothstep(2.0, 12.0, t));
+    canopy = mix(canopy, float4(0.18, 0.28, 0.08, 1), tropical);
+    float4 rainforest = mix(float4(0.06, 0.20, 0.08, 1),
+                            float4(0.05, 0.18, 0.05, 1), tropical);
+    canopy = mix(canopy, rainforest, smoothstep(0.55, 0.80, r));
+    float4 col = mix(soil, mix(grass, canopy, forest), wet * growth);
+    float alpine = smoothstep(2.7, 4.2, km) * (1.0 - smoothstep(-1.0, 6.0, t));
+    col = mix(col, float4(0.30, 0.28, 0.26, 0), alpine);
+    float snow = 1.0 - smoothstep(-15.0, -6.0, t);
+    return mix(col, float4(0.90, 0.92, 0.95, 0), snow);
+}
+
+// Diagnostic sweep of climate space for continuity and reflectance tests.
+kernel void surfaceMaterialProbe(device float4 *out [[buffer(0)]], uint i [[thread_position_in_grid]]) {
+    if (i >= 257) return;
+    float r = float(i) / 256.0;
+    out[i] = biomeMixture(18.0, r, 0.5, 1.0, true);
+    out[257 + i] = biomeMixture(-20.0 + float(i) * 0.25, 0.5, 1.0, 1.0, true);
+    out[514 + i] = biomeMixture(18.0, r, 0.5, 0.0, false);
+}
+
 // Biome at a vertex: warped field lookup, vertex-height lapse rate, noisy
 // climate, and four jittered classifications averaged for soft but fractal edges.
 inline float4 vertexBiome(float3 dir, float h, constant PlanetParams &P, device const FieldCell *F,
-                          thread FieldSample &fs) {
+                          thread FieldSample &fs, bool continuous = false) {
     float3 s = P.seedOffset;
     float cell = 2.0 / float(max(P.fieldN, 1));
     float3 warp = float3(fbm(dir * 25.0 + s + 1.3, 5), fbm(dir * 25.0 + s + 8.1, 5), fbm(dir * 25.0 + s + 4.7, 5));
@@ -125,7 +161,8 @@ inline float4 vertexBiome(float3 dir, float h, constant PlanetParams &P, device 
     for (int k = 0; k < 4; k++) {
         float nt = fbm(dir * 60.0 + s + float(k) * 3.7, 4);
         float nr = fbm(dir * 60.0 + s + float(k) * 5.3 + 20.0, 4);
-        acc += biomeAlbedo(t + nt * 3.0, saturate(fs.rain + nr * 0.06), km, P.vegetation, water);
+        acc += continuous ? biomeMixture(t + nt * 3.0, saturate(fs.rain + nr * 0.06), km, P.vegetation, water)
+                          : biomeAlbedo(t + nt * 3.0, saturate(fs.rain + nr * 0.06), km, P.vegetation, water);
     }
     return acc * 0.25;
 }

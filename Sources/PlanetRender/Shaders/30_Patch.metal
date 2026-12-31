@@ -88,7 +88,7 @@ constant float3 kSediment = float3(0.20, 0.18, 0.11);
 
 inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetParams &P, device const FieldCell *F,
                            thread float &waterOut, thread int &classOut, thread float4 &seaOut,
-                           device const FeatureGPU *feats) {
+                           device const FeatureGPU *feats, bool finalMaterials = false) {
     waterOut = 0.0;
     classOut = 1;
     seaOut = 0.0;
@@ -108,7 +108,7 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
     float3 col = mix(sand, grass, saturate(moist * 1.6 - 0.3) * step(0.0, P.vegetation) * saturate(P.vegetation * 1.8));
     bool useField = P.fieldN > 0 && P.atmoDensity > 0.05;
     FieldSample fs;
-    float4 vb = useField ? vertexBiome(dir, h, P, F, fs) : float4(0);
+    float4 vb = useField ? vertexBiome(dir, h, P, F, fs, finalMaterials) : float4(0);
     if (!useField) fs = sampleField(dir, F, 0);
     if (useField) {
         // Biome albedo from the climate simulation; the vegetated part is tinted
@@ -123,8 +123,23 @@ inline float3 surfaceColor(float3 dir, float h, float slope, constant PlanetPara
         col = mix(col, col * P.rockColor / float3(0.30, 0.26, 0.21), (1.0 - vb.w) * 0.6);
         temp = fs.temperature - (h - fs.cellHeight) * P.mountainScale * P.radiusKm * 6.5;
     }
-    // Exposed rock on steep slopes and high altitudes.
-    col = mix(col, rock, saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
+    // Regional soil and canopy mosaics share spatial structure with local
+    // moisture, instead of applying the same brightness noise to all biomes.
+    if (finalMaterials && useField && above >= 0.0) {
+        float regional = fbm(dir * 11.0 + s + 53.0, 4);
+        float local = fbm(dir * 85.0 + s + 61.0, 4);
+        float wetness = saturate(fs.rain + regional * 0.10 + local * 0.04);
+        float canopy = vb.w * smoothstep(0.20, 0.60, wetness);
+        float3 litter = float3(1.08, 0.98, 0.82);
+        float3 foliage = float3(0.88, 0.96, 0.90);
+        float3 materialTint = mix(litter, foliage, canopy);
+        float variation = 1.0 + regional * 0.14 + local * mix(0.12, 0.22, canopy);
+        col *= materialTint * variation;
+    }
+    // Bound the combined exposure: adding two saturated masks could exceed
+    // one, extrapolating beyond rock and producing negative reflectance.
+    float exposure = saturate(saturate(slope * 2.5 - 0.6) + saturate(above * 2.0 - 0.6));
+    col = mix(col, rock, exposure);
     // Authored highland colour: high ground shifts from the rock (lowland)
     // palette towards it, as Galaxy Simulator's palette low/high (#94).
     if (P.highland.w > 0.5 && !(above < 0.0 && hasOcean)) {
@@ -432,28 +447,44 @@ inline float3 giantEmission(float3 dir, constant PlanetParams &P) {
 // bands, snow, rock strata, shaded by curvature (valleys damp, crests bare).
 // Returns the micro-relief weights (forest, plains, sand, rock). Shared by
 // the patch vertices and the final render's world sample (#158).
-inline float4 biomeStyle(thread float3 &col, int cls, float3 up, float h, float curv, constant PlanetParams &P) {
+inline int materialOctaves(float footprintKm, float frequency, int limit) {
+    int oct = 0;
+    while (oct < limit && footprintKm * frequency < 0.5) { oct++; frequency *= 2.03; }
+    return oct;
+}
+
+inline float4 biomeStyle(thread float3 &col, int cls, float3 up, float h, float curv, constant PlanetParams &P,
+                         float spacing = 0.0) {
     float4 styleW = float4(0);
     float amp = P.mountainScale;
     float3 lp = up * (P.radiusKm / 3.0) + P.seedOffset;
     float km = h * amp * P.radiusKm;
+    float footprint = spacing * P.radiusKm;
+    int fineOct = materialOctaves(footprint, 1.0 / 3.0, 4);
+    int broadOct = materialOctaves(footprint, 1.0 / 12.0, 3);
     if (cls == 0) {
         // Forest: stands and clearings, damp green hollows.
         styleW.x = 1;
-        col *= (1.0 - 0.22 * curv) * (1.0 + fbm(lp, 4) * 0.3);
+        col *= (1.0 - 0.22 * curv) * (1.0 + fbm(lp, fineOct) * 0.3);
         col = mix(col, col * float3(0.85, 1.05, 0.8), saturate(curv));
     } else if (cls == 1) {
         // Plains: broad, soft tonal swathes; greener only in shallow swales.
         styleW.y = 1;
-        col *= (1.0 - 0.08 * curv) * (1.0 + fbm(lp * 0.25, 3) * 0.1);
+        col *= (1.0 - 0.08 * curv) * (1.0 + fbm(lp * 0.25, broadOct) * 0.1);
         col = mix(col, col * float3(0.9, 1.06, 0.85), saturate(curv) * 0.6);
         col = mix(col, col * float3(1.1, 1.05, 0.9), saturate(fbm(lp * 0.6 + 9.0, 3)) * 0.4);
     } else if (cls == 2) {
         // Sand: dune fields as long wind-aligned bands, pale crests, darker
         // interdune flats and reddish gravel in hollows.
         styleW.z = 1;
-        float3 wind = normalize(cross(up, float3(0, 1, 0)) + 1e-4);
-        float band = sin(dot(up, wind) * P.radiusKm * 1.6 + fbm(lp * 0.5, 3) * 4.0);
+        // Zonal wind makes approximately meridional crests. Latitude is a
+        // continuous phase coordinate, unlike dot(up, tangentWind), which
+        // is identically zero. Fade unresolved/polar bands into sand tone.
+        float latitude = asin(clamp(up.y, -1.0, 1.0));
+        float bend = fbm(lp * 0.5, 3) * 4.0;
+        float band = sin(latitude * P.radiusKm * 1.6 + bend)
+                   * (1.0 - smoothstep(0.9, 0.99, abs(up.y)))
+                   * (1.0 - smoothstep(0.7, 1.8, footprint));
         col *= 1.0 + 0.07 * band - 0.1 * curv;
         col = mix(col, col * float3(1.08, 0.92, 0.8), saturate(curv) * 0.5);
     } else if (cls == 3) {

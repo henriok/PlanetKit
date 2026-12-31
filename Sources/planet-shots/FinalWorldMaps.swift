@@ -127,7 +127,9 @@ import UniformTypeIdentifiers
         let spp = Int(env["PHOTO_SPP"] ?? "") ?? 16
         let n = Int(env["FINAL_N"] ?? "") ?? FinalWorld.defaultFieldResolution
         let seed = env["SEED"].flatMap { UInt64($0, radix: 16) } ?? 0x5EED
-        let spec = PlanetSpec.preset(FABCode(fab)!, seed: seed)
+        var spec = PlanetSpec.preset(FABCode(fab)!, seed: seed)
+        if env["PHOTO_CLEAR"] == "1" { spec.cloudCoverage = 0 }
+        if env["PHOTO_UNPOPULATED"] == "1" { spec.population = 0 }
         let r = try PlanetRenderer(device: device, spec: spec, globalFieldResolution: 192, globalLayerSynchronous: true)
         try r.prepareOffscreen()
         r.spinSpeed = 0

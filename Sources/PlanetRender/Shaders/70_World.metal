@@ -58,13 +58,32 @@ inline WorldSample worldSample(float3 d, float spacing, constant PlanetParams &P
     float slope = 1.0 - dot(n, d);
     bool inLake = h < lakeLevel && h >= P.waterLevel;
     float river = 0.0; int cls = 1; float4 sea = 0.0;
-    float3 col = P.kind == 0 ? surfaceColor(d, h, slope * 12.0, P, F, river, cls, sea, feats)
+    float3 col = P.kind == 0 ? surfaceColor(d, h, slope * 12.0, P, F, river, cls, sea, feats, true)
                              : giantColor(d, P, storms, 9);
     float4 styleW = float4(0);
     if (P.kind == 0 && !(h < P.waterLevel) && !inLake && river < 0.5) {
         float lap = 0.25 * (hx0 + hx1 + hy0 + hy1) - h;
         float curv = clamp(lap * amp / max(e, 1e-7) * 4.0, -1.0, 1.0);
-        styleW = biomeStyle(col, cls, d, h, curv, P);
+        // Final surface detail must follow continuous material fractions,
+        // not reintroduce the hard class boundaries removed from albedo.
+        if (P.fieldN > 0 && P.atmoDensity > 0.05 && P.surfaceStyle == 0 && cls != 3) {
+            FieldSample materialField;
+            float4 material = vertexBiome(d, h, P, F, materialField, true);
+            float exposed = saturate(slope * 12.0 * 2.5 - 0.6);
+            float forest = smoothstep(0.65, 0.95, material.w) * (1.0 - exposed);
+            float plains = smoothstep(0.05, 0.45, material.w) * (1.0 - forest) * (1.0 - exposed);
+            float mineral = max(1.0 - forest - plains, 0.0);
+            float sand = (1.0 - smoothstep(0.10, 0.30, materialField.rain)) * (1.0 - exposed) * mineral;
+            styleW = float4(forest, plains, sand, mineral - sand);
+            float3 forestCol = col, plainsCol = col, sandCol = col, rockCol = col;
+            biomeStyle(forestCol, 0, d, h, curv, P, spacing);
+            biomeStyle(plainsCol, 1, d, h, curv, P, spacing);
+            biomeStyle(sandCol, 2, d, h, curv, P, spacing);
+            biomeStyle(rockCol, 4, d, h, curv, P, spacing);
+            col = forestCol * styleW.x + plainsCol * styleW.y + sandCol * styleW.z + rockCol * styleW.w;
+        } else {
+            styleW = biomeStyle(col, cls, d, h, curv, P, spacing);
+        }
     }
     if (inLake) {
         float dKm = (lakeLevel - h) * amp * P.radiusKm;
